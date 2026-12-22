@@ -15,6 +15,9 @@ export async function openPreview(page){
     },{},{timeout:60000});
     const toast=page.locator('#toast');
     if(await toast.evaluate(el=>el.classList.contains('error-toast')))throw Error(await toast.innerText());
+  } catch(error) {
+    console.error('체험 화면 진단 · '+page.url()+'\n'+(await page.locator('body').innerText()).slice(0,4500));
+    throw error;
   } finally {page.off('console',diagnostic);}
   await page.locator('.progress-text').waitFor({state:'hidden',timeout:60000});
   await page.getByRole('heading',{name:/^(변경 내용|전체 검사 결과)$/}).waitFor({timeout:60000});

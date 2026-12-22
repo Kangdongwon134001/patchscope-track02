@@ -1,4 +1,4 @@
-import {createServer} from 'vite';
+import {startTestApp} from './helpers/app-server.mjs';
 import {chromium} from 'playwright';
 import {createBridge} from '../runner/bridge.mjs';
 import {navigate} from './helpers/navigate.mjs';
@@ -9,7 +9,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import assert from 'node:assert/strict';
-const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();
+const server=await startTestApp();
 const origin='http://127.0.0.1:'+server.httpServer.address().port;
 const browser=await chromium.launch({headless:true,...(process.env.PATCHSCOPE_BROWSER?{executablePath:process.env.PATCHSCOPE_BROWSER}:{})});
 const scratch=await fs.mkdtemp(path.join(os.tmpdir(),'patchscope-experience-')),checks=[];let bridge;

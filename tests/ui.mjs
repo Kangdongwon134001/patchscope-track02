@@ -1,6 +1,6 @@
 import {navigate,routeLink} from './helpers/navigate.mjs';
 import {openPreview} from './helpers/preview.mjs';
-import { createServer } from 'vite';
+import {startTestApp} from './helpers/app-server.mjs';
 import { chromium } from 'playwright';
 import { zipSync, strToU8 } from 'fflate';
 import fs from 'node:fs/promises';
@@ -11,8 +11,7 @@ import { performance } from 'node:perf_hooks';
 import { createBridge } from '../runner/bridge.mjs';
 const require=createRequire(import.meta.url), out=path.resolve('evidence/screens');
 await fs.mkdir(out,{recursive:true});
-const server=await createServer({server:{host:'127.0.0.1',port:0,strictPort:false},logLevel:'error'});
-await server.listen();
+const server=await startTestApp();
 const url='http://127.0.0.1:'+server.httpServer.address().port;
 let browser, page, bridge;
 const checks=[], errors=[], start=performance.now();

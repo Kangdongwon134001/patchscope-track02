@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {createServer} from 'vite';
+import {startTestApp} from './helpers/app-server.mjs';
 import {unzipSync} from 'fflate';
 import {staticServer} from '../runner/cli.mjs';
 import {createBridge} from '../runner/bridge.mjs';
@@ -56,7 +56,7 @@ try {
     const expected=JSON.parse(await fs.readFile(path.join(base,'expected.json'),'utf8')).versions[version];
     for(const c of result.manual.cases.filter(c=>c.version===version))if(['pass','fail'].includes(expected[c.id]))assert.equal(c.status,expected[c.id],version+' · '+c.id);
   }
-  vite=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await vite.listen();
+  vite=await startTestApp();
   const origin='http://127.0.0.1:'+vite.httpServer.address().port;
   const context=await browser.newContext(),page=await context.newPage();
   const act=a=>page.locator('[data-action="'+a+'"]'),dlg=()=>page.locator('dialog[open]');

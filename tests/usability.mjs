@@ -1,9 +1,9 @@
-import {createServer} from 'vite';
+import {startTestApp} from './helpers/app-server.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
-const server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await server.listen();
+const server=await startTestApp();
 const browser=await chromium.launch({headless:true,...(process.env.PATCHSCOPE_BROWSER?{executablePath:process.env.PATCHSCOPE_BROWSER}:{})});
 const page=await browser.newPage(),checks=[];const action=n=>page.locator('[data-action="'+n+'"]').first();
 try{

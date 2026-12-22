@@ -33,14 +33,31 @@ try{
    assert.ok(await p.getByText('그만하기를 눌러도 게임 화면에 그대로 남습니다.',{exact:true}).isVisible());
  });
  await check('수정 요청서와 C-1·C-2 확인',async()=>{
-   await p.locator('.product-next [data-page="plan"]').click();await p.getByRole('button',{name:'AI 수정 요청서 만들기'}).click();
+   await p.locator('.product-next [data-page="plan"]').click();
+   const keep=p.locator('[name="scenario-check"]').first();await keep.waitFor();await keep.check();
+   await p.getByRole('button',{name:'AI 수정 요청서 만들기'}).click();
    const value=await dialog().locator('[name="request-text"]').inputValue();assert.match(value,/그만하기를 눌러도/);assert.match(value,/유지할/);
+   await dialog().locator('[data-action="copy-request"]').click();
+   assert.equal((await p.evaluate(()=>navigator.clipboard.readText())).replace(/\r\n/g,'\n'),value.replace(/\r\n/g,'\n'));
    await dialog().locator('[data-action="close-modal"]').first().click();await p.locator('[data-primary-page="recheck"]').click();
    await p.locator('[data-action="recheck-preset"][data-id="partial"]').click();
    await p.waitForFunction(()=>document.querySelector('[data-change="recheck-fixed"] option:checked')?.textContent?.includes('C-1'),{},{timeout:60000});
    const row=p.locator('#recheck-results tr').filter({hasText:'한 수 되돌리기'});await row.getByText(/누락|오류/).first().waitFor({timeout:60000});assert.match(await row.innerText(),/누락|오류/);
    await p.locator('[data-action="recheck-preset"][data-id="fixed"]').click();
    await p.getByText('검사한 기능이 모두 정상적으로 작동했습니다.',{exact:true}).waitFor({timeout:60000});
+   await p.locator('.sidebar-tools summary').click();await p.locator('[data-primary-page="report"]').click();
+   const [download]=await Promise.all([p.waitForEvent('download'),p.locator('[data-action="save-report"]').click()]);
+   assert.ok(download.suggestedFilename().endsWith('.html'));
+ });
+ await check('새 프로그램 직접 등록과 변경 내용 확인',async()=>{
+   await act('go-home').click();await act('new-project').click();await dialog().locator('[name="name"]').fill('전시관 정원');
+   for(const [side,op] of [['before','-'],['after','+']]){
+     await dialog().locator('[data-pair-method="'+side+'"]').selectOption('files');
+     await dialog().locator('[data-pair-file="'+side+'"]').setInputFiles({name:'gallery.py',mimeType:'text/plain',buffer:Buffer.from('def remaining_capacity(limit, visitors):\n    return limit '+op+' visitors\n')});
+   }
+   await dialog().getByRole('button',{name:'변경된 부분 확인하기'}).click();
+   await p.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
+   await p.locator('[data-action="content-tab"][data-id="files"]').click();await p.getByText('gallery.py',{exact:true}).first().waitFor();
  });
  assert.deepEqual(errors,[]);
  if(process.env.PATCHSCOPE_EVIDENCE){const dir=path.resolve(process.env.PATCHSCOPE_EVIDENCE);await mkdir(dir,{recursive:true});

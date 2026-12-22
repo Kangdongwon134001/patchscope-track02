@@ -1,7 +1,7 @@
 import {openPreview} from './helpers/preview.mjs';
 import {navigate,routeLink} from './helpers/navigate.mjs';
 import {chromium} from 'playwright';
-import {createServer} from 'vite';
+import {startTestApp} from './helpers/app-server.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -11,8 +11,7 @@ const out=process.env.PATCHSCOPE_EVIDENCE||await fs.mkdtemp(path.join(os.tmpdir(
 await fs.mkdir(out,{recursive:true});
 let server,origin=process.env.PATCHSCOPE_URL;
 if(!origin){
-  server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});
-  await server.listen();origin='http://127.0.0.1:'+server.httpServer.address().port;
+  server=await startTestApp();origin='http://127.0.0.1:'+server.httpServer.address().port;
 }
 const browser=await chromium.launch({headless:true,chromiumSandbox:true,
   ...(process.env.PATCHSCOPE_BROWSER?{executablePath:process.env.PATCHSCOPE_BROWSER}:{})});

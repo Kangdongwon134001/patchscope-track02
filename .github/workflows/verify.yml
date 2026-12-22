@@ -9,6 +9,8 @@ jobs:
   verify:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    env:
+      PATCHSCOPE_PREBUILT: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
