@@ -1,8 +1,8 @@
 import type { Version } from './contracts.ts';
 import type { Analysis } from './compare.ts';
 const cache = new Map<string, Analysis>();
-export function analyzeAsync(before: Version, after: Version, progress: (n: number) => void): Promise<Analysis> {
-  const key = JSON.stringify([before.id, after.id, before.files.map(f => [f.path, f.hash]), after.files.map(f => [f.path, f.hash])]);
+export function analyzeAsync(before: Version, after: Version, progress: (n: number) => void,projectName?:string): Promise<Analysis> {
+  const key = JSON.stringify([before.id, after.id,projectName, before.files.map(f => [f.path, f.hash]), after.files.map(f => [f.path, f.hash])]);
   const saved = cache.get(key);
   if (saved) { progress(100); return Promise.resolve(saved); }
   return new Promise((resolve, reject) => {
@@ -18,6 +18,6 @@ export function analyzeAsync(before: Version, after: Version, progress: (n: numb
       }
     };
     worker.onerror = e => { worker.terminate(); reject(Error(e.message || '분석 작업자를 실행하지 못했습니다.')); };
-    worker.postMessage({before, after});
+    worker.postMessage({before, after,projectName});
   });
 }

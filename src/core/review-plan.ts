@@ -1,4 +1,4 @@
-import {repairOptions, repairPlanSchema, type Bundle, type RepairPlan, type RunResult} from './contracts.ts';
+import {repairOptions, repairPlanSchema, pairKey, type Bundle, type RepairPlan, type RunResult} from './contracts.ts';
 import {latestRun} from './results.ts';
 import type {Analysis} from './compare.ts';
 
@@ -9,23 +9,31 @@ export const optionLabels:Record<typeof repairOptions[number],string>={
 };
 export const scopeLabels={focused:'문제가 발생한 부분 중심',related:'관련 기능까지 함께 검토',custom:'파일 직접 지정'} as const;
 export const categoryLabels={existing:'기존 기능',added:'새로 추가한 기능',screen:'화면과 데이터',custom:'직접 지정'} as const;
+export const savedPlanFor=(b:Bundle,a:string,c:string)=>b.repairPlans[pairKey(a,c)]??
+  (!b.versions.length||(b.versions[0]?.id===a&&b.versions[1]?.id===c)?b.repairPlan:undefined);
+export const planFor=(b:Bundle,a:string,c:string)=>savedPlanFor(b,a,c)??suggestedPlan(b,a,c);
+export const scenariosForPair=(b:Bundle,a:string,c:string)=>!b.project.exampleId||
+  [a,c].every(id=>b.versions.slice(0,3).some(v=>v.id===id))?b.scenarios:[];
+export const featureLabels={existing:'기존 기능',changed:'변경된 기능',added:'추가된 기능',
+  removed:'삭제 가능성',moved:'이름·위치 변경',review:'확인 필요'} as const;
 export function suggestedPlan(b:Bundle, before:string, after:string):RepairPlan {
   const a=latestRun(b,before), next=latestRun(b,after);
-  return repairPlanSchema.parse({checks:b.scenarios.map(s=>{
+  return repairPlanSchema.parse({checks:scenariosForPair(b,before,after).map(s=>{
     const added=s.introducedIn===after;
     const old=a?.cases.find(c=>c.id===s.id), cur=next?.cases.find(c=>c.id===s.id);
     return {id:'s:'+s.id.slice(0,118),label:s.name,category:added?'added':'existing',scenarioId:s.id,
       selected:added?cur?.status==='pass':old?.status==='pass'&&cur?.status==='pass'};
   })});
 }
-type TestState='pass'|'fail'|'blocked'|'missing';
+type TestState='pass'|'fail'|'blocked'|'missing'|'unknown'|'absent'|'unsupported';
 const status=(run:RunResult|undefined,id:string):TestState=>run?.cases.find(c=>c.id===id)?.status??'missing';
 const signature=(run:RunResult|undefined,id:string)=>run?.cases.find(c=>c.id===id)?.signature;
-export const statusLabel:Record<TestState,string>={pass:'통과',fail:'실패',blocked:'실행 불가',missing:'미검사'};
-export type ReviewRow={id:string;name:string;category:keyof typeof categoryLabels; a:TestState;b:TestState;c:TestState;result:string;tone:'good'|'danger'|'warn'|'neutral'};
+export const statusLabel:Record<TestState,string>={pass:'정상 작동 확인',fail:'문제 발생 확인',blocked:'실행 불가',missing:'검사하지 않음',
+  unknown:'사용자 확인 필요',absent:'해당 버전에 없음',unsupported:'지원하지 않음'};
+export type ReviewRow={id:string;name:string;category:keyof typeof categoryLabels; a:TestState;b:TestState;c:TestState;result:string;tone:'good'|'danger'|'warn'|'neutral';source?:'manual'|'automated'};
 export function reviewRows(b:Bundle,aId:string,bId:string,cId:string):ReviewRow[] {
-  const a=latestRun(b,aId), mid=latestRun(b,bId), c=latestRun(b,cId), plan=b.repairPlan;
-  const ids=new Set([...b.scenarios.map(s=>s.id),...(plan?.checks.filter(x=>x.selected).flatMap(x=>x.scenarioId?[x.scenarioId]:[])??[])]);
+  const a=latestRun(b,aId), mid=latestRun(b,bId), c=latestRun(b,cId), plan=planFor(b,aId,bId);
+  const ids=new Set([...scenariosForPair(b,aId,bId).map(s=>s.id),...(plan?.checks.filter(x=>x.selected).flatMap(x=>x.scenarioId?[x.scenarioId]:[])??[])]);
   const rows:ReviewRow[]=[];
   for(const id of ids) {
     const sc=b.scenarios.find(s=>s.id===id), check=plan?.checks.find(x=>x.scenarioId===id&&x.selected);
@@ -44,6 +52,15 @@ export function reviewRows(b:Bundle,aId:string,bId:string,cId:string):ReviewRow[
   }
   for(const check of plan?.checks??[])if(check.selected&&!check.scenarioId)
     rows.push({id:check.id,name:check.label,category:check.category,a:'missing',b:'missing',c:'missing',result:'직접 확인 필요',tone:'warn'});
+  for(const f of b.featureReviews[pairKey(aId,bId)]??[]) {
+    if(f.excluded||(f.role==='none'&&!b.featureChecks.some(x=>x.pair===pairKey(aId,bId)&&x.featureId===f.id)))continue;
+    const get=(v:string):TestState=>b.featureChecks.filter(x=>x.pair===pairKey(aId,bId)&&x.featureId===f.id&&x.versionId===v).at(-1)?.result??'missing';
+    const x=get(aId),y=get(bId),z=get(cId);
+    const result=z==='fail'?'수정본에서 문제 확인':y==='fail'&&z==='pass'?'문제 해결 확인':
+      y==='pass'&&z==='pass'?'수정 후 유지 확인':'직접 확인 필요';
+    rows.push({id:f.id,name:f.name,category:f.category==='added'?'added':'existing',a:x,b:y,c:z,result,source:'manual',
+      tone:z==='fail'?'danger':z==='pass'&&(y==='pass'||y==='fail')?'good':'warn'});
+  }
   return rows;
 }
 export function scopeReview(plan:RepairPlan|undefined,analysis:Analysis|undefined) {

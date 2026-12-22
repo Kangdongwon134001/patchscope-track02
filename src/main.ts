@@ -1,5 +1,5 @@
 import './style.css';
-import { bundleSchema, newBundle, now, uid, versionSchema, scenarioSchema, runResultSchema, repairPlanSchema, safePath, conditionCategories, repairOptions, type Bundle, type Version, type Scenario, type Step, type RecordSource, type VisualPair } from './core/contracts.ts';
+import { bundleSchema, newBundle, now, uid, versionSchema, scenarioSchema, runResultSchema, repairPlanSchema, safePath, conditionCategories, repairOptions, pairKey, featureReviewSchema, type ImportInventory, type Bundle, type Version, type Scenario, type Step, type RecordSource, type VisualPair } from './core/contracts.ts';
 import { importFiles, importZip, importGithub, githubRefs, makeFile, isText, excluded, parseExcludes, LIMITS } from './core/import.ts';
 import { analyzeAsync } from './core/worker-client.ts';
 import { projectInfo } from './core/project-info.ts';
@@ -15,7 +15,9 @@ import { currentVersions, activeVisual, pages, type ViewState, type Page, type E
 import { esc, icon, button, field, input, select, number, date } from './ui/components.ts';
 import {experiences, exampleInfo, experienceUrl, exampleVersions, versionLabels, loadExperience, previewHtml, type ExampleId, type ExampleVersion} from './core/experience.ts';
 import {EXAMPLE_REVISION, isCurrentExample} from './core/example-version.ts';
-import {makeFixRequest,explainIssue} from './core/requests.ts';
+import {makeFixRequest,explainIssue,redact} from './core/requests.ts';
+import {reviewsFor} from './core/universal.ts';
+import {featureLabels} from './core/review-plan.ts';
 import {userError} from './core/messages.ts';
 
 const app=document.querySelector<HTMLDivElement>('#app')!, overlay=document.querySelector<HTMLDivElement>('#overlay')!;
@@ -26,7 +28,7 @@ let state:ViewState={settings:await settings(),projects:[],page:'home',progress:
   bridgeConnected:false,
   visualId:'',visualThreshold:0.1,visualMode:'slider',slider:50};
 let analysisToken=0, visualToken=0, recheckToken=0, toastTimer:ReturnType<typeof setTimeout>, modal:HTMLDialogElement|undefined;
-let stagedFiles:Version['files']|undefined, stagedOrigin='', draft:Scenario|undefined, refs:Awaited<ReturnType<typeof githubRefs>>|undefined;
+let stagedFiles:Version['files']|undefined, stagedOrigin='', stagedInventory:ImportInventory|undefined, draft:Scenario|undefined, refs:Awaited<ReturnType<typeof githubRefs>>|undefined;
 let catalog:Example[]|undefined;
 let bridge:{port:number;token:string;versions:string[]}|undefined, bridgeRunning=false;
 let timerStart:number|undefined, timerInterval:ReturnType<typeof setInterval>|undefined, timerActions=0;
@@ -34,7 +36,7 @@ let previewId:ExampleId|undefined, previewChoices:[ExampleVersion,ExampleVersion
 let recording:{side:number;token:string;steps:{label:string;target:string}[]}|undefined;
 let requestKeys:string[]=[], guidedSteps:{action:'click'|'visible'|'text'|'goto';label:string;target?:string}[]=[];
 type PairSide='before'|'after';
-let pairStaged:Partial<Record<PairSide,{files:Version['files'];origin:string}>>={};
+let pairStaged:Partial<Record<PairSide,{files:Version['files'];origin:string;inventory?:ImportInventory}>>={};
 const errText=userError;
 function tell(message:string, error=false) {
   toast.className=error?'toast error-toast':'toast'; toast.textContent=message; clearTimeout(toastTimer);
@@ -53,7 +55,7 @@ function render() {
   if(current&&previous) {
     const next=Array.from(current.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('input,select,textarea'));
     controls.forEach((saved,i)=>{
-      const el=next[i];if(!el||el.name!==saved.name)return;
+      const el=next[i];if(!el||el.name!==saved.name||saved.name.startsWith('feature-'))return;
       el.value=saved.value;if(el instanceof HTMLInputElement&&saved.checked!==undefined)el.checked=saved.checked;
     });
     const details=current.querySelector('details');if(details)details.open=open;
@@ -91,7 +93,8 @@ async function loadProject(id:string) {
   state.bundle=b; state.settings.selected=id;
   state.settings.before=b.versions[0]?.id??''; state.settings.after=b.versions[1]?.id??'';
   state.selectedFile='';state.scenarioId='';state.visualId='';state.visualResult=undefined;state.error='';state.page='overview';
-  state.recheck=undefined;
+  state.recheck=undefined;state.recheckAnalysis=undefined;state.analysis=undefined;
+  bridge=undefined;state.bridgeConnected=false;++analysisToken;++recheckToken;++visualToken;
   closeModal(); await saveSettings(state.settings); await analyze(); render();
 }
 async function analyze() {
@@ -102,7 +105,7 @@ async function analyze() {
   try {
     const result=await analyzeAsync(before,after,n=>{if(token===analysisToken) {
       state.progress=n; const p=app.querySelector('.progress-text'); if(p) p.textContent='분석 '+n+'%';
-    }});
+    }},state.bundle?.project.name);
     if(token!==analysisToken)return;
     state.analysis=result; state.selectedFile=result.changes[0]?.path??'';
   } catch(e) {if(token===analysisToken)state.error=errText(e);}
@@ -117,7 +120,7 @@ async function refreshRecheck() {
   const token=++recheckToken;state.recheckAnalysis=undefined;render();
   if(!a||!m||!c||new Set([normal,fault,fixed]).size!==3)return;
   try {
-    const [bc,ac]=await Promise.all([analyzeAsync(m,c,()=>{}),analyzeAsync(a,c,()=>{})]);
+    const [bc,ac]=await Promise.all([analyzeAsync(m,c,()=>{},b.project.name),analyzeAsync(a,c,()=>{},b.project.name)]);
     if(token!==recheckToken||state.bundle!==b)return;
     state.recheckAnalysis={key,bc,ac};
   } catch(e) {if(token===recheckToken)state.error=errText(e);}
@@ -186,7 +189,10 @@ function newProjectModal() {
 function pairArea(side:PairSide,method:string) {
   const area=modal?.querySelector<HTMLElement>('[data-pair-area="'+side+'"]');if(!area)return;
   delete pairStaged[side];
-  if(method==='github')area.innerHTML=field('공개 GitHub 저장소',input('repo-'+side,'','type="url" placeholder="https://github.com/소유자/저장소"'))+
+  if(method==='paste')area.innerHTML=field('상대 파일 경로',input('paste-path-'+side,'','placeholder="src/app.js"'))+
+    field('소스코드','<textarea name="paste-text-'+side+'" rows="7" placeholder="소스코드를 붙여넣으세요."></textarea>')+
+    button('붙여넣은 코드 불러오기','pair-paste-load','code','secondary','data-side="'+side+'"');
+  else if(method==='github')area.innerHTML=field('공개 GitHub 저장소',input('repo-'+side,'','type="url" placeholder="https://github.com/소유자/저장소"'))+
     field('브랜치·태그·커밋',input('ref-'+side,'','placeholder="비우면 기본 브랜치"'))+button('공개 저장소 불러오기','pair-github-load','download','secondary','data-side="'+side+'"');
   else area.innerHTML='<div class="dropzone" data-pair-drop="'+side+'"><span>파일을 고르거나 이곳에 끌어 놓으세요.</span><label class="btn secondary">'+
     (method==='folder'?'폴더 선택':'파일 선택')+'<input class="sr-only" type="file" data-pair-file="'+side+'" '+
@@ -202,7 +208,7 @@ function pairModal() {
   pairStaged={};
   const sides=(['before','after'] as const).map((side,i)=>'<section class="easy-panel"><h2>'+(i?'수정 후 프로그램':'수정 전 프로그램')+
     '</h2><p>'+(i?'새롭게 수정한 파일을 넣어주세요.':'업데이트하기 전의 파일을 넣어주세요.')+'</p>'+
-    field('파일 가져오기',select('method-'+side,'zip',[['zip','ZIP 파일'],['folder','폴더 선택'],['files','개별 파일'],['github','공개 GitHub 저장소']],'data-pair-method="'+side+'"'))+
+    field('파일 가져오기',select('method-'+side,'zip',[['zip','ZIP 파일'],['folder','폴더 선택'],['files','개별 파일'],['github','공개 GitHub 저장소'],['paste','소스코드 붙여넣기']],'data-pair-method="'+side+'"'))+
     '<div data-pair-area="'+side+'"></div><p data-pair-status="'+side+'" role="status">아직 불러온 파일이 없습니다.</p></section>').join('');
   showModal('내 프로그램 검사하기',form('pair',field('프로그램 이름',input('name','','required maxlength="120" placeholder="예: 나의 퀴즈 앱"'))+
     '<div class="preview-grid">'+sides+'</div>'+messageBox,cancel()+'<button class="btn primary" type="submit" disabled>변경된 부분 확인하기</button>'),true);
@@ -212,9 +218,10 @@ async function stagePair(side:PairSide,files:File[],method:string) {
   if(!files.length)return;delete pairStaged[side];updatePairStatus(side,'파일을 읽는 중입니다.');
   try {
     const patterns=parseExcludes(state.settings.excludePatterns);
-    const source=method==='zip'?await importZip(files[0],state.settings.includeGenerated,()=>{},patterns):await importFiles(files,state.settings.includeGenerated,()=>{},patterns);
+    let inventory:ImportInventory|undefined;const audit=(v:ImportInventory)=>{inventory=v;};
+    const source=method==='zip'?await importZip(files[0],state.settings.includeGenerated,()=>{},patterns,audit):await importFiles(files,state.settings.includeGenerated,()=>{},patterns,audit);
     if(!source.some(f=>f.text!==undefined))throw Error('확인 가능한 소스 파일이 없습니다. HTML, CSS, JavaScript 등이 포함된 파일을 선택하세요.');
-    const info=projectInfo(source);pairStaged[side]={files:source,origin:method==='zip'?'ZIP · '+files[0].name:method==='folder'?'폴더':'개별 파일'};
+    const info=projectInfo(source);pairStaged[side]={files:source,inventory,origin:method==='zip'?'ZIP · '+files[0].name:method==='folder'?'폴더':'개별 파일'};
     updatePairStatus(side,source.length+'개 파일 · '+(info.languages.map(([l,n])=>l+' '+n).slice(0,4).join(', ')||'언어 확인 안 됨')+
       ' · 코드 비교 가능 '+(source.length-info.unreadable)+'개 · 원문 확인 불가 '+info.unreadable+'개'+
       (info.entries.length?' · 시작 파일 '+info.entries[0]:' · 시작 파일 확인 필요')+
@@ -225,10 +232,22 @@ async function stagePairGithub(side:PairSide) {
   const form=modal?.querySelector('form');if(!form)return;const fd=new FormData(form);
   const repo=String(fd.get('repo-'+side)??'').trim(),ref=String(fd.get('ref-'+side)??'').trim();
   delete pairStaged[side];updatePairStatus(side,'공개 저장소를 읽는 중입니다.');
-  try {const refs=await githubRefs(repo),files=await importGithub(repo,ref||refs.defaultBranch,state.settings.includeGenerated,()=>{},parseExcludes(state.settings.excludePatterns));
+  try {let inventory:ImportInventory|undefined;const refs=await githubRefs(repo),files=await importGithub(repo,ref||refs.defaultBranch,state.settings.includeGenerated,()=>{},parseExcludes(state.settings.excludePatterns),v=>{inventory=v;});
     if(!files.some(f=>f.text!==undefined))throw Error('확인 가능한 소스 파일이 없습니다.');
-    pairStaged[side]={files,origin:'GitHub · '+repo+' @ '+(ref||refs.defaultBranch)};updatePairStatus(side,files.length+'개 파일을 불러왔습니다.');
+    pairStaged[side]={files,inventory,origin:'GitHub · '+repo+' @ '+(ref||refs.defaultBranch)};updatePairStatus(side,files.length+'개 파일을 불러왔습니다.');
   }catch(e){updatePairStatus(side,'불러오지 못했습니다. '+errText(e));}
+}
+async function pastedFile(path:string,text:string) {
+  if(!safePath(path)||excluded(path)||!text.trim())throw Error('상대 파일 경로와 소스코드를 입력하세요.');
+  const data=new TextEncoder().encode(text);if(data.length>LIMITS.text)throw Error('소스코드는 2 MiB 이하여야 합니다.');
+  const f=await makeFile(path,data);f.text=text;return f;
+}
+async function stagePairPaste(side:PairSide) {
+  const form=modal?.querySelector('form');if(!form)return;const fd=new FormData(form);delete pairStaged[side];
+  try {const f=await pastedFile(String(fd.get('paste-path-'+side)??'').trim(),String(fd.get('paste-text-'+side)??''));
+    pairStaged[side]={files:[f],origin:'직접 붙여넣기',inventory:{total:1,excluded:[]}};
+    updatePairStatus(side,f.path+' · 소스 1개');}
+  catch(e){updatePairStatus(side,errText(e));}
 }
 async function savePair(name:string) {
   if(!pairStaged.before||!pairStaged.after)throw Error('수정 전과 수정 후 파일을 모두 불러오세요.');
@@ -244,16 +263,18 @@ function versionModal() {
   stagedFiles=undefined;stagedOrigin='';refs=undefined;
   showModal('버전 등록',form('version',
     field('버전 이름',input('label','','required maxlength="120" placeholder="예: v1.2.0"'))+
-    field('가져올 방식',select('method','folder',[['folder','프로젝트 폴더'],['zip','ZIP 파일'],['files','개별 파일'],['github','공개 GitHub 저장소']],'data-change="import-method"'))+
+    field('가져올 방식',select('method','folder',[['folder','프로젝트 폴더'],['zip','ZIP 파일'],['files','개별 파일'],['github','공개 GitHub 저장소'],['paste','소스코드 붙여넣기']],'data-change="import-method"'))+
     '<div data-import-area><div class="dropzone" data-drop="source">'+icon('upload',23)+'<span>폴더를 선택하거나 파일을 끌어 놓으세요.</span>'+
     '<label class="btn secondary">폴더 선택<input class="sr-only" type="file" name="source" webkitdirectory multiple data-input="source"></label></div></div>'+
     '<div data-staged></div>'+messageBox,cancel()+submit('버전 저장')),true);
 }
 function importArea(method:string) {
   const area=modal?.querySelector<HTMLElement>('[data-import-area]'); if(!area)return;
-  stagedFiles=undefined;stagedOrigin='';refs=undefined;
+  stagedFiles=undefined;stagedOrigin='';stagedInventory=undefined;refs=undefined;
   const staged=modal?.querySelector('[data-staged]');if(staged)staged.innerHTML='';
-  if(method==='github') area.innerHTML=field('저장소 URL',input('repo','','type="url" placeholder="https://github.com/owner/repo"'))+
+  if(method==='paste') area.innerHTML=field('상대 파일 경로',input('paste-path','','placeholder="src/app.js"'))+
+    field('소스코드','<textarea name="paste-text" rows="7"></textarea>')+button('코드 불러오기','version-paste-load','code');
+  else if(method==='github') area.innerHTML=field('저장소 URL',input('repo','','type="url" placeholder="https://github.com/owner/repo"'))+
     button('버전 목록 조회','github-refs','branch')+'<div data-refs></div>';
   else {
     const attr=method==='folder'?'webkitdirectory multiple':method==='files'?'multiple':'accept=".zip,application/zip"';
@@ -267,7 +288,9 @@ async function stageSource(files:File[], method:string) {
   try {
     const progress=(n:number)=>modalMessage(n+'개 파일 처리 중');
     const patterns=parseExcludes(state.settings.excludePatterns);
-    stagedFiles=method==='zip'?await importZip(files[0],state.settings.includeGenerated,progress,patterns):await importFiles(files,state.settings.includeGenerated,progress,patterns);
+    stagedInventory=undefined;const audit=(v:ImportInventory)=>{stagedInventory=v;};
+    stagedFiles=method==='zip'?await importZip(files[0],state.settings.includeGenerated,progress,patterns,audit):await importFiles(files,state.settings.includeGenerated,progress,patterns,audit);
+    if(!stagedFiles.some(f=>f.text!==undefined)){stagedFiles=undefined;throw Error('읽을 수 있는 소스가 없습니다. EXE·APK 대신 소스 파일을 선택하세요.');}
     stagedOrigin=method==='zip'?'ZIP · '+files[0].name:method==='folder'?'폴더 · '+(files[0].webkitRelativePath.split('/')[0]||'선택 폴더'):'개별 파일';
     showStaged();
   } catch(e) {modalMessage(errText(e),true);}
@@ -278,7 +301,7 @@ function showStaged() {
   if(box)box.innerHTML='<div class="import-summary"><strong>'+icon('check',16)+' '+stagedFiles.length+'개 파일 준비</strong><p>'+
     esc(info.languages.slice(0,5).map(([l,n])=>l+' '+n).join(' · '))+'</p><small>진입점 '+esc(info.entries.slice(0,4).join(', ')||'확인되지 않음')+
     ' · 의존성 '+info.dependencies.length+'개'+(info.name?' · '+esc(info.name)+' '+esc(info.version):'')+
-    ' · 바이너리·미지원 텍스트 '+info.unreadable+'개</small><p>JS·TS 구문과 함수, HTML·CSS 참조 및 JSON 설정을 분석합니다. 기타 텍스트는 줄 단위로 비교합니다.</p></div>';
+    ' · 원문 확인 불가 '+info.unreadable+'개</small><p>등록 후 언어별 구문과 화면 연결을 분석합니다. 미지원 텍스트는 줄 단위로 비교합니다.</p></div>';
   modalMessage('버전 이름을 확인하고 저장하세요.');
 }
 async function lookupGithub() {
@@ -296,7 +319,9 @@ async function lookupGithub() {
 async function loadGithub() {
   const fd=new FormData(modal!.querySelector('form')!), repo=String(fd.get('repo')??''), ref=String(fd.get('ref')??'');
   stagedFiles=undefined;modalMessage('공개 파일을 읽는 중입니다.');
-  try {stagedFiles=await importGithub(repo,ref,state.settings.includeGenerated,n=>modalMessage(n+'개 파일 처리 중'),parseExcludes(state.settings.excludePatterns));stagedOrigin='GitHub · '+repo+' @ '+ref;showStaged();}
+  try {stagedInventory=undefined;stagedFiles=await importGithub(repo,ref,state.settings.includeGenerated,n=>modalMessage(n+'개 파일 처리 중'),parseExcludes(state.settings.excludePatterns),v=>{stagedInventory=v;});
+    if(!stagedFiles.some(f=>f.text!==undefined)){stagedFiles=undefined;throw Error('읽을 수 있는 소스가 없습니다.');}
+    stagedOrigin='GitHub · '+repo+' @ '+ref;showStaged();}
   catch(e){modalMessage(errText(e),true);}
 }
 async function exampleModal() {
@@ -367,23 +392,64 @@ function manualIssueModal(id='') {
   const b=state.bundle,{before,after}=currentVersions(state);
   if(!b||!before||!after){tell('수정 전후 버전을 먼저 등록하세요.',true);return;}
   const saved=b.manualIssues.find(x=>x.id===id);
+  const features=reviewsFor(b,before.id,after.id,state.analysis?.universal).filter(f=>!f.excluded);
   const area=(name:string,value:string|undefined,placeholder:string,max=500,required=false)=>'<textarea name="'+name+'" maxlength="'+max+'" '+(required?'required ':'')+
     'placeholder="'+esc(placeholder)+'">'+esc(value??'')+'</textarea>';
   showModal('어떤 문제가 발생했나요?',form('manual-issue',
     '<p>직접 확인한 현상을 기록합니다. 코드에서 관련 변경 줄을 찾아 보여 주며 실제 동작은 자동으로 검증하지 않습니다.</p>'+
     '<input type="hidden" name="id" value="'+esc(saved?.id??'')+'">'+
-    field('문제가 발생한 기능',input('feature',saved?.feature??'','required maxlength="120" placeholder="예: 물병 정렬 게임"'))+
-    field('어떤 부분에서 문제가 발생했나요?',input('part',saved?.part??'','required maxlength="120" placeholder="예: 그만하기 버튼"'))+
-    field('이전에는 어떻게 작동했나요?',area('expected',saved?.expected,'예: 시작 화면으로 돌아갑니다.',500,true))+
-    field('지금은 어떻게 작동하나요?',area('actual',saved?.actual,'예: 버튼을 눌러도 게임 화면에 남습니다.',500,true))+
+    field('분석한 기능에서 선택',select('feature-choice',saved?.featureId??'',[['','직접 입력'],...features.map(f=>[f.id,f.name] as [string,string])],'data-feature-choice'))+
+    field('문제가 발생한 기능',input('feature',saved?.feature??'','required maxlength="120" placeholder="기능 이름"'))+
+    field('문제가 발생한 화면이나 버튼',input('part',saved?.part??'','required maxlength="120" placeholder="화면 또는 버튼 이름"'))+
+    field('이전에는 어떻게 작동했나요?',area('expected',saved?.expected,'기대하는 동작을 적어 주세요.',500,true))+
+    field('지금은 어떻게 작동하나요?',area('actual',saved?.actual,'실제로 확인한 현상을 적어 주세요.',500,true))+
+    field('문제 재현 순서',area('steps',saved?.steps.join('\n'),'한 줄에 한 단계씩 적어 주세요.',4000))+
+    field('오류 메시지',area('errorMessage',saved?.errorMessage,'표시된 메시지가 있으면 입력하세요.',1000))+
     '<details><summary>추가로 적을 내용</summary>'+
     field('문제가 생기기 전 작업',area('afterWork',saved?.afterWork,'예: 이동 횟수 표시를 추가한 뒤부터 발생했습니다.'))+
-    field('문제 재현 순서',area('steps',saved?.steps.join('\n'),'한 줄에 한 단계씩 적어 주세요.',4000))+
     field('변경하지 않았으면 하는 부분',area('unchanged',saved?.unchanged,'예: 다른 놀이의 규칙과 화면'))+
     field('문제 화면 첨부','<input type="file" name="screenshot" accept="image/png,image/jpeg,image/webp">','선택 사항입니다. 화면은 로컬에 저장하며 자동으로 분석하지 않습니다.')+
     (saved?.screenshot?'<img class="issue-screenshot" alt="저장한 문제 화면" src="'+esc(saved.screenshot)+'"><label class="check-field"><input type="checkbox" name="remove-image"> 저장한 화면 삭제</label>':'')+'</details>'+
     '<p class="muted">비교 버전 · '+esc(before.label)+' → '+esc(after.label)+'</p>'+messageBox,
     cancel()+submit(saved?'문제 수정 저장':'관련 변경 코드 찾기')),true);
+}
+function captureFeatures() {
+  const b=state.bundle,{before,after}=currentVersions(state),form=app.querySelector<HTMLFormElement>('[data-form="repair-plan"]');
+  if(!b||!before||!after||!form||!state.analysis?.universal)return;
+  const fd=new FormData(form), list=reviewsFor(b,before.id,after.id,state.analysis.universal).map(f=>({
+    ...f,role:(String(fd.get('feature-role:'+f.id)??f.role)) as typeof f.role,
+    confirmed:f.confirmed||String(fd.get('feature-role:'+f.id)??'none')!=='none'
+  }));
+  b.featureReviews[pairKey(before.id,after.id)]=list;
+}
+function featureModal(id='') {
+  const b=state.bundle,{before,after}=currentVersions(state);if(!b||!before||!after)return;
+  captureFeatures();const list=reviewsFor(b,before.id,after.id,state.analysis?.universal), f=list.find(x=>x.id===id);
+  showModal(f?'기능 후보 수정':'기능 직접 추가',form('feature-edit','<input type="hidden" name="id" value="'+esc(f?.id??'')+'">'+
+    field('기능 이름',input('name',f?.name??'','required maxlength="120"'))+
+    field('기능 설명','<textarea name="description" maxlength="500">'+esc(f?.description??'')+'</textarea>')+
+    field('분류',select('category',f?.category??'review',Object.entries(featureLabels)))+messageBox,cancel()+submit('저장')));
+}
+function featureCode(id:string) {
+  const {before,after}=currentVersions(state), c=state.analysis?.universal?.features.find(f=>f.id===id);
+  if(!before||!after||!c)return;
+  const side=(v:Version,locs:typeof c.before,label:string)=>'<h3>'+label+'</h3>'+
+    (locs.length?locs.slice(0,8).map(l=>{const text=v.files.find(f=>f.path===l.path)?.text??'';
+      const start=Math.max(0,l.line-2), lines=text.split('\n').slice(start,Math.min(l.endLine+1,start+18));
+      return '<p><strong>'+esc(l.path)+':'+l.line+'</strong> · '+esc(l.symbol??l.kind)+'</p><pre>'+esc(redact(lines.map((s,i)=>(start+i+1)+'  '+s).join('\n')))+'</pre>';
+    }).join(''):'<p>이 버전에서 연결 근거를 찾지 못했습니다.</p>');
+  showModal('기능 관련 코드',modalBody('<p>'+esc(c.name)+' · '+esc(c.confidence)+'</p>'+side(before,c.before,'수정 전')+
+    side(after,c.after,'수정 후'),button('닫기','close-modal',undefined,'primary')),true);
+}
+function featureCheckModal(id:string) {
+  const b=state.bundle,{before,after}=currentVersions(state);if(!b||!before||!after)return;
+  captureFeatures();const f=reviewsFor(b,before.id,after.id,state.analysis?.universal).find(x=>x.id===id);if(!f)return;
+  const versions=b.versions.filter(v=>v.id===before.id||v.id===after.id||v.id===state.recheck?.fixed||b.versions.indexOf(v)>1);
+  showModal('기능 직접 검사 기록',form('feature-check','<input type="hidden" name="id" value="'+esc(id)+'"><p>'+esc(f.name)+'</p>'+
+    field('확인한 버전',select('version',after.id,versions.map(v=>[v.id,v.label])))+
+    field('직접 확인한 결과',select('result','unknown',[['unknown','판단하지 못함'],['pass','정상 작동 확인'],['fail','문제 발생 확인'],['absent','해당 버전에 없음'],['unsupported','검사 방식 미지원']]))+
+    field('확인한 동작과 결과','<textarea name="note" maxlength="1000" required></textarea>')+
+    '<p class="muted">직접 확인한 결과로 저장합니다. 코드 분석 결과와 구분됩니다.</p>'+messageBox,cancel()+submit('검사 기록 저장')));
 }
 function experienceChooser(downloads=false) {
   showModal(downloads?'예시 파일 받기':'예시로 체험하기',modalBody('<div class="download-list">'+experiences.map(x=>
@@ -432,7 +498,7 @@ function requestModal(keys:string[],includeCode=false) {
   const list=issuesFor(b,state.settings.before,state.settings.after,state.analysis).filter(i=>keys.includes(i.key));
   if(!list.length){tell('수정 요청에 넣을 문제를 선택하세요.',true);return;}
   requestKeys=list.map(i=>i.key);
-  const text=makeFixRequest(b,state.settings.before,state.settings.after,list,includeCode);
+  const text=makeFixRequest(b,state.settings.before,state.settings.after,list,includeCode,state.analysis);
   showModal('AI 수정 요청서 만들기',modalBody('<p>검사 결과를 바탕으로 수정 요청서 초안을 만들었습니다. 내용을 검토하고 개인정보가 없는지 확인한 뒤, 복사하거나 파일로 저장하세요. AI에 자동으로 전송되지 않습니다.</p>'+
     button('수정 범위와 유지 조건 조정','open-plan','sliders','secondary')+
     '<label class="check-field"><input type="checkbox" data-change="request-code" '+(includeCode?'checked':'')+'> 관련 코드 발췌 포함</label>'+
@@ -551,7 +617,9 @@ function issueModal(key:string) {
   const saved=state.bundle.issues[key], after=currentVersions(state).after;
   const ai=state.bundle.aiReviews[key];
   const explanation=explainIssue(state.bundle,state.settings.before,state.settings.after,i);
-  const text=after?.files.find(f=>f.path===i.file)?.text;
+  const before=currentVersions(state).before,change=state.analysis?.changes.find(c=>c.path===i.file);
+  const text=i.candidates?.[0]?.side==='before'?before?.files.find(f=>f.path===(change?.oldPath??i.file))?.text:
+    after?.files.find(f=>f.path===i.file)?.text;
   const snippet=text&&i.line?text.split('\n').slice(Math.max(0,i.line-4),i.line+3).map((l,n)=>String(Math.max(1,i.line-3)+n).padStart(4)+'  '+l).join('\n'):'';
   showModal('문제 발생 과정',form('issue','<input type="hidden" name="key" value="'+esc(key)+'"><h3>'+esc(explanation.headline)+'</h3>'+
     '<p><strong>기대한 동작</strong> '+esc(explanation.expected)+'</p><p><strong>문제를 발견한 이유</strong> '+esc(explanation.reason)+'</p>'+
@@ -564,7 +632,7 @@ function issueModal(key:string) {
     (ai?'<p class="notice warn">AI 검토 제안 · 미확인</p><p>'+esc(ai.hypothesis)+'</p><p>재시험 · '+esc(ai.test)+'</p>':'')+
     button('AI 수정 요청서 만들기','request-issue','copy','primary','data-key="'+esc(key)+'"')+
     button('AI 검토 결과 추가','ai-review','issue','secondary','data-key="'+esc(key)+'"')+
-    (i.file?button('변경된 코드 보기','issue-code','code','secondary','data-path="'+esc(i.file)+'" data-line="'+i.line+'"'):'')+
+    (i.file?button('관련 코드 보기','issue-code','code','secondary','data-path="'+esc(i.file)+'" data-line="'+i.line+'" data-side="'+esc(i.candidates?.[0]?.side??'after')+'"'):'')+
     (i.scenario?button('검사할 동작 보기','issue-test','test','secondary','data-id="'+esc(i.scenario)+'"'):'')+
     (i.manual?button('입력한 문제 삭제','delete-manual-issue','trash','quiet','data-id="'+esc(i.manual.id)+'"'):'')+
     (i.manual?button('입력한 문제 수정','edit-manual-issue','file','secondary','data-id="'+esc(i.manual.id)+'"'):'')+
@@ -572,23 +640,23 @@ function issueModal(key:string) {
     field('검토 상태',select('status',saved?.status??'open',[['open','미검토'],['review','검토 중'],['fixed','수정 확인']]))+
     field('메모','<textarea name="note" maxlength="1000">'+esc(saved?.note??'')+'</textarea>'),cancel()+submit('검토 저장')),true);
 }
-function codeComparisonModal(path:string,line=0) {
+function codeComparisonModal(path:string,line=0,side='after') {
   const {before,after}=currentVersions(state);
   const change=state.analysis?.changes.find(c=>c.path===path);
-  if(!before||!after||!change)return;
-  const old=before.files.find(f=>f.path===(change.oldPath??path))?.text??'';
+  if(!before||!after||(!change&&!before.files.some(f=>f.path===path)&&!after.files.some(f=>f.path===path)))return;
+  const old=before.files.find(f=>f.path===(change?.oldPath??path))?.text??'';
   const next=after.files.find(f=>f.path===path)?.text??'';
   const diff=lineDiff(old,next);
   const rows=alignDiff(diff.parts);
-  const index=line?rows.findIndex(r=>r.next?.line===line):rows.findIndex(r=>r.old?.kind==='removed'||r.next?.kind==='added');
+  const index=line?rows.findIndex(r=>(side==='before'?r.old?.line:r.next?.line)===line):rows.findIndex(r=>r.old?.kind==='removed'||r.next?.kind==='added');
   const start=Math.max(0,index-4), visible=rows.slice(start,start+16);
-  const cell=(c:typeof visible[number]['next'])=>'<div class="code-evidence-cell '+(c?.kind??'blank')+(c&&c.line===line?' focus-line':'')+'">'+
+  const cell=(c:typeof visible[number]['next'],which:string)=>'<div class="code-evidence-cell '+(c?.kind??'blank')+(c&&c.line===line&&side===which?' focus-line':'')+'">'+
     '<small>'+ (c?.line??'')+'</small><code>'+esc(c?.text.slice(0,220)??'')+'</code></div>';
   showModal('변경된 코드 비교',modalBody('<p><strong>'+esc(path)+'</strong>'+(line?' · 우선 확인할 위치 '+line+'행':'')+'</p>'+
-    '<p class="muted">'+(change.kind==='added'?'수정 후에 추가된 파일입니다. ':'')+'왼쪽은 수정 전, 오른쪽은 수정 후입니다. 강조한 줄의 역할과 주변 코드를 함께 확인하세요.</p>'+
+    '<p class="muted">'+(change?.kind==='added'?'수정 후에 추가된 파일입니다. ':'')+'왼쪽은 수정 전, 오른쪽은 수정 후입니다. 강조한 줄의 역할과 주변 코드를 함께 확인하세요.</p>'+
     (diff.limited?'<p>파일이 커서 줄 비교를 생략했습니다.</p>':
       '<div class="code-evidence-grid"><div class="code-evidence-head">수정 전</div><div class="code-evidence-head">수정 후</div>'+
-      visible.map(r=>cell(r.old)+cell(r.next)).join('')+'</div>'),
+      visible.map(r=>cell(r.old,'before')+cell(r.next,'after')).join('')+'</div>'),
     button('상세 코드 화면','detail-file','code','secondary','data-path="'+esc(path)+'"')+button('닫기','close-modal',undefined,'primary')),true);
   modal?.classList.add('code-comparison-modal');
 }
@@ -640,7 +708,20 @@ async function handleAction(el:HTMLElement) {
     case 'theme':state.settings.theme=state.settings.theme==='light'?'dark':'light';await saveSettings(state.settings);render();break;
     case 'projects':await listProjects();projectModal();break;
     case 'new-project':if(state.settings.mode==='simple')pairModal();else newProjectModal();break;
-    case 'manual-issue':manualIssueModal();break;
+    case 'manual-issue':captureFeatures();manualIssueModal();break;
+    case 'add-feature':featureModal();break;
+    case 'edit-feature':featureModal(id);break;
+    case 'feature-code':captureFeatures();featureCode(id);break;
+    case 'feature-check':featureCheckModal(id);break;
+    case 'feature-all':case 'feature-clear': {
+      app.querySelectorAll<HTMLSelectElement>('[name^="feature-role:"]').forEach(s=>s.value=a==='feature-all'?'keep':'none');
+      captureFeatures();break;
+    }
+    case 'exclude-feature':case 'restore-feature': {
+      captureFeatures();const {before,after}=currentVersions(state), b=state.bundle;
+      if(!b||!before||!after)break;const f=b.featureReviews[pairKey(before.id,after.id)]?.find(x=>x.id===id);
+      if(f){f.excluded=a==='exclude-feature';await persist();render();}break;
+    }
     case 'edit-manual-issue':manualIssueModal(id);break;
     case 'open-plan':closeModal();state.page='plan';render();break;
     case 'delete-manual-issue':confirmDelete('manual',id);break;
@@ -664,6 +745,13 @@ async function handleAction(el:HTMLElement) {
       }break;
     }
     case 'pair-github-load':await stagePairGithub(el.dataset.side as PairSide);break;
+    case 'pair-paste-load':await stagePairPaste(el.dataset.side as PairSide);break;
+    case 'version-paste-load': {
+      const fd=new FormData(modal!.querySelector('form')!);stagedFiles=undefined;
+      try {const f=await pastedFile(String(fd.get('paste-path')??'').trim(),String(fd.get('paste-text')??''));
+        stagedFiles=[f];stagedInventory={total:1,excluded:[]};stagedOrigin='직접 붙여넣기';showStaged();}
+      catch(e){modalMessage(errText(e),true);}break;
+    }
     case 'request-issue':requestModal([el.dataset.key??'']);break;
     case 'request-selected':requestModal(Array.from(app.querySelectorAll<HTMLInputElement>('[data-select-issue]:checked')).map(x=>x.dataset.selectIssue!));break;
     case 'copy-request':await copyRequest();break;
@@ -750,7 +838,7 @@ async function handleAction(el:HTMLElement) {
     case 'ai-review':aiReviewModal(el.dataset.key??'');break;
     case 'ai-toggle-code':aiReviewModal(el.dataset.key??'',el.textContent?.includes('포함')??false);break;
     case 'delete-ai-review':if(state.bundle){delete state.bundle.aiReviews[el.dataset.key??''];await persist();closeModal();render();tell('AI 제안을 삭제했습니다.');}break;
-    case 'issue-code':codeComparisonModal(el.dataset.path??'',Number(el.dataset.line)||0);break;
+    case 'issue-code':codeComparisonModal(el.dataset.path??'',Number(el.dataset.line)||0,el.dataset.side);break;
     case 'simple-file':codeComparisonModal(el.dataset.path??'');break;
     case 'issue-test':state.scenarioId=id;state.page='tests';closeModal();render();break;
     case 'save-report':download('patchscope-report.html',reportHtml(),'text/html;charset=utf-8');break;
@@ -794,6 +882,11 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target as HTMLInputElement|HTMLSelectElement;
+  if(el.hasAttribute('data-feature-choice')&&state.bundle){
+    const {before,after}=currentVersions(state);if(!before||!after)return;
+    const f=reviewsFor(state.bundle,before.id,after.id,state.analysis?.universal).find(f=>f.id===el.value);
+    const target=modal?.querySelector<HTMLInputElement>('[name="feature"]');if(target&&f)target.value=f.name;return;
+  }
   if(el.dataset.pairMethod){pairArea(el.dataset.pairMethod as PairSide,el.value);return;}
   if(el.dataset.pairFile&&el instanceof HTMLInputElement){
     const side=el.dataset.pairFile as PairSide,method=String(new FormData(modal!.querySelector('form')!).get('method-'+side));
@@ -806,7 +899,7 @@ document.addEventListener('change',e=>{
   void (async()=>{
     if(change==='request-code'&&state.bundle){const b=state.bundle;
       const list=issuesFor(b,state.settings.before,state.settings.after,state.analysis).filter(i=>requestKeys.includes(i.key));
-      const text=modal?.querySelector<HTMLTextAreaElement>('[name="request-text"]');if(text)text.value=makeFixRequest(b,state.settings.before,state.settings.after,list,(el as HTMLInputElement).checked);return;}
+      const text=modal?.querySelector<HTMLTextAreaElement>('[name="request-text"]');if(text)text.value=makeFixRequest(b,state.settings.before,state.settings.after,list,(el as HTMLInputElement).checked,state.analysis);return;}
     if(change==='recheck-normal'||change==='recheck-fault'||change==='recheck-fixed'){
       const v=state.bundle?.versions??[];state.recheck??={normal:v[0]?.id??'',fault:v[1]?.id??'',fixed:v[2]?.id??''};
       state.recheck[change.slice(8) as 'normal'|'fault'|'fixed']=el.value;await refreshRecheck();return;}
@@ -844,6 +937,13 @@ function scrollToCode(line:number) {
 let searchTimer:ReturnType<typeof setTimeout>;
 document.addEventListener('input',e=>{
   const el=e.target as HTMLInputElement;
+  if(el.hasAttribute('data-feature-search')){
+    const q=el.value.trim().toLowerCase();app.querySelectorAll<HTMLElement>('[data-feature-row]').forEach(row=>
+      row.hidden=!row.dataset.search?.toLowerCase().includes(q));return;
+  }
+  const pasteMatch=el.name?.match(/^paste-(?:path|text)-(before|after)$/);
+  if(pasteMatch&&pairStaged[pasteMatch[1] as PairSide]){delete pairStaged[pasteMatch[1] as PairSide];updatePairStatus(pasteMatch[1] as PairSide,'코드가 바뀌었습니다. 다시 불러오세요.');}
+  if(el.name==='paste-path'||el.name==='paste-text'){stagedFiles=undefined;const box=modal?.querySelector('[data-staged]');if(box)box.innerHTML='';}
   const pairMatch=el.name?.match(/^(?:repo|ref)-(before|after)$/);
   if(pairMatch&&pairStaged[pairMatch[1] as PairSide]){delete pairStaged[pairMatch[1] as PairSide];updatePairStatus(pairMatch[1] as PairSide,'저장소 정보가 바뀌었습니다. 다시 불러오세요.');}
   if(el.dataset.change==='file-search') {
@@ -866,6 +966,7 @@ document.addEventListener('submit',e=>{
     if(kind==='pair'){await savePair(val('name'));return;}
     if(kind==='repair-plan'&&state.bundle) {
       const b=state.bundle, {before,after}=currentVersions(state);
+      captureFeatures();
       const picked=new Set(fd.getAll('scenario-check').map(String));
       const checks=b.scenarios.map(s=>({id:'s:'+s.id.slice(0,118),label:s.name,
         category:val('category:'+s.id),scenarioId:s.id,selected:picked.has(s.id)}));
@@ -879,8 +980,27 @@ document.addEventListener('submit',e=>{
       if(val('scope')==='custom'&&!allowed.length)throw Error('파일 직접 지정에서는 수정 허용 파일을 하나 이상 선택하세요.');
       const plan=repairPlanSchema.parse({scope:val('scope'),options:fd.getAll('option').map(String)
         .filter(x=>(repairOptions as readonly string[]).includes(x)),checks,allowedFiles:allowed,protectedFiles,notes:val('notes')});
-      b.repairPlan=plan;await persist();render();
+      if(before&&after)b.repairPlans[pairKey(before.id,after.id)]=plan;
+      await persist();render();
       tell(allowed.some(p=>protectedFiles.includes(p))?'같은 파일에 허용과 유지 조건이 있습니다. 범위를 확인하세요.':'수정 조건을 저장했습니다.');return;
+    }
+    if(kind==='feature-edit'&&state.bundle) {
+      const b=state.bundle,{before,after}=currentVersions(state);if(!before||!after)throw Error('비교 버전을 선택하세요.');
+      const key=pairKey(before.id,after.id), list=b.featureReviews[key]??reviewsFor(b,before.id,after.id,state.analysis?.universal);
+      const existing=list.find(f=>f.id===val('id'));
+      const f=featureReviewSchema.parse({...existing,id:existing?.id??uid(),name:val('name'),description:val('description'),
+        category:val('category'),confirmed:true,manual:existing?.manual??true,excluded:false});
+      if(existing)Object.assign(existing,f);else {if(list.length>=500)throw Error('기능 후보는 500개까지 저장합니다.');list.push(f);}
+      b.featureReviews[key]=list;await persist();closeModal();render();tell('기능 정보를 저장했습니다.');return;
+    }
+    if(kind==='feature-check'&&state.bundle) {
+      const b=state.bundle,{before,after}=currentVersions(state);if(!before||!after||!b.versions.some(v=>v.id===val('version')))throw Error('버전을 확인하세요.');
+      const key=pairKey(before.id,after.id);
+      if(!(b.featureReviews[key]??[]).some(f=>f.id===val('id')))throw Error('기능을 찾지 못했습니다.');
+      if(b.featureChecks.length>=3000)throw Error('직접 검사 기록 한도를 넘었습니다.');
+      b.featureChecks.push({id:uid(),pair:key,featureId:val('id'),versionId:val('version'),
+        result:val('result') as 'pass'|'fail'|'unknown'|'absent'|'unsupported',note:val('note'),at:now()});
+      await persist();closeModal();render();tell('직접 검사 기록을 저장했습니다.');return;
     }
     if(kind==='manual-issue'&&state.bundle) {
       const {before,after}=currentVersions(state);
@@ -891,8 +1011,10 @@ document.addEventListener('submit',e=>{
       if(!existing&&state.bundle.manualIssues.length>=100)throw Error('직접 입력한 문제는 100개까지 저장합니다.');
       const image=fd.get('screenshot');
       const screenshot=image instanceof File&&image.size?await readImage(image):fd.get('remove-image')==='on'?undefined:existing?.screenshot;
+      const chosen=reviewsFor(state.bundle,before.id,after.id,state.analysis?.universal).find(f=>f.id===val('feature-choice')&&f.name===val('feature'));
       const entry={id:existing?.id??uid(),before:before.id,after:after.id,feature:val('feature'),part:val('part'),
-        expected:val('expected'),actual:val('actual'),steps,afterWork:val('afterWork'),unchanged:val('unchanged'),screenshot,at:now()};
+        expected:val('expected'),actual:val('actual'),steps,afterWork:val('afterWork'),unchanged:val('unchanged'),
+        errorMessage:val('errorMessage'),...(chosen?{featureId:chosen.id}:{}),screenshot,at:now()};
       if(existing)Object.assign(existing,entry);else state.bundle.manualIssues.push(entry);
       await persist();closeModal();state.page='issues';render();tell('직접 입력한 현상과 관련 변경 줄을 정리했습니다.');return;
     }
@@ -908,7 +1030,7 @@ document.addEventListener('submit',e=>{
     }
     if(kind==='version') {
       if(!state.bundle||!stagedFiles?.length)throw Error('버전 소스 파일을 먼저 선택하세요.');
-      const v=versionSchema.parse({id:uid(),label:val('label'),createdAt:now(),origin:stagedOrigin,files:stagedFiles});
+      const v=versionSchema.parse({id:uid(),label:val('label'),createdAt:now(),origin:stagedOrigin,files:stagedFiles,inventory:stagedInventory});
       state.bundle.versions.push(v);
       if(state.page==='recheck'&&state.bundle.versions.length>=3) {
         const versions=state.bundle.versions;state.recheck={normal:state.recheck?.normal??versions[0].id,

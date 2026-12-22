@@ -115,6 +115,8 @@
 
 ## 별도 자료
 
+- 구문 분석에 사용하는 web-tree-sitter와 언어 문법의 라이선스 및 저작권 고지는 [Tree-sitter 고지](public/licenses/tree-sitter/)에 보관했다.
+
 - 퀴즈 시험본의 Pretendard와 Gmarket Sans는 SIL OFL 1.1이다. 각 시험본의 fonts 폴더에 원문 고지가 있다.
 - runner/seccomp_profile.json은 [Playwright v1.58.2 프로필](https://github.com/microsoft/playwright/blob/v1.58.2/utils/docker/seccomp_profile.json)을 사용했다. [Playwright 라이선스](https://github.com/microsoft/playwright/blob/v1.58.2/LICENSE)는 Apache-2.0이다.
 - 기존 퀴즈 시험본은 사용자가 제공한 기존 프로젝트의 복사본이다. 원본 자료의 권리와 배포 조건을 공개 전에 확인한다.

@@ -5,7 +5,9 @@ import {compareRuns, latestRun, verdictNames} from '../core/results.ts';
 import {issuesFor} from '../core/issues.ts';
 import {issueCard} from './issue-card.ts';
 import {repairPlanView} from './repair-plan.ts';
-import {categoryLabels, reviewRows, scopeReview, statusLabel} from '../core/review-plan.ts';
+import {profileView} from './project-profile.ts';
+import type {UniversalAnalysis,FeatureCandidate} from '../core/universal.ts';
+import {categoryLabels, reviewRows, scopeReview, statusLabel,planFor} from '../core/review-plan.ts';
 
 const act=(label:string,action:string,cls='secondary',ico?:string,attrs='')=>button(label,action,ico,cls,attrs);
 const nav=(label:string,page:Page,cls='secondary')=>act(label,'navigate',cls,undefined,'data-page="'+page+'"');
@@ -60,6 +62,7 @@ function results(s:ViewState) {
     card('먼저 확인할 문제',newly.length?'<div class="issue-cards">'+newly.slice(0,4).map(i=>issueCard(b,before.id,after.id,i,true)).join('')+'</div>'+go('발견된 문제 모두 보기','issues'):
       '<p>'+ (hasResults?'현재 비교에서 새로 확인된 문제는 없습니다.':'기능 검사 결과를 추가하면 이전과 이후를 비교할 수 있습니다.')+'</p>'+go('기능 검사로 이동','tests'))+
     (b.observations.length?card('직접 확인한 기록','<p class="muted">자동 검사와 별도로 저장한 사용자 확인 기록입니다.</p><div class="easy-file-list">'+b.observations.map(o=>'<div><span><strong>'+esc(b.scenarios.find(x=>x.id===o.scenarioId)?.name??'기능')+'</strong><small>'+esc(b.versions.find(x=>x.id===o.versionId)?.label??'버전')+' · '+esc(o.note)+'</small></span>'+badge(o.result==='pass'?'정상 작동':o.result==='fail'?'작동하지 않음':'판단하지 못함',o.result==='fail'?'danger':'neutral')+'</div>').join('')+'</div>'):'')+
+    profileView(s.analysis.universal)+
     '<div class="next-actions">'+go('변경된 내용 보기','code')+go('기능 검사','tests','primary')+go('수정 조건 정하기','plan')+go('수정한 프로그램 다시 확인하기','recheck')+
     (b.project.exampleId?act('예시 직접 체험','preview-example','secondary','play',idAttr(b.project.exampleId)):'')+'</div>';
 }
@@ -96,24 +99,41 @@ export function recheckView(s:ViewState) {
   const valid=!!selected.normal&&!!selected.fault&&!!selected.fixed&&new Set(Object.values(selected)).size===3;
   const rows=valid?reviewRows(b,selected.normal,selected.fault,selected.fixed):[];
   const key=[selected.normal,selected.fault,selected.fixed].join('|'), analysis=s.recheckAnalysis?.key===key?s.recheckAnalysis:undefined;
-  const scope=scopeReview(b.repairPlan,analysis?.bc);
+  const scope=scopeReview(planFor(b,selected.normal,selected.fault),analysis?.bc);
   const warnings=[...scope.outside.map(p=>'허용 범위 밖 · '+p),...scope.protected.map(p=>'유지 파일 변경 · '+p),
     ...scope.libraries.map(p=>'의존성 파일 변경 · '+p),...scope.conflicts.map(p=>'허용과 유지 조건 충돌 · '+p)];
   const name=(id:string)=>vers.find(v=>v.id===id)?.label??'미등록';
+  const same=(x:FeatureCandidate,y:FeatureCandidate)=>x.name===y.name||x.before.some(a=>
+    [...y.before,...y.after].some(b=>a.path===b.path&&!!a.symbol&&a.symbol===b.symbol));
+  const ac=analysis?.ac.universal,bc=analysis?.bc.universal;
+  const ab=s.settings.before===selected.normal&&s.settings.after===selected.fault?s.analysis?.universal:undefined;
+  const codeRows=(u:UniversalAnalysis)=>ab?.features.map(f=>{
+    const c=u.features.find(x=>same(f,x));
+    return '<tr><td>'+esc(f.name)+'</td><td>'+(f.present.before?'코드 근거 있음':'근거 없음')+
+      '</td><td>'+(f.present.after?'코드 근거 있음':'근거 없음')+'</td><td>'+
+      (c?.present.after?'코드 근거 있음':'추가 확인 필요')+'</td></tr>';
+  }).join('')??'';
   return pageHead('수정한 프로그램 다시 확인하기','기존 문제의 해결과 새 기능의 유지 여부를 같은 검사 조건으로 확인합니다.',
     act('수정 완료 버전 등록','add-version','secondary','plus'))+
     '<div class="easy-versions recheck-select">'+(['normal','fault','fixed'] as const).map((k,i)=>field(['정상 버전','오류 발생 버전','수정 완료 버전'][i],select(k,selected[k],options,'data-change="recheck-'+k+'"'))).join('')+'</div>'+
     card('같은 기능의 결과',(valid?'':'<p class="notice warn">서로 다른 세 버전을 선택하세요.</p>')+
       '<p class="muted">A '+esc(name(selected.normal))+' · B '+esc(name(selected.fault))+' · C '+esc(name(selected.fixed))+'. 검사하지 않았거나 조건이 다른 항목은 추가 확인이 필요합니다.</p>'+
       '<div class="table-scroll"><table><thead><tr><th>기능</th><th>구분</th><th>A</th><th>B</th><th>C</th><th>확인 결과</th></tr></thead><tbody>'+
-      rows.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(categoryLabels[r.category])+'</td><td>'+(r.category==='added'&&r.a==='missing'?'추가 전':statusLabel[r.a])+
+      rows.map(r=>'<tr><td>'+esc(r.name)+(r.source==='manual'?'<small> · 직접 기록</small>':'')+'</td><td>'+esc(categoryLabels[r.category])+'</td><td>'+(r.category==='added'&&r.a==='missing'?'추가 전':statusLabel[r.a])+
         '</td><td>'+statusLabel[r.b]+'</td><td>'+statusLabel[r.c]+'</td><td>'+badge(r.result,r.tone)+'</td></tr>').join('')+
       '</tbody></table></div>'+go('기능 검사로 이동','tests'))+
+    (ac&&bc&&ab?card('A·B·C 코드 근거 비교','<p>아래는 코드에서 찾은 근거입니다. 실제 작동 여부는 위의 검사 기록으로 확인하세요.</p>'+
+      '<div class="table-scroll"><table><thead><tr><th>기능 후보</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody>'+codeRows(ac)+'</tbody></table></div>'):'')+
     card('수정 범위 확인',(valid?(analysis?'<p>B와 C에서 달라진 파일 '+analysis.bc.changes.length+'개, A와 C에서 달라진 파일 '+analysis.ac.changes.length+'개입니다.</p>'+
       (warnings.length?'<div class="notice warn">'+warnings.map(w=>'<div>'+esc(w)+'</div>').join('')+'</div>':'<p>지정한 파일 조건에 해당하는 변경 경고가 없습니다.</p>')+
       '<p class="muted">파일 변경은 기능 오류를 뜻하지 않습니다. 화면과 데이터 유지 여부는 별도로 확인하세요.</p>':
       '<p role="status">파일 변경을 확인하고 있습니다.</p>'):'<p>세 버전을 선택하면 변경 파일을 비교합니다.</p>')+
-      go('수정 조건 보기','plan'));
+      go('수정 조건 보기','plan'))+
+    (analysis?.bc.universal?card('B·C 코드 변경 확인','<p>함수 위치와 코드 변경을 비교한 결과입니다. 실제 동작의 통과 여부는 별도 검사 기록에서 확인합니다.</p>'+
+      '<div class="table-scroll"><table><thead><tr><th>함수</th><th>파일과 위치</th><th>변경</th><th>연결 기능</th></tr></thead><tbody>'+
+      analysis.bc.universal.symbols.map(d=>'<tr><td>'+esc(d.name)+'</td><td>'+esc(d.path)+':'+(d.afterLine||d.beforeLine)+'</td><td>'+
+      esc(({added:'추가',removed:'삭제',changed:'수정',moved:'이름·위치 변경'})[d.kind])+'</td><td>'+
+      (d.featureIds.length?'연결 근거 있음':'연결 근거 확인 필요')+'</td></tr>').join('')+'</tbody></table></div>'):'');
 }
 function report(s:ViewState) {
   return pageHead('검사 결과 보고서','선택한 버전의 실제 검사 결과를 저장합니다.')+(!s.bundle?results(s):card('저장할 내용',

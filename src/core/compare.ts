@@ -3,6 +3,7 @@ import { lineDiff } from './diff.ts';
 export { lineDiff } from './diff.ts';
 export { projectInfo } from './project-info.ts';
 import type { SourceFile, Version } from './contracts.ts';
+import type {UniversalAnalysis} from './universal.ts';
 
 export type Finding = {key: string; file: string; line: number; kind: string; message: string};
 export type SymbolChange = {name: string; kind: 'added' | 'removed' | 'modified'; beforeLine: number; afterLine: number};
@@ -10,7 +11,7 @@ export type FileChange = {
   path: string; oldPath?: string; kind: 'added' | 'removed' | 'modified' | 'renamed';
   added: number; removed: number; symbols: SymbolChange[]; details: string[]; limited: boolean;
 };
-export type Analysis = {changes: FileChange[]; findings: {new: Finding[]; existing: Finding[]; resolved: Finding[]}; beforeFiles: number; afterFiles: number};
+export type Analysis = {changes: FileChange[]; findings: {new: Finding[]; existing: Finding[]; resolved: Finding[]}; beforeFiles: number; afterFiles: number; universal?:UniversalAnalysis};
 type SymbolInfo = {name: string; line: number; text: string};
 type Inspection = {symbols: SymbolInfo[]; findings: Finding[]; ui: string[]; config: string[]; refs: {path: string; line: number}[]};
 const code = /\.[cm]?[jt]sx?$/i;

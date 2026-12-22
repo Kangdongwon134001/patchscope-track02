@@ -26,6 +26,8 @@ describe('수정 요청서',()=>{
   test('공유 전에 알려진 인증정보를 가린다',()=>{
     expect(redact('api_key=secretvalue user@example.com')).not.toContain('secretvalue');
     expect(redact('api_key=secretvalue user@example.com')).not.toContain('user@example.com');
+    expect(redact('{"apiKey":"my-private-value","password":"another-secret"}')).not.toContain('my-private-value');
+    expect(redact('postgres://alice:password@host/db')).not.toContain('alice:password');
   });
   test('지정 범위가 좁아도 필요한 추가 변경의 이유와 재검사를 요청한다',()=>{
     const b=newBundle('Memora');

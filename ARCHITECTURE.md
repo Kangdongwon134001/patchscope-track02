@@ -2,6 +2,9 @@
 
 | 위치 | 역할 |
 |---|---|
+| `src/core/syntax.ts`, `src/core/browser-grammars.ts` | Tree-sitter 구문 트리와 언어별 WASM 문법 로딩 |
+| `src/core/universal.ts`, `src/ui/project-profile.ts` | 파일 구조 및 기능 후보 추출, 버전별 분류와 검토 |
+| `src/ui/repair-plan.ts` | 프로젝트별 문제와 수정·유지 조건 입력 |
 | `src/ui/easy.ts`, `src/ui/views.ts` | 간편·상세 화면과 공통 탐색 |
 | `src/core/experience.ts` | 신뢰된 예시의 파일·검사 기록 읽기와 격리 체험 |
 | `src/core/import.ts` | 폴더·ZIP·공개 GitHub 파일 읽기와 제한 검증 |

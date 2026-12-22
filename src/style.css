@@ -363,3 +363,15 @@ pre {font:12px/1.6 Consolas,"Cascadia Code",monospace;background:var(--sub);bord
 .plan-form summary {cursor:pointer;font-weight:700}
 .issue-screenshot {display:block;max-width:100%;max-height:260px;object-fit:contain;margin:8px 0;border:1px solid var(--line)}
 @media(max-width:580px){.plan-check-row,.plan-file-row {grid-template-columns:1fr;gap:4px}.recheck-select {grid-template-columns:1fr}}
+.profile-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.profile-grid section {background:var(--sub);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-wrap:anywhere}
+.profile-grid details {max-height:300px;overflow:auto}
+.feature-row {border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:14px;background:var(--panel)}
+.feature-row[hidden] {display:none}
+.feature-row-main {display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.feature-row-main>div {min-width:0;overflow-wrap:anywhere}
+.feature-row-main small,.feature-row-main p {display:block;color:var(--muted);margin:4px 0}
+.feature-row-main select {max-width:220px}
+.feature-row .inline-actions {margin-top:8px}
+[data-feature-search] {min-width:150px;flex:1}
+@media(max-width:680px){.profile-grid{grid-template-columns:1fr}.feature-row-main{flex-direction:column}.feature-row-main select{max-width:100%;width:100%}}

@@ -1,13 +1,16 @@
-import type {Bundle} from './contracts.ts';
+import {pairKey, type Bundle} from './contracts.ts';
 import type {Issue} from './issues.ts';
+import type {Analysis} from './compare.ts';
 import {compareRuns, latestRun} from './results.ts';
 import {explainIssue} from './explanations.ts';
-import {categoryLabels, optionLabels, scopeLabels} from './review-plan.ts';
+import {categoryLabels, optionLabels, scopeLabels, featureLabels, savedPlanFor} from './review-plan.ts';
 export {explainIssue} from './explanations.ts';
 
 // Best effort. The user must review the editable text before sharing.
 export function redact(input:string) {
   return input.replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----/gi,'[키 제외]')
+    .replace(/(["'](?:[^"']*?(?:api[_-]?key|token|secret|password|passwd|credential)[^"']*)["']\s*:\s*)(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\s,}]+)/gi,'$1"[제외]"')
+    .replace(/(\b(?:https?|postgres(?:ql)?|mysql|mongodb(?:\+srv)?):\/\/)[^/\s:@]+:[^/\s@]+@/gi,'$1[인증정보 제외]@')
     .replace(/\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}|AKIA[A-Z0-9]{16})\b/g,'[인증정보 제외]')
     .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g,'[토큰 제외]')
     .replace(/\bBearer\s+[\w.\-+/=]+/gi,'Bearer [제외]')
@@ -17,14 +20,15 @@ export function redact(input:string) {
     .replace(/([?&](?:token|key|secret|password|auth|code)=)[^&#\s]+/gi,'$1[제외]')
     .replace(/\x1b\[[0-9;]*m/g,'');
 }
-export function makeFixRequest(b:Bundle, before:string, after:string, issues:Issue[], includeCode=false) {
+export function makeFixRequest(b:Bundle, before:string, after:string, issues:Issue[], includeCode=false, analysis?:Analysis) {
   const tests=compareRuns(latestRun(b,before),latestRun(b,after));
   const bv=b.versions.find(v=>v.id===before), av=b.versions.find(v=>v.id===after);
   const parts=issues.map((i,index)=>{
     const t=tests.find(x=>x.id===i.scenario), x=explainIssue(b,before,after,i);
     const steps=x.steps.map((s,n)=>(n+1)+'. '+s).join('\n')||'검사 동작 순서를 추가로 확인해 주세요.';
     const source=includeCode&&i.file&&i.line?av?.files.find(f=>f.path===i.file)?.text:undefined;
-    const old=includeCode&&i.file?bv?.files.find(f=>f.path===i.file)?.text:undefined;
+    const oldPath=analysis?.changes.find(c=>c.path===i.file)?.oldPath??i.file;
+    const old=includeCode&&i.file?bv?.files.find(f=>f.path===oldPath)?.text:undefined;
     const snippet=source?.split('\n').slice(Math.max(0,i.line-3),i.line+2).join('\n');
     const oldSnippet=old?.split('\n').slice(Math.max(0,i.line-3),i.line+2).join('\n');
     const observed=i.manual?'사용자가 입력한 현상 · '+i.manual.actual:
@@ -34,6 +38,7 @@ export function makeFixRequest(b:Bundle, before:string, after:string, issues:Iss
     return (issues.length>1?'문제 '+(index+1)+'\n':'')+
       '[문제가 발생한 기능]\n'+feature+'\n\n[기존 정상 동작]\n'+x.before+
       '\n\n[기대한 동작]\n'+x.expected+'\n\n[현재 발생한 문제]\n'+observed+
+      (i.manual?.errorMessage?'\n오류 메시지 · '+i.manual.errorMessage:'')+
       '\n\n[문제 재현 방법]\n'+steps+'\n\n[우선 확인할 변경 사항]\n'+
       '변경 파일과 위치 · '+(i.file?i.file+(i.line?':'+i.line:''):'확인되지 않음')+'\n'+
       '확인할 근거 · '+(i.candidate??'기능과 연결되는 변경 위치를 확인하지 못했습니다. 관련 코드를 직접 조사해 주세요.')+
@@ -46,9 +51,12 @@ export function makeFixRequest(b:Bundle, before:string, after:string, issues:Iss
   });
   const selected=new Set(issues.map(i=>i.scenario));
   const maintained=tests.filter(t=>t.before?.status==='pass'&&t.after?.status==='pass'&&!selected.has(t.id)).map(t=>t.name).slice(0,12);
-  const plan=b.repairPlan;
+  const plan=savedPlanFor(b,before,after);
+  const features=(b.featureReviews[pairKey(before,after)]??[]).filter(f=>!f.excluded&&f.role!=='none');
   const chosen=plan?.checks.filter(c=>c.selected)??[];
-  const keep=chosen.length?chosen.map(c=>categoryLabels[c.category]+' · '+c.label).join('\n'):
+  const featureKeep=features.filter(f=>f.role==='keep'||f.role==='both').map(f=>featureLabels[f.category]+' · '+f.name+(f.description?' · '+f.description:'')+(f.role==='both'?' · 정상 동작은 유지하고 문제 동작만 수정':''));
+  const featureFix=features.filter(f=>f.role==='fix'||f.role==='both').map(f=>f.name+(f.description?' · '+f.description:''));
+  const keep=featureKeep.length?featureKeep.join('\n'):chosen.length?chosen.map(c=>categoryLabels[c.category]+' · '+c.label).join('\n'):
     maintained.length?maintained.join(', '):'기존 기능 중 아직 확인하지 않은 항목은 추가로 검사해 주세요.';
   const scope=plan?('\n\n[수정 범위]\n'+scopeLabels[plan.scope]+
     (plan.allowedFiles.length?'\n수정 허용으로 지정한 파일 · '+plan.allowedFiles.join(', '):'')+
@@ -61,6 +69,10 @@ export function makeFixRequest(b:Bundle, before:string, after:string, issues:Iss
     '\n\n[수정 범위]\n프로그램 B를 기준으로 관련 부분부터 검토해 주세요. 다른 파일이나 화면을 바꿔야 한다면 먼저 이유와 변경 범위를 설명하고 영향을 받는 기능을 같은 조건으로 다시 검사해 주세요.';
   return redact('프로그램 업데이트 이후 발견된 문제를 조사하고 수정해 주세요. 수정 대상 프로그램의 소스와 함께 검토해 주세요.\n'+
     '프로그램명: '+b.project.name+'\n기존 버전 A: '+(bv?.label??'수정 전')+'\n수정 대상 B: '+(av?.label??'수정 후')+
+    '\n사용 언어: '+([...new Set((av?.files??[]).flatMap(f=>{const ext=f.path.split('.').at(-1)?.toLowerCase();return ext&&/^(?:js|jsx|ts|tsx|vue|html|css|py|java|c|h|cpp|cc|cs)$/.test(ext)?[ext]:[];}))].join(', ')||'확인되지 않음')+
+    (analysis?.universal?'\n개발 환경: '+(analysis.universal.after.frameworks.join(', ')||'확인되지 않음')+
+      '\n분석한 기능 후보: '+(analysis.universal.features.filter(f=>f.present.after).slice(0,20).map(f=>f.name).join(', ')||'없음'):'')+
+    (featureFix.length?'\n\n[수정할 기능]\n'+featureFix.join('\n'):'')+
     '\n프로그램 A는 기존 동작의 참고 자료입니다. 프로그램 B를 기준으로 수정하고 A로 전체를 되돌리지 마세요.'+
     '\n\n'+parts.join('\n\n')+'\n\n[유지할 기능]\n'+keep+
     '\n확인된 기능은 같은 조건으로 다시 검사하고, 미검사 항목은 직접 확인해 주세요.'+scope+

@@ -6,7 +6,7 @@ import {execFile} from 'node:child_process';
 const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'dist');
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
   '.json':'application/json; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.zip':'application/zip',
-  '.md':'text/plain; charset=utf-8','.woff2':'font/woff2','.map':'application/json'};
+  '.md':'text/plain; charset=utf-8','.woff2':'font/woff2','.map':'application/json','.wasm':'application/wasm'};
 const server=http.createServer(async(req,res)=>{
   try {
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return;}

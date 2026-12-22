@@ -1,50 +1,48 @@
-# 프로그램 업데이트 검증실 PatchScope
+# PatchScope 프로그램 업데이트 검증실
 
-업데이트한 프로그램, 이전처럼 잘 작동할까요?
+수정 전후 소스를 비교하고, 사용자가 확인한 문제와 유지 조건을 모아 AI 수정 요청서를 작성하는 로컬 우선 도구입니다.
 
-생성형 AI로 만든 정적 웹 프로그램의 수정 전후 파일과 같은 기능의 검사 결과를 비교합니다. 발견된 문제의 근거를 확인하고, AI에 전달할 수정 요청을 편집한 뒤 수정 완료 버전을 다시 검사할 수 있습니다.
+공개 사이트에서 [PatchScope 열기](https://kangdongwon134001.github.io/patchscope-track02/)
 
-## 바로 사용하기
+## 사용 순서
 
-[공개 사이트](https://kangdongwon134001.github.io/patchscope-track02/)에서 **예시 프로그램으로 체험하기**를 선택하세요. Memora, 일정 메모, 간단 계산기는 직접 조작할 수 있습니다. 화면 조작 기록과 저장된 자동 검사 결과는 별도로 표시합니다.
+1. **내 프로그램 비교하기**에서 프로젝트 이름을 입력하고 A와 B를 등록합니다. 폴더, ZIP, 개별 파일, 공개 GitHub 저장소, 소스 붙여넣기를 지원합니다.
+2. **프로젝트 구조 분석**에서 언어, 화면, 함수, 분석 범위와 제외 사유를 확인합니다.
+3. **수정 조건**에서 분석한 기능 후보의 이름과 분류를 검토하고 수정·유지 조건을 고릅니다. 후보를 직접 추가하거나 제외할 수 있습니다.
+4. **문제 직접 입력**에서 화면, 기대 동작, 현재 현상, 조작 순서와 오류 메시지를 기록합니다. 관련 코드 위치는 확인할 후보로 표시합니다.
+5. **AI 수정 요청서 만들기**에서 내용을 검토하고 복사하거나 저장합니다. 외부 AI로 자동 전송하지 않습니다.
+6. 수정본 C를 등록하고 **수정한 프로그램 다시 확인하기**에서 코드 변경과 직접 확인한 결과를 비교합니다.
 
-직접 만든 프로그램은 **내 프로그램 비교하기**에서 수정 전후 폴더, ZIP, 개별 파일 또는 공개 GitHub 저장소를 등록합니다. 파일 비교와 실행 전 코드 확인은 브라우저에서 수행합니다. **발견된 문제 → 문제 직접 입력**에서 현상을 기록하고 관련 변경 줄을 살펴볼 수 있습니다. **수정 조건**에서 기존 기능과 추가 기능, 수정할 파일과 유지할 파일을 고릅니다. 생성한 요청은 직접 검토해 AI에 전달합니다. **수정한 프로그램 다시 확인하기**에서 A·B·C 결과와 파일 조건을 확인합니다. 새 자동 검사에는 **기능 검사 → 자동 검사 실행기 연결**에서 받은 로컬 실행기가 필요합니다.
+## 분석 범위
 
-자세한 순서는 [비전공자용 사용 방법](사용방법.md)을 참고하세요.
+HTML, CSS, JavaScript, TypeScript와 JSX·TSX, Vue, Python, Java, C, C++, C#에 Tree-sitter 구문 분석기를 사용합니다. 화면 문구, 이벤트 연결, 함수 호출, 경로, 주석, README와 테스트 참조를 기능 후보의 근거로 사용합니다. 결과는 사용자가 수정할 수 있습니다.
 
-## 개발 환경
+다른 텍스트 파일은 줄 단위로 비교합니다. 일부 언어는 제한적인 함수명 확인을 제공합니다. 실행 파일과 바이너리의 내부 동작은 분석하지 않습니다. 의존성, 빌드 결과, 미디어와 인증정보 파일은 기본 제외합니다. 정적 분석은 실행 성공을 보장하지 않습니다.
 
-Node.js 22.18 이상이 필요합니다. 브라우저 검사는 Playwright Chromium 또는 `PATCHSCOPE_BROWSER`에 지정한 Chromium 계열 브라우저를 사용합니다.
+프로젝트는 브라우저의 IndexedDB에 저장합니다. 코드와 요청서는 자동으로 외부 AI에 전송하지 않습니다. 공유 전 인증정보가 남아 있는지 직접 확인하세요. GitHub 저장소 가져오기는 GitHub의 공개 API와 원문 요청을 사용하며 요청 제한을 받을 수 있습니다.
 
-```powershell
-npm ci --ignore-scripts
-npm run dev
-npm test
-npm run build
-npx playwright install chromium
-npm run test:experience
-npm run test:experience-workflow
-```
+## 실행 검사
 
-`npm run examples:verify-experience`는 저장소에 포함된 신뢰된 예시 3개의 3개 버전을 다시 실행하고 실제 결과를 갱신합니다. 기대값은 각 예시의 `expected.json`에 있습니다. 선택적으로 예시 ID를 인자로 전달할 수 있습니다.
+브라우저는 등록한 코드를 자동 실행하지 않습니다. 신뢰할 수 있는 정적 웹 프로젝트는 [로컬 실행기](runner/README.md)와 Playwright로 검사하고 결과를 가져올 수 있습니다. Python·Java·C 계열 프로젝트의 동작은 사용자가 직접 확인해 기록하세요. 실행 결과, 직접 확인 기록, 코드 근거는 구분됩니다.
 
-## 실행과 보관
+## 개발 및 검증
 
-- 업로드한 사용자 코드는 사이트에서 실행하지 않습니다. 새 기능 검사는 [로컬 실행기 안내](runner/README.md)에 따라 신뢰한 정적 웹 폴더에서 실행하세요.
-- 연결 코드와 소스는 외부 AI로 자동 전송하지 않습니다. 수정 요청의 민감정보 자동 가림은 최선의 시도이며 복사 전에 직접 확인해야 합니다.
-- 작업은 브라우저의 IndexedDB에 저장됩니다. 브라우저 데이터를 지우기 전에 프로젝트 백업 또는 HTML 보고서를 저장하세요.
-- 공개 GitHub 읽기는 요청 제한을 받을 수 있습니다. 비공개 저장소, 서버 빌드, 데이터베이스 연동은 자동 실행하지 않습니다.
+Node.js 22.18 이상을 사용합니다.
 
-## 문서
+    npm ci --ignore-scripts
+    npm run dev
+    npm test
+    npm run build
+    npm run test:universal
 
-- [제품 요구사항](PRD.md)
-- [구조](ARCHITECTURE.md)
-- [기존 도구 조사](RESEARCH.md)
-- [테스트 결과](TEST_REPORT.md)
-- [개발 및 수정 기록](DEVELOPMENT_LOG.md)
-- [현재 제한](LIMITATIONS.md)
-- [제공 파일과 배포](DELIVERY.md)
+브라우저 시험에는 Playwright Chromium이 필요합니다. PATCHSCOPE_BROWSER로 실행 파일을 지정할 수 있습니다.
 
-## Pages 배포
+npm run verify:universal은 독립 시험 소스 6종을 실행합니다. Python, Java JDK, C++ 컴파일러가 필요합니다. Windows의 Python 실행기는 py를 기본 사용합니다. PATCHSCOPE_PYTHON, PATCHSCOPE_CXX로 실행 파일을 지정할 수 있습니다. Zig 실행 파일을 지정하면 C++ 컴파일에 사용합니다.
 
-`main`에 반영하면 GitHub Actions가 단위 시험과 빌드를 수행하고 `dist`를 Pages에 배포합니다. Actions의 **Publish PatchScope to Pages**에서 수동 실행도 가능합니다. 빌드는 상대 경로를 사용합니다.
+시험 결과는 [독립 시험 결과](evidence/universal-results.json)와 [공개 소스 분석 결과](evidence/public-source-results.json)에 있습니다. 공개 소스 결과는 지정 커밋의 정적 분석이며 실제 동작 시험은 포함하지 않습니다.
+
+npm run package:release는 빌드한 사이트와 소스를 실행 패키지 ZIP으로 묶습니다. GitHub의 소스 ZIP은 빌드된 실행 패키지와 용도가 다릅니다.
+
+## 배포
+
+GitHub Actions의 **Publish PatchScope to Pages**가 시험과 빌드 후 dist를 배포합니다. 서버나 별도 API 키는 필요하지 않습니다.

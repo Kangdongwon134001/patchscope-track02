@@ -16,9 +16,13 @@ export const fileSchema = z.object({
   hash: z.string().min(1).max(100), text: z.string().max(2 * 1024 * 1024).optional(),
 });
 export type SourceFile = z.infer<typeof fileSchema>;
+export const inventorySchema=z.object({total:z.number().int().nonnegative(),
+  excluded:z.array(z.object({path:pathSchema,reason:z.string().max(120)})).max(10000)});
+export type ImportInventory=z.infer<typeof inventorySchema>;
 export const versionSchema = z.object({
   id: idSchema, label: labelSchema, createdAt: z.string().max(40), origin: z.string().max(300),
   files: z.array(fileSchema).max(2500).refine(a => new Set(a.map(f => f.path)).size === a.length, '중복 파일 경로입니다.'),
+  inventory:inventorySchema.optional(),
 });
 export type Version = z.infer<typeof versionSchema>;
 export const actionSchema = z.enum(['goto', 'click', 'fill', 'select', 'text', 'visible', 'url', 'wait']);
@@ -83,6 +87,21 @@ export const repairPlanSchema = z.object({
   notes:z.string().max(2000).default(''),
 });
 export type RepairPlan = z.infer<typeof repairPlanSchema>;
+export const featureCategories=['existing','changed','added','removed','moved','review'] as const;
+export const featureCategorySchema=z.enum(featureCategories);
+export type FeatureCategory=z.infer<typeof featureCategorySchema>;
+export const featureReviewSchema=z.object({
+  id:idSchema,name:labelSchema,description:z.string().max(500).default(''),
+  category:featureCategorySchema,role:z.enum(['none','keep','fix','both']).default('none'),
+  confirmed:z.boolean().default(false),excluded:z.boolean().default(false),manual:z.boolean().default(false)
+});
+export type FeatureReview=z.infer<typeof featureReviewSchema>;
+export const featureCheckSchema=z.object({
+  id:idSchema,pair:z.string().max(250),featureId:idSchema,versionId:idSchema,
+  result:z.enum(['pass','fail','unknown','absent','unsupported']),note:z.string().max(1000),at:z.string().max(40)
+});
+export type FeatureCheck=z.infer<typeof featureCheckSchema>;
+export const pairKey=(before:string,after:string)=>before+'|'+after;
 export const visualSchema = z.object({
   id: idSchema, name: labelSchema, before: imageData, after: imageData,
   decision: z.enum(['pending', 'approved', 'review']), createdAt: z.string().max(40),
@@ -104,8 +123,12 @@ export const bundleSchema = z.object({
       expected:z.string().trim().min(1).max(500),actual:z.string().trim().min(1).max(500),
     steps:z.array(z.string().trim().min(1).max(200)).max(20),at:z.string().max(40),
     part:z.string().max(120).optional(),afterWork:z.string().max(500).optional(),
+    errorMessage:z.string().max(1000).optional(),featureId:idSchema.optional(),
     unchanged:z.string().max(500).optional(),screenshot:imageData.optional()})).max(100).default([]),
   repairPlan:repairPlanSchema.optional(),
+  repairPlans:z.record(z.string().max(250),repairPlanSchema).default({}),
+  featureReviews:z.record(z.string().max(250),z.array(featureReviewSchema).max(500)).default({}),
+  featureChecks:z.array(featureCheckSchema).max(3000).default([]),
     observations:z.array(z.object({id:idSchema,versionId:idSchema,scenarioId:idSchema,
     result:z.enum(['pass','fail','unknown']),note:z.string().max(1000),at:z.string().max(40)})).max(1000).default([]),
 });
@@ -122,5 +145,6 @@ export function scenarioSignature(s: Scenario): string {
 export function newBundle(name: string): Bundle {
   const date = now();
   return {schema: 1, project: {id: uid(), name: labelSchema.parse(name), createdAt: date, updatedAt: date},
-    versions: [], scenarios: [], runs: [], events: [], visuals: [], issues: {}, aiReviews: {}, measurements: [],observations:[],manualIssues:[]};
+    versions: [], scenarios: [], runs: [], events: [], visuals: [], issues: {}, aiReviews: {}, measurements: [],observations:[],manualIssues:[],
+    repairPlans:{},featureReviews:{},featureChecks:[]};
 }

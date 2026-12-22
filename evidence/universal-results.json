@@ -1,0 +1,510 @@
+{
+  "at": "2026-12-22T12:37:20.239Z",
+  "source": "독립 제작한 시험 프로젝트, 실제 소스와 실행 결과",
+  "results": [
+    {
+      "id": "shop",
+      "language": "JavaScript",
+      "files": 3,
+      "analyzed": 2,
+      "expected": [
+        "결제 금액 계산",
+        "주문 저장",
+        "쿠폰 적용"
+      ],
+      "found": [
+        "결제 금액 계산",
+        "주문 저장",
+        "쿠폰 적용"
+      ],
+      "matched": [
+        "결제 금액 계산",
+        "주문 저장",
+        "쿠폰 적용"
+      ],
+      "missing": [],
+      "falsePositive": [],
+      "changed": [
+        "결제 금액 계산"
+      ],
+      "added": [
+        "쿠폰 적용"
+      ],
+      "removed": [
+        "쿠폰 적용"
+      ],
+      "unrelatedSymbols": [
+        "formatLabel"
+      ],
+      "renamed": {
+        "moved": 1,
+        "matched": 2
+      },
+      "runtime": {
+        "A": [
+          5,
+          8,
+          null,
+          7
+        ],
+        "B": [
+          3,
+          8,
+          3,
+          7
+        ],
+        "C": [
+          5,
+          8,
+          3,
+          7
+        ],
+        "lost": [
+          5,
+          8,
+          null,
+          7
+        ],
+        "unfixed": [
+          3,
+          8,
+          3,
+          7
+        ],
+        "unrelated": [
+          5,
+          8,
+          3,
+          99
+        ]
+      },
+      "checks": {
+        "fixed": true,
+        "lostDetected": true,
+        "unfixedDetected": true,
+        "unrelatedDetected": true,
+        "staticFixChange": true
+      }
+    },
+    {
+      "id": "ledger",
+      "language": "JavaScript",
+      "files": 3,
+      "analyzed": 2,
+      "expected": [
+        "잔액 계산",
+        "거래 저장",
+        "장부 내보내기"
+      ],
+      "found": [
+        "잔액 계산",
+        "거래 저장",
+        "장부 내보내기"
+      ],
+      "matched": [
+        "잔액 계산",
+        "거래 저장",
+        "장부 내보내기"
+      ],
+      "missing": [],
+      "falsePositive": [],
+      "changed": [
+        "잔액 계산"
+      ],
+      "added": [
+        "장부 내보내기"
+      ],
+      "removed": [
+        "장부 내보내기"
+      ],
+      "unrelatedSymbols": [
+        "formatLabel"
+      ],
+      "renamed": {
+        "moved": 1,
+        "matched": 2
+      },
+      "runtime": {
+        "A": [
+          5,
+          8,
+          null,
+          7
+        ],
+        "B": [
+          3,
+          8,
+          3,
+          7
+        ],
+        "C": [
+          5,
+          8,
+          3,
+          7
+        ],
+        "lost": [
+          5,
+          8,
+          null,
+          7
+        ],
+        "unfixed": [
+          3,
+          8,
+          3,
+          7
+        ],
+        "unrelated": [
+          5,
+          8,
+          3,
+          99
+        ]
+      },
+      "checks": {
+        "fixed": true,
+        "lostDetected": true,
+        "unfixedDetected": true,
+        "unrelatedDetected": true,
+        "staticFixChange": true
+      }
+    },
+    {
+      "id": "notes",
+      "language": "JavaScript",
+      "files": 3,
+      "analyzed": 2,
+      "expected": [
+        "메모 저장",
+        "메모 불러오기",
+        "단어 세기"
+      ],
+      "found": [
+        "메모 저장",
+        "메모 불러오기",
+        "단어 세기"
+      ],
+      "matched": [
+        "메모 저장",
+        "메모 불러오기",
+        "단어 세기"
+      ],
+      "missing": [],
+      "falsePositive": [],
+      "changed": [
+        "메모 저장"
+      ],
+      "added": [
+        "단어 세기"
+      ],
+      "removed": [
+        "단어 세기"
+      ],
+      "unrelatedSymbols": [
+        "formatLabel"
+      ],
+      "renamed": {
+        "moved": 1,
+        "matched": 2
+      },
+      "runtime": {
+        "A": [
+          5,
+          8,
+          null,
+          7
+        ],
+        "B": [
+          3,
+          8,
+          3,
+          7
+        ],
+        "C": [
+          5,
+          8,
+          3,
+          7
+        ],
+        "lost": [
+          5,
+          8,
+          null,
+          7
+        ],
+        "unfixed": [
+          3,
+          8,
+          3,
+          7
+        ],
+        "unrelated": [
+          5,
+          8,
+          3,
+          99
+        ]
+      },
+      "checks": {
+        "fixed": true,
+        "lostDetected": true,
+        "unfixedDetected": true,
+        "unrelatedDetected": true,
+        "staticFixChange": true
+      }
+    },
+    {
+      "id": "data",
+      "language": "Python",
+      "files": 2,
+      "analyzed": 1,
+      "expected": [
+        "calculate_total",
+        "load_rows",
+        "export_rows"
+      ],
+      "found": [
+        "calculate_total",
+        "load_rows",
+        "export_rows"
+      ],
+      "matched": [
+        "calculate_total",
+        "load_rows",
+        "export_rows"
+      ],
+      "missing": [],
+      "falsePositive": [],
+      "changed": [
+        "calculate_total"
+      ],
+      "added": [
+        "export_rows"
+      ],
+      "removed": [
+        "export_rows"
+      ],
+      "unrelatedSymbols": [
+        "format_label"
+      ],
+      "renamed": {
+        "moved": 1,
+        "matched": 2
+      },
+      "runtime": {
+        "A": [
+          5,
+          8,
+          null,
+          7
+        ],
+        "B": [
+          3,
+          8,
+          3,
+          7
+        ],
+        "C": [
+          5,
+          8,
+          3,
+          7
+        ],
+        "lost": [
+          5,
+          8,
+          null,
+          7
+        ],
+        "unfixed": [
+          3,
+          8,
+          3,
+          7
+        ],
+        "unrelated": [
+          5,
+          8,
+          3,
+          99
+        ]
+      },
+      "checks": {
+        "fixed": true,
+        "lostDetected": true,
+        "unfixedDetected": true,
+        "unrelatedDetected": true,
+        "staticFixChange": true
+      }
+    },
+    {
+      "id": "java",
+      "language": "Java",
+      "files": 2,
+      "analyzed": 1,
+      "expected": [
+        "calculatePrice",
+        "saveRecord",
+        "exportSummary"
+      ],
+      "found": [
+        "calculatePrice",
+        "saveRecord",
+        "exportSummary"
+      ],
+      "matched": [
+        "calculatePrice",
+        "saveRecord",
+        "exportSummary"
+      ],
+      "missing": [],
+      "falsePositive": [],
+      "changed": [
+        "calculatePrice"
+      ],
+      "added": [
+        "exportSummary"
+      ],
+      "removed": [
+        "exportSummary"
+      ],
+      "unrelatedSymbols": [
+        "formatLabel"
+      ],
+      "renamed": {
+        "moved": 1,
+        "matched": 2
+      },
+      "runtime": {
+        "A": [
+          5,
+          8,
+          null,
+          7
+        ],
+        "B": [
+          3,
+          8,
+          3,
+          7
+        ],
+        "C": [
+          5,
+          8,
+          3,
+          7
+        ],
+        "lost": [
+          5,
+          8,
+          null,
+          7
+        ],
+        "unfixed": [
+          3,
+          8,
+          3,
+          7
+        ],
+        "unrelated": [
+          5,
+          8,
+          3,
+          99
+        ]
+      },
+      "checks": {
+        "fixed": true,
+        "lostDetected": true,
+        "unfixedDetected": true,
+        "unrelatedDetected": true,
+        "staticFixChange": true
+      }
+    },
+    {
+      "id": "cpp",
+      "language": "C++",
+      "files": 2,
+      "analyzed": 1,
+      "expected": [
+        "calculateVolume",
+        "saveReading",
+        "exportReport"
+      ],
+      "found": [
+        "calculateVolume",
+        "saveReading",
+        "exportReport"
+      ],
+      "matched": [
+        "calculateVolume",
+        "saveReading",
+        "exportReport"
+      ],
+      "missing": [],
+      "falsePositive": [],
+      "changed": [
+        "calculateVolume"
+      ],
+      "added": [
+        "exportReport"
+      ],
+      "removed": [
+        "exportReport"
+      ],
+      "unrelatedSymbols": [
+        "formatLabel"
+      ],
+      "renamed": {
+        "moved": 1,
+        "matched": 2
+      },
+      "runtime": {
+        "A": [
+          5,
+          8,
+          null,
+          7
+        ],
+        "B": [
+          3,
+          8,
+          3,
+          7
+        ],
+        "C": [
+          5,
+          8,
+          3,
+          7
+        ],
+        "lost": [
+          5,
+          8,
+          null,
+          7
+        ],
+        "unfixed": [
+          3,
+          8,
+          3,
+          7
+        ],
+        "unrelated": [
+          5,
+          8,
+          3,
+          99
+        ]
+      },
+      "checks": {
+        "fixed": true,
+        "lostDetected": true,
+        "unfixedDetected": true,
+        "unrelatedDetected": true,
+        "staticFixChange": true
+      }
+    }
+  ]
+}
