@@ -56,8 +56,9 @@ export function makeFixRequest(b:Bundle, before:string, after:string, issues:Iss
     '\n'+plan.options.map(k=>'- '+optionLabels[k]).join('\n')+
     (plan.notes?'\n추가 요청 · '+plan.notes:'')+
     (plan.allowedFiles.some(p=>plan.protectedFiles.includes(p))?'\n같은 파일에 허용과 유지 조건이 있습니다. 수정 전에 충돌을 설명해 주세요.':'')+
+    '\n지정한 범위 밖의 파일을 바꿔야 한다면 먼저 필요한 이유와 변경 범위를 설명하고, 영향을 받는 기능을 같은 조건으로 다시 검사해 주세요.'+
     '\n유지 조건과 수정에 필요한 변경이 충돌하면 먼저 이유와 대안을 설명해 주세요.'):
-    '\n\n[수정 범위]\n프로그램 B를 기준으로 관련 부분부터 검토해 주세요. 다른 파일이나 화면을 바꿔야 한다면 이유를 설명해 주세요.';
+    '\n\n[수정 범위]\n프로그램 B를 기준으로 관련 부분부터 검토해 주세요. 다른 파일이나 화면을 바꿔야 한다면 먼저 이유와 변경 범위를 설명하고 영향을 받는 기능을 같은 조건으로 다시 검사해 주세요.';
   return redact('프로그램 업데이트 이후 발견된 문제를 조사하고 수정해 주세요. 수정 대상 프로그램의 소스와 함께 검토해 주세요.\n'+
     '프로그램명: '+b.project.name+'\n기존 버전 A: '+(bv?.label??'수정 전')+'\n수정 대상 B: '+(av?.label??'수정 후')+
     '\n프로그램 A는 기존 동작의 참고 자료입니다. 프로그램 B를 기준으로 수정하고 A로 전체를 되돌리지 마세요.'+

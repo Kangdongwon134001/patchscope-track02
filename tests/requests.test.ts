@@ -1,5 +1,5 @@
 import {describe,expect,test} from 'vitest';
-import {newBundle,scenarioSchema,type RunResult} from '../src/core/contracts.ts';
+import {newBundle,repairPlanSchema,scenarioSchema,type RunResult} from '../src/core/contracts.ts';
 import {makeFixRequest,redact} from '../src/core/requests.ts';
 import type {Issue} from '../src/core/issues.ts';
 
@@ -26,5 +26,15 @@ describe('수정 요청서',()=>{
   test('공유 전에 알려진 인증정보를 가린다',()=>{
     expect(redact('api_key=secretvalue user@example.com')).not.toContain('secretvalue');
     expect(redact('api_key=secretvalue user@example.com')).not.toContain('user@example.com');
+  });
+  test('지정 범위가 좁아도 필요한 추가 변경의 이유와 재검사를 요청한다',()=>{
+    const b=newBundle('Memora');
+    const fallback=makeFixRequest(b,'A','B',[]);
+    expect(fallback).toContain('변경 범위를 설명하고 영향을 받는 기능을 같은 조건으로 다시 검사');
+    b.repairPlan=repairPlanSchema.parse({scope:'custom',allowedFiles:['index.html'],protectedFiles:['sw.js']});
+    const requested=makeFixRequest(b,'A','B',[]);
+    expect(requested).toContain('수정 허용으로 지정한 파일 · index.html');
+    expect(requested).toContain('지정한 범위 밖의 파일을 바꿔야 한다면');
+    expect(requested).toContain('영향을 받는 기능을 같은 조건으로 다시 검사');
   });
 });
