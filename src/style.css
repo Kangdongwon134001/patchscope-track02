@@ -14,7 +14,8 @@
   --shadow:0 12px 35px #0005; --code-add:#193c2d; --code-del:#42292d;
 }
 * {box-sizing:border-box}
-body {margin:0; min-width:320px}
+body {margin:0; min-width:320px;word-break:keep-all;overflow-wrap:break-word}
+pre,code {word-break:normal}
 button,input,select,textarea {font:inherit}
 button,select {cursor:pointer}
 button {color:inherit}
