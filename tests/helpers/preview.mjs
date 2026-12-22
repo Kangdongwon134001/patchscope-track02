@@ -5,6 +5,7 @@ export async function openPreview(page){
   await navigate(page,'home');
   await page.locator('[data-action="guided-experience"]').click();
   await page.locator('dialog[open] [data-action="guide-skip"]').click();
+  await page.getByText('선택한 버전과 저장된 검사 결과를 불러왔습니다.',{exact:true}).waitFor({timeout:60000});
   await page.locator('.progress-text').waitFor({state:'hidden',timeout:60000});
   await page.getByRole('heading',{name:/^(변경 내용|전체 검사 결과)$/}).waitFor({timeout:60000});
   await navigate(page,'project');

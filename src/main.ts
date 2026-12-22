@@ -138,8 +138,9 @@ function showModal(title:string, body:string, wide=false) {
   overlay.innerHTML='<dialog class="modal '+(wide?'wide':'')+'" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title">'+esc(title)+'</h2>'+
     '<button type="button" class="icon-btn" data-action="close-modal" aria-label="닫기">'+icon('close')+'</button></div>'+body+'</dialog>';
   modal=overlay.querySelector('dialog')!;
-  modal.addEventListener('close',()=>{if (modal && !modal.open) {clearInterval(timerInterval);timerStart=undefined;timerActions=0;
-    ++pairTokens.before;++pairTokens.after;pairLoading.before=false;pairLoading.after=false;modal.remove();modal=undefined;overlay.innerHTML='';}});
+  const openedModal=modal;
+  openedModal.addEventListener('close',()=>{if (modal===openedModal && !openedModal.open) {clearInterval(timerInterval);timerStart=undefined;timerActions=0;
+    ++pairTokens.before;++pairTokens.after;pairLoading.before=false;pairLoading.after=false;openedModal.remove();modal=undefined;overlay.innerHTML='';}});
   modal.showModal();
 }
 const modalBody=(body:string,footer='')=>'<div class="modal-body">'+body+'</div>'+(footer?'<div class="modal-foot">'+footer+'</div>':'');
