@@ -24,6 +24,7 @@ jobs:
       - run: npm run test:experience
       - run: node --experimental-strip-types tests/final-workflow.mjs
       - run: npm run test:repair
+      - run: npm run test:preview
       - run: npm run test:usability
       - run: npm run test:experience-workflow
       - run: npm run test:pages

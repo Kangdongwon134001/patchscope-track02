@@ -401,7 +401,7 @@ function downloadExample(id:string) {
 async function refreshPreview(side:number) {
   if(!previewId||!modal)return;
   const d=modal, frame=d.querySelector<HTMLIFrameElement>('[data-preview-frame="'+side+'"]');if(!frame)return;
-  const token=uid();frame.dataset.token=token;frame.srcdoc='';
+  const token=uid();frame.dataset.token=token;
   try {const html=await previewHtml(previewId,previewChoices[side],token);if(frame.isConnected&&frame.dataset.token===token)frame.srcdoc=html;}
   catch(e){modalMessage(errText(e),true);}
 }
@@ -409,7 +409,7 @@ async function previewExample(id:string) {
   const item=exampleInfo(id);previewId=item.id;previewChoices=['before','fault'];
   const panes=[0,1].map(side=>'<section class="preview-pane"><div class="preview-head"><strong>'+ (side===0?'왼쪽':'오른쪽')+'</strong>'+
     select('preview-'+side,previewChoices[side],exampleVersions.map(v=>[v,versionLabels[v]]),'data-preview-version="'+side+'"')+'</div>'+
-    '<iframe title="'+esc(item.name)+' '+(side===0?'왼쪽':'오른쪽')+' 직접 체험" sandbox="allow-scripts" referrerpolicy="no-referrer" data-preview-frame="'+side+'"></iframe>'+
+    '<iframe title="'+esc(item.name)+' '+(side===0?'왼쪽':'오른쪽')+' 직접 체험" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" data-preview-frame="'+side+'"></iframe>'+
     '<div class="preview-head">'+button('이 화면 동작 기록','start-record','play','quiet','data-side="'+side+'"')+'</div></section>').join('');
   showModal(item.name+' 직접 체험',modalBody('<p>'+esc(item.focus)+'</p><p class="muted">두 화면을 직접 조작해 보세요. 이 체험은 격리된 예시입니다. 아래 검사 결과는 별도 자동 실행으로 저장된 자료입니다.</p>'+
     '<div class="preview-grid">'+panes+'</div><div data-record-status class="modal-message" role="status"></div>',
