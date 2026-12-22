@@ -34,22 +34,6 @@ if(process.argv.includes('--initial-fixed')) {
   delete fixed['test-fault.js'];
   await fs.writeFile(path.join(dir,'fixed.zip'),pack(fixed));
 }
-const scenarios=JSON.parse(await fs.readFile(path.join(dir,'scenarios.json'),'utf8'));
-scenarios.scenarios=scenarios.scenarios.filter(s=>s.id!=='q-move-count');
-const step=(id,action,target,value='',label='')=>({id:'q-move-'+id,action,target,value,timeoutMs:2500,...(label?{label}:{})});
-scenarios.scenarios.push({id:'q-move-count',name:'옮긴 횟수 표시와 되돌리기',introducedIn:'fault',
-  viewport:{width:1366,height:768},expectation:'병을 옮기면 횟수가 늘고 한 수 되돌리기를 누르면 줄어듭니다.',
-  steps:[step('1','goto','/'),step('2','click','[data-action="mode"][data-mode="water"]','','물병 정렬'),
-    step('3','click','[data-action="start"]','','시작하기 버튼'),
-    step('4','text','[data-action="move-count"]','옮긴 횟수 0회','처음 옮긴 횟수'),
-    step('5','click','[data-action="bottle"][data-index="0"]','','1번 병'),
-    step('6','click','[data-action="bottle"][data-index="2"]','','3번 병'),
-    step('7','text','[data-action="move-count"]','옮긴 횟수 1회','병을 옮긴 횟수'),
-    step('8','click','[data-action="undo"]','','한 수 되돌리기'),
-    step('9','text','[data-action="move-count"]','옮긴 횟수 0회','되돌린 뒤 횟수')]});
-await fs.writeFile(path.join(dir,'scenarios.json'),JSON.stringify(scenarios,null,2)+'\n');
-const expected=JSON.parse(await fs.readFile(path.join(dir,'expected.json'),'utf8'));
-expected.versions.before['q-move-count']='not-applicable';
-expected.versions.fault['q-move-count']='pass';expected.versions.fixed['q-move-count']='pass';
-await fs.writeFile(path.join(dir,'expected.json'),JSON.stringify(expected,null,2)+'\n');
-console.log('Memora B와 새 기능 검사 동작을 만들었습니다.');
+// The independent test definitions and expectations are maintained in
+// scenarios.json and expected.json. Run examples:verify-experience to verify them.
+console.log('Memora 시험용 업데이트를 만들었습니다.');

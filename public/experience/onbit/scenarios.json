@@ -213,13 +213,13 @@
     },
     {
       "id": "q-move-count",
-      "name": "옮긴 횟수 표시와 되돌리기",
+      "name": "옮긴 횟수 표시",
       "introducedIn": "fault",
       "viewport": {
         "width": 1366,
         "height": 768
       },
-      "expectation": "병을 옮기면 횟수가 늘고 한 수 되돌리기를 누르면 줄어듭니다.",
+      "expectation": "병을 옮기면 물병 상태가 바뀌고 옮긴 횟수가 0회에서 1회로 늘어납니다.",
       "steps": [
         {
           "id": "q-move-1",
@@ -275,17 +275,108 @@
           "value": "옮긴 횟수 1회",
           "timeoutMs": 2500,
           "label": "병을 옮긴 횟수"
+        }
+      ]
+    },
+    {
+      "id": "q-undo",
+      "name": "한 수 되돌리기",
+      "introducedIn": "fault",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "expectation": "물 이동 후 되돌리기를 누르면 물병 상태와 옮긴 횟수가 처음 값으로 돌아옵니다.",
+      "steps": [
+        {
+          "id": "q-undo-1",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 2500
         },
         {
-          "id": "q-move-8",
+          "id": "q-undo-2",
+          "action": "click",
+          "target": "[data-action=\"mode\"][data-mode=\"water\"]",
+          "value": "",
+          "timeoutMs": 2500,
+          "label": "물병 정렬"
+        },
+        {
+          "id": "q-undo-3",
+          "action": "click",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 2500,
+          "label": "시작하기 버튼"
+        },
+        {
+          "id": "q-undo-4",
+          "action": "snapshot",
+          "target": ".bottle-figure",
+          "value": "initial",
+          "timeoutMs": 2500,
+          "label": "처음 물병 상태 저장"
+        },
+        {
+          "id": "q-undo-5",
+          "action": "click",
+          "target": "[data-action=\"bottle\"][data-index=\"0\"]",
+          "value": "",
+          "timeoutMs": 2500,
+          "label": "1번 병"
+        },
+        {
+          "id": "q-undo-6",
+          "action": "click",
+          "target": "[data-action=\"bottle\"][data-index=\"2\"]",
+          "value": "",
+          "timeoutMs": 2500,
+          "label": "3번 병"
+        },
+        {
+          "id": "q-undo-7",
+          "action": "changed",
+          "target": ".bottle-figure",
+          "value": "initial",
+          "timeoutMs": 2500,
+          "label": "물 이동 확인"
+        },
+        {
+          "id": "q-undo-8",
+          "action": "visible",
+          "target": "[data-action=\"undo\"]",
+          "value": "",
+          "timeoutMs": 2500,
+          "label": "한 수 되돌리기 버튼"
+        },
+        {
+          "id": "q-undo-9",
+          "action": "enabled",
+          "target": "[data-action=\"undo\"]",
+          "value": "",
+          "timeoutMs": 2500,
+          "label": "되돌리기 버튼 활성화"
+        },
+        {
+          "id": "q-undo-10",
           "action": "click",
           "target": "[data-action=\"undo\"]",
           "value": "",
           "timeoutMs": 2500,
-          "label": "한 수 되돌리기"
+          "label": "한 수 되돌리기 버튼"
         },
         {
-          "id": "q-move-9",
+          "id": "q-undo-11",
+          "action": "same",
+          "target": ".bottle-figure",
+          "value": "initial",
+          "timeoutMs": 2500,
+          "label": "처음 물병 상태 복원"
+        },
+        {
+          "id": "q-undo-12",
           "action": "text",
           "target": "[data-action=\"move-count\"]",
           "value": "옮긴 횟수 0회",

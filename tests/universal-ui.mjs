@@ -68,7 +68,7 @@ try {
       await dlg().locator('[name="result"]').selectOption('pass');
       await dlg().locator('[name="note"]').fill('4 입력 후 기대한 결과 5 확인');
       await dlg().getByRole('button',{name:'검사 기록 저장'}).click();
-      await nav('recheck');await p.getByText('정상 작동 확인',{exact:true}).first().waitFor();
+      await nav('recheck');await p.locator('#recheck-results').getByText('정상',{exact:true}).first().waitFor();
     });
   }
   await check('프로젝트 전환과 새로고침 후 기능·문제 분리',async()=>{

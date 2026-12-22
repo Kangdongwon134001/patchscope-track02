@@ -1,4 +1,5 @@
-import type { Bundle } from './contracts.ts';
+import {type Bundle} from './contracts.ts';
+import {reviewsFor} from './feature-reviews.ts';
 import type { Analysis } from './compare.ts';
 import { compareRuns, latestRun, relatedCandidates } from './results.ts';
 import {manualCandidates, type ManualIssue, type CodeCandidate} from './code-evidence.ts';
@@ -23,11 +24,13 @@ export function issuesFor(b: Bundle, before: string, after: string, analysis?: A
   }
   for(const m of b.manualIssues??[]) {
     if(m.before!==before||m.after!==after)continue;
-    const candidates=manualCandidates(m,analysis,b.versions.find(v=>v.id===after),b.versions.find(v=>v.id===before));
+    const linked=m.featureId?reviewsFor(b,before,after,analysis?.universal).find(f=>f.id===m.featureId):undefined;
+    const current=linked?{...m,feature:linked.name}:m;
+    const candidates=manualCandidates(current,analysis,b.versions.find(v=>v.id===after),b.versions.find(v=>v.id===before));
     const first=candidates[0];
-    issues.push({key:'manual:'+m.id,title:m.feature,kind:'manual',priority:'medium',file:first?.path??'',
+    issues.push({key:'manual:'+m.id,title:current.feature,kind:'manual',priority:'medium',file:first?.path??'',
       line:first?.line??0,evidence:'사용자가 직접 입력한 현상 · 자동 검사 미확인',state:'new',
-      manual:m,candidates,...(first?{candidate:first.path+':'+first.line+' · '+first.reason}:{})});
+      manual:current,candidates,...(first?{candidate:first.path+':'+first.line+' · '+first.reason}:{})});
   }
   return issues.sort((a,b) => (a.state==='new'?0:a.state==='existing'?1:2)-(b.state==='new'?0:b.state==='existing'?1:2));
 }

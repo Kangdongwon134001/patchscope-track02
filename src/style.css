@@ -473,3 +473,22 @@ pre {font:12px/1.6 Consolas,"Cascadia Code",monospace;background:var(--sub);bord
 }
 @media(prefers-reduced-motion:reduce) {.workspace-sidebar {scroll-behavior:auto}.product-shell * {transition:none!important;animation:none!important}}
 @media print {.workspace-sidebar,.product-topbar,.workflow-steps,.product-footer,.nav-backdrop,.mobile-menu {display:none!important}.product-shell {display:block}.product-main {padding:0}}
+
+/* Review results and long code paths remain readable at every screen size. */
+.recheck-summary {border-left:4px solid var(--accent, #3169c4)}
+.recheck-summary h2 {line-height:1.45;overflow-wrap:anywhere}
+.recheck-detail>summary {cursor:pointer;font-weight:700;padding:5px 0}
+.recheck-detail h3,.modal .notice h4 {margin:14px 0 6px}
+.recheck-select .field,.product-main .field {min-width:0}
+.product-main :is(td,th,small,strong,code),.modal :is(p,li,code,pre) {overflow-wrap:anywhere}
+.product-main :is(select,input:not([type=checkbox])),.modal :is(select,input:not([type=checkbox]):not([type=file])) {min-height:40px}
+.product-main .btn,.modal .btn {min-height:40px}
+.product-main :focus-visible,.modal :focus-visible {outline:2px solid #3975ce;outline-offset:2px}
+.product-main .muted,.modal .muted {font-size:14px;line-height:1.55}
+.modal .code-evidence-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.modal .code-evidence-grid pre {white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:640px) {.modal .code-evidence-grid {grid-template-columns:1fr}.recheck-select {grid-template-columns:1fr!important}.modal .modal-foot {flex-wrap:wrap}}
+
+.recheck-select {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.recheck-select .field select {width:100%;min-width:0}
+@media(max-width:760px) {.recheck-select {grid-template-columns:1fr!important;gap:8px}.recheck-select .field {margin:0}}

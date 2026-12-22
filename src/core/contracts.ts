@@ -25,7 +25,7 @@ export const versionSchema = z.object({
   inventory:inventorySchema.optional(),
 });
 export type Version = z.infer<typeof versionSchema>;
-export const actionSchema = z.enum(['goto', 'click', 'fill', 'select', 'text', 'visible', 'url', 'wait']);
+export const actionSchema = z.enum(['goto', 'click', 'fill', 'select', 'text', 'visible', 'url', 'wait', 'snapshot', 'changed', 'same', 'enabled']);
 export type Action = z.infer<typeof actionSchema>;
 export const stepSchema = z.object({
   id: idSchema, action: actionSchema, target: z.string().max(500), value: z.string().max(2000),
@@ -94,7 +94,7 @@ export type FeatureCategory=z.infer<typeof featureCategorySchema>;
 export const featureReviewSchema=z.object({
   id:idSchema,name:labelSchema,description:z.string().max(500).default(''),
   category:featureCategorySchema,role:z.enum(['none','keep','fix','both']).default('none'),
-  confirmed:z.boolean().default(false),excluded:z.boolean().default(false),manual:z.boolean().default(false)
+  confirmed:z.boolean().default(false),excluded:z.boolean().default(false),manual:z.boolean().default(false),nameEdited:z.boolean().optional()
 });
 export type FeatureReview=z.infer<typeof featureReviewSchema>;
 export const featureCheckSchema=z.object({
@@ -113,6 +113,8 @@ export const bundleSchema = z.object({
   schema: z.literal(1), project: z.object({id: idSchema, name: labelSchema, createdAt: z.string().max(40), updatedAt: z.string().max(40),
     exampleId:z.enum(['onbit','tasks','calculator']).optional(),
     exampleRevision:z.string().max(80).optional(), exampleBaseline:z.string().max(100).optional()}),
+  reviewSelection:z.object({normal:idSchema,fault:idSchema,fixed:idSchema}).optional(),
+  comparisonSelection:z.object({before:idSchema,after:idSchema}).optional(),
   versions: z.array(versionSchema).max(30), scenarios: z.array(scenarioSchema).max(200),
   runs: z.array(runResultSchema).max(100), events: z.array(eventSchema).max(100000), visuals: z.array(visualSchema).max(50),
     requestHistory: z.array(z.object({id:idSchema, before:idSchema, after:idSchema, title:labelSchema,

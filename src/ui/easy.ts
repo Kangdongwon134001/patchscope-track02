@@ -101,49 +101,42 @@ export function recheckView(s:ViewState) {
   const b=s.bundle;if(!b)return results(s);
   const vers=b.versions, selected=s.recheck??{normal:vers[0]?.id??'',fault:vers[1]?.id??'',fixed:vers[2]?.id??''};
   const options:[string,string][]=[['','선택하세요'],...vers.map(v=>[v.id,v.label] as [string,string])];
-  const valid=!!selected.normal&&!!selected.fault&&!!selected.fixed&&new Set(Object.values(selected)).size===3;
+  const valid=Object.values(selected).every(id=>vers.some(v=>v.id===id))&&new Set(Object.values(selected)).size===3;
   const rows=valid?reviewRows(b,selected.normal,selected.fault,selected.fixed):[];
-  const key=[selected.normal,selected.fault,selected.fixed].join('|'), analysis=s.recheckAnalysis?.key===key?s.recheckAnalysis:undefined;
+  const resolved=rows.filter(r=>r.result==='기존 문제 해결'||r.result==='문제 해결 확인');
+  const problems=rows.filter(r=>r.tone==='danger');
+  const unchecked=rows.filter(r=>r.tone==='warn');
+  const key=[selected.normal,selected.fault,selected.fixed].join('|'),analysis=s.recheckAnalysis?.key===key?s.recheckAnalysis:undefined;
   const scope=scopeReview(planFor(b,selected.normal,selected.fault),analysis?.bc);
   const warnings=[...scope.outside.map(p=>'허용 범위 밖 · '+p),...scope.protected.map(p=>'유지 파일 변경 · '+p),
     ...scope.libraries.map(p=>'의존성 파일 변경 · '+p),...scope.conflicts.map(p=>'허용과 유지 조건 충돌 · '+p)];
-  const name=(id:string)=>vers.find(v=>v.id===id)?.label??'미등록';
-  const same=(x:FeatureCandidate,y:FeatureCandidate)=>x.name===y.name||[...x.before,...x.after].some(a=>
-    [...y.before,...y.after].some(b=>a.path===b.path&&!!a.symbol&&a.symbol===b.symbol));
-  const ac=analysis?.ac.universal,bc=analysis?.bc.universal;
-  const ab=analysis?.ab.universal;
-  const missing=structuralWarnings(b,selected.normal,selected.fault,ab,bc);
-  const codeRows=(u:UniversalAnalysis)=>ab?.features.map(f=>{
-    const c=u.features.find(x=>same(f,x));
-    return '<tr><td>'+esc(f.name)+'</td><td>'+(f.present.before?'코드 근거 있음':'근거 없음')+
-      '</td><td>'+(f.present.after?'코드 근거 있음':'근거 없음')+'</td><td>'+
-      (c?.present.after?'코드 근거 있음':'추가 확인 필요')+'</td></tr>';
-  }).join('')??'';
-  return pageHead('수정한 프로그램 다시 확인하기','기존 문제의 해결과 새 기능의 유지 여부를 같은 검사 조건으로 확인합니다.',
-    act('수정 완료 버전 등록','add-version','secondary','plus')+(valid?act('재검사 실행','refresh-recheck','primary','refresh'):''))+
-    '<div class="easy-versions recheck-select">'+(['normal','fault','fixed'] as const).map((k,i)=>field(['정상 버전','오류 발생 버전','수정 완료 버전'][i],select(k,selected[k],options,'data-change="recheck-'+k+'"'))).join('')+'</div>'+
-    (s.recheckBusy?'<div class="notice analysis-progress" role="status">세 버전의 코드를 비교하고 있습니다.'+act('재검사 취소','cancel-recheck','close','quiet')+'</div>':'')+
-    card('같은 기능의 결과',(valid?'':'<p class="notice warn">서로 다른 세 버전을 선택하세요.</p>')+
-      '<p class="muted">A '+esc(name(selected.normal))+' · B '+esc(name(selected.fault))+' · C '+esc(name(selected.fixed))+'. 검사하지 않았거나 조건이 다른 항목은 추가 확인이 필요합니다.</p>'+
-      '<div class="table-scroll"><table><thead><tr><th>기능</th><th>구분</th><th>A</th><th>B</th><th>C</th><th>확인 결과</th></tr></thead><tbody>'+
-      rows.map(r=>'<tr><td>'+esc(r.name)+(r.source==='manual'?'<small> · 직접 기록</small>':'')+'</td><td>'+esc(categoryLabels[r.category])+'</td><td>'+(r.category==='added'&&r.a==='missing'?'추가 전':statusLabel[r.a])+
-        '</td><td>'+statusLabel[r.b]+'</td><td>'+statusLabel[r.c]+'</td><td>'+badge(r.result,r.tone)+'</td></tr>').join('')+
-      '</tbody></table></div>'+go('기능 검사로 이동','tests'))+
-    (missing.length?card('수정본에서 사라진 코드 근거','<p>아래 기능의 코드 근거가 B에는 있으나 C에서 발견되지 않았습니다. 이동이나 재구현 여부와 실제 동작을 확인하세요.</p>'+
-      '<div class="easy-file-list">'+missing.map(x=>'<div><span><strong>'+esc(x.name)+'</strong><small>'+esc(x.path)+(x.line?':'+x.line:'')+'</small></span>'+
-        badge(x.required?'유지 기능 점검 필요':'코드 확인 필요',x.required?'danger':'warn')+'</div>').join('')+'</div>'):'')+
-    (ac&&bc&&ab?card('A·B·C 코드 근거 비교','<p>아래는 코드에서 찾은 근거입니다. 실제 작동 여부는 위의 검사 기록으로 확인하세요.</p>'+
-      '<div class="table-scroll"><table><thead><tr><th>기능 후보</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody>'+codeRows(ac)+'</tbody></table></div>'):'')+
-    card('수정 범위 확인',(valid?(analysis?'<p>B와 C에서 달라진 파일 '+analysis.bc.changes.length+'개, A와 C에서 달라진 파일 '+analysis.ac.changes.length+'개입니다.</p>'+
-      (warnings.length?'<div class="notice warn">'+warnings.map(w=>'<div>'+esc(w)+'</div>').join('')+'</div>':'<p>지정한 파일 조건에 해당하는 변경 경고가 없습니다.</p>')+
-      '<p class="muted">파일 변경은 기능 오류를 뜻하지 않습니다. 화면과 데이터 유지 여부는 별도로 확인하세요.</p>':
-      '<p role="status">파일 변경을 확인하고 있습니다.</p>'):'<p>세 버전을 선택하면 변경 파일을 비교합니다.</p>')+
-      go('수정 조건 보기','plan'))+
-    (analysis?.bc.universal?card('B·C 코드 변경 확인','<p>함수 위치와 코드 변경을 비교한 결과입니다. 실제 동작의 통과 여부는 별도 검사 기록에서 확인합니다.</p>'+
-      '<div class="table-scroll"><table><thead><tr><th>함수</th><th>파일과 위치</th><th>변경</th><th>연결 기능</th></tr></thead><tbody>'+
-      analysis.bc.universal.symbols.map(d=>'<tr><td>'+esc(d.name)+'</td><td>'+esc(d.path)+':'+(d.afterLine||d.beforeLine)+'</td><td>'+
-      esc(({added:'추가',removed:'삭제',changed:'수정',moved:'이름·위치 변경'})[d.kind])+'</td><td>'+
-      (d.featureIds.length?'연결 근거 있음':'연결 근거 확인 필요')+'</td></tr>').join('')+'</tbody></table></div>'):'');
+  const missing=structuralWarnings(b,selected.normal,selected.fault,analysis?.ab.universal,analysis?.bc.universal);
+  const status=(v:typeof rows[number]['a'],added=false)=>v==='pass'?'정상':v==='fail'?'오류':
+    v==='absent'?'기능 누락':v==='missing'&&added?'추가 전':v==='missing'?'검사하지 않음':'직접 확인 필요';
+  const summary=!valid?'서로 다른 세 버전을 선택하세요.':!rows.length?'비교할 검사 기록이 없습니다.':
+    problems.length?(resolved.length?'기존 문제는 해결됐지만 ‘'+problems[0].name+'’ 검사에서 문제가 발견되었습니다.':'수정본에서 확인할 문제가 있습니다.'):
+    unchecked.length?'일부 기능은 추가 확인이 필요합니다.':'검사한 기능이 모두 정상적으로 작동했습니다.';
+  const descriptions=!valid?'':!rows.length?'기능 검사를 등록하거나 결과를 불러오세요.':
+    '기존 문제 해결 '+resolved.length+'건 · 수정 후 문제 '+problems.length+'건 · 추가 확인 '+unchecked.length+'건';
+  const code=analysis?.bc.universal?.symbols??[];
+  return pageHead('수정한 프로그램 다시 확인하기','처음 발생한 문제와 유지할 기능을 같은 기준으로 확인합니다.',
+    act('수정본 등록','add-version','secondary','plus')+(valid?act('코드 다시 비교','refresh-recheck','secondary','refresh'):''))+
+    '<div class="easy-versions recheck-select">'+(['normal','fault','fixed'] as const).map((k,i)=>field(['기존 프로그램','업데이트한 프로그램','확인할 수정본'][i],select(k,selected[k],options,'data-change="recheck-'+k+'"'))).join('')+'</div>'+
+    (s.recheckBusy?'<div class="notice analysis-progress" role="status">세 버전의 코드를 비교하고 있습니다.'+act('재검사 취소','cancel-recheck','quiet','close')+'</div>':'')+
+    '<section class="easy-panel recheck-summary" role="status"><p class="eyebrow">핵심 결과</p><h2>'+esc(summary)+'</h2><p>'+esc(descriptions)+'</p>'+
+    (problems.length?'<div class="inline-actions">'+act('문제가 있는 기능 확인','recheck-show-missing','secondary','test')+act('추가 수정 요청서 만들기','recheck-request','primary','copy')+'</div>':'')+'</section>'+
+    card('기능별 검사 결과','<p class="muted">저장된 검사 기록을 비교합니다. 검사하지 않은 기능의 정상 작동은 판단하지 않습니다.</p>'+
+      (rows.length?'<div class="table-scroll" id="recheck-results"><table><thead><tr><th>기능</th><th>기존</th><th>업데이트</th><th>수정본</th><th>확인 결과</th></tr></thead><tbody>'+
+      rows.map(r=>'<tr'+(r.tone==='danger'?' data-recheck-problem tabindex="-1"':'')+'><td><strong>'+esc(r.name)+'</strong>'+(r.source==='manual'?'<small> · 직접 기록</small>':'')+
+        '</td><td>'+status(r.a,r.category==='added')+'</td><td>'+status(r.b)+'</td><td>'+status(r.c)+'</td><td>'+badge(r.result,r.tone)+'</td></tr>').join('')+
+      '</tbody></table></div>':'<p>표시할 검사 결과가 없습니다.</p>')+go('기능 검사로 이동','tests'))+
+    (problems.length?card('수정 이후 확인할 문제','<div class="easy-file-list">'+problems.map(r=>'<div><span><strong>'+esc(r.name)+'</strong><small>'+esc(r.result)+'</small></span>'+badge('추가 점검','danger')+'</div>').join('')+'</div>'):'')+
+    '<details class="easy-panel recheck-detail"><summary>개발자용 상세 분석</summary><p>코드 근거는 실제 동작 결과와 구분해서 확인하세요.</p>'+
+    (missing.length?'<h3>수정본에서 사라진 코드 근거</h3><p>코드가 이동되거나 다시 작성됐는지 실제 동작과 함께 확인하세요.</p><div class="easy-file-list">'+missing.map(x=>'<div><span><strong>'+esc(x.name)+'</strong><small>'+esc(x.path)+(x.line?':'+x.line:'')+'</small></span>'+badge(x.required?'유지 기능 점검 필요':'코드 확인 필요',x.required?'danger':'warn')+'</div>').join('')+'</div>':'')+
+    (analysis?'<h3>수정 범위</h3><p>B와 C에서 달라진 파일 '+analysis.bc.changes.length+'개</p>'+(warnings.length?'<ul>'+warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'<p>지정한 파일 조건에 해당하는 경고가 없습니다.</p>'):'<p>코드 비교 결과가 없습니다.</p>')+
+    (code.length?'<h3>변경된 함수</h3><div class="table-scroll"><table><thead><tr><th>함수</th><th>파일과 위치</th><th>변경</th></tr></thead><tbody>'+
+      code.map(d=>'<tr><td>'+esc(d.name)+'</td><td>'+esc(d.path)+':'+(d.afterLine||d.beforeLine)+'</td><td>'+esc(({added:'추가',removed:'삭제',changed:'수정',moved:'이름·위치 변경'})[d.kind])+'</td></tr>').join('')+'</tbody></table></div>':'')+
+    '</details>';
 }
 function report(s:ViewState) {
   return pageHead('검사 결과 보고서','선택한 버전의 실제 검사 결과를 저장합니다.')+(!s.bundle?results(s):card('저장할 내용',
@@ -199,7 +192,8 @@ export function easyShell(s:ViewState,detailContent?:string) {
     '<div class="product-context"><span>작업 공간</span><b>/</b><strong>'+esc(s.page==='home'?'프로젝트 홈':labels[s.page]??'검사')+'</strong></div>'+
     '<div class="product-top-actions">'+act('내 프로젝트','projects','folder','quiet')+'<button type="button" class="icon-btn" data-action="theme" aria-label="'+(s.settings.theme==='light'?'다크 모드':'라이트 모드')+'">'+icon(s.settings.theme==='light'?'moon':'sun')+'</button></div></header>'+
     (b&&s.page!=='home'?'<div class="project-context"><button type="button" class="project-context-name project-switch" data-action="projects" aria-label="프로젝트 관리 · '+esc(name)+'">'+icon('folder')+'<strong>'+esc(name)+'</strong>'+icon('chevron',14)+'</button><div class="version-chips">'+
-      [['A',s.settings.before],['B',s.settings.after],['C',s.recheck?.fixed??b.versions[2]?.id]].map(([label,id])=>
+      (s.page==='recheck'&&s.recheck?[['기존',s.recheck.normal],['업데이트',s.recheck.fault],['수정본',s.recheck.fixed]]:
+        [['수정 전',s.settings.before],['수정 후',s.settings.after]]).map(([label,id])=>
         '<span><b>'+label+'</b>'+esc(version(id))+'</span>').join('')+'</div></div>':'')+stepBar+
     '<main class="easy-main product-main" id="main" tabindex="-1">'+(s.error?'<div class="notice danger" role="alert">'+esc(s.error)+'</div>':'')+
     (s.progress!==null?'<div class="notice analysis-progress" role="status"><span class="progress-text">'+(s.progress<0?'코드 구조 분석 중':'파일 비교 '+s.progress+'%')+'</span>'+act('분석 취소','cancel-analysis','close','quiet')+'</div>':'')+

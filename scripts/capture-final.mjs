@@ -46,9 +46,9 @@ try{
   await close();await navigate(page,'recheck');
   const fixed=page.locator('[name="fixed"]');
   const labels=await fixed.locator('option').allTextContents();
-  await fixed.selectOption({label:'C-1 · 일부 기능 누락'});await idle();
+  await fixed.selectOption({label:'C-1 · 일부 기능이 누락된 수정본'});await idle();
   await page.getByText('수정 후 새 문제',{exact:true}).first().waitFor({timeout:60000});await shot('memora-c1');
-  await fixed.selectOption({label:'C-2 · 수정 완료'});await idle();
+  await fixed.selectOption({label:'C-2 · 정상적으로 수정한 시험본'});await idle();
   await page.getByText('추가 기능 유지',{exact:true}).first().waitFor({timeout:60000});await shot('memora-c2');
   checks.push({test:'Memora 저장된 C-1/C-2 결과',labels,partial:'새 문제',fixed:'추가 기능 유지'});
   await act('go-home').click();await act('new-project').click();await dlg().locator('[name="name"]').fill('자전거 대여료 시험');

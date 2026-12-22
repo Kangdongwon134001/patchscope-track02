@@ -59,6 +59,9 @@ try {
       await right.locator('[data-action="start"]').click();await right.locator('[data-action="stop"]').click();await right.locator('[data-action="start"]').waitFor();
       await dialog(page).locator('[data-action="load-experience"]').click();
       await page.getByRole('heading',{name:'전체 검사 결과'}).waitFor({timeout:45000});
+      assert.match(await page.locator('[data-change="after"] option:checked').innerText(),/C-2/);
+      await page.locator('[data-action="preview-example"][data-id="onbit"]').last().click();
+      await dialog(page).locator('[data-action="load-example-default"]').click();
       await page.getByText(/업데이트 후 .*개의 문제를 확인했습니다/).waitFor({timeout:45000});
       await page.screenshot({path:path.join(out,'03-results.png')});
       await nav(page,'issues');await page.locator('[data-action="request-issue"][data-key="test:q-stop"]').click();

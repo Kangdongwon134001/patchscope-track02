@@ -72,6 +72,8 @@ async function callProvider(session,operation,model,prompt,signal,send) {
   let result;
   try{result=await send(url,{method:operation==='models'?'GET':'POST',headers,body:body?JSON.stringify(body):undefined,signal,custom});}
   catch(e){if(signal.aborted)throw fail(499,'응답 생성을 중지했습니다.');throw fail(502,'API에 연결할 수 없습니다. 네트워크와 주소를 확인하세요.');}
+  if(provider==='gemini'&&result.status===400&&result.data?.error?.details?.some(x=>x.reason==='API_KEY_INVALID'))
+    throw fail(401,messages[401]);
   if(result.status<200||result.status>=300)throw fail([400,401,403,404,429].includes(result.status)?result.status:502,
     messages[result.status]||'API 응답을 확인할 수 없습니다. 모델과 서비스 상태를 확인하세요.');
   const d=result.data;

@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-22T18:08:35.259Z",
+  "at": "2026-12-22T19:22:26.673Z",
   "method": "실제 Chromium 실행, C1에서 되돌리기 버튼을 의도적으로 제거",
   "results": [
     {
@@ -29,49 +29,6 @@
             {
               "id": "q-stop-4",
               "status": "pass"
-            }
-          ]
-        },
-        {
-          "id": "q-move-count",
-          "status": "fail",
-          "failedStep": "q-move-4",
-          "steps": [
-            {
-              "id": "q-move-1",
-              "status": "pass"
-            },
-            {
-              "id": "q-move-2",
-              "status": "pass"
-            },
-            {
-              "id": "q-move-3",
-              "status": "pass"
-            },
-            {
-              "id": "q-move-4",
-              "status": "fail"
-            },
-            {
-              "id": "q-move-5",
-              "status": "unrun"
-            },
-            {
-              "id": "q-move-6",
-              "status": "unrun"
-            },
-            {
-              "id": "q-move-7",
-              "status": "unrun"
-            },
-            {
-              "id": "q-move-8",
-              "status": "unrun"
-            },
-            {
-              "id": "q-move-9",
-              "status": "unrun"
             }
           ]
         }
@@ -139,13 +96,60 @@
             {
               "id": "q-move-7",
               "status": "pass"
-            },
+            }
+          ]
+        },
+        {
+          "id": "q-undo",
+          "status": "pass",
+          "failedStep": null,
+          "steps": [
             {
-              "id": "q-move-8",
+              "id": "q-undo-1",
               "status": "pass"
             },
             {
-              "id": "q-move-9",
+              "id": "q-undo-2",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-3",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-4",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-5",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-6",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-7",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-8",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-9",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-10",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-11",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-12",
               "status": "pass"
             }
           ]
@@ -184,8 +188,8 @@
         },
         {
           "id": "q-move-count",
-          "status": "fail",
-          "failedStep": "q-move-8",
+          "status": "pass",
+          "failedStep": null,
           "steps": [
             {
               "id": "q-move-1",
@@ -214,13 +218,60 @@
             {
               "id": "q-move-7",
               "status": "pass"
+            }
+          ]
+        },
+        {
+          "id": "q-undo",
+          "status": "fail",
+          "failedStep": "q-undo-8",
+          "steps": [
+            {
+              "id": "q-undo-1",
+              "status": "pass"
             },
             {
-              "id": "q-move-8",
+              "id": "q-undo-2",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-3",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-4",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-5",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-6",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-7",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-8",
               "status": "fail"
             },
             {
-              "id": "q-move-9",
+              "id": "q-undo-9",
+              "status": "unrun"
+            },
+            {
+              "id": "q-undo-10",
+              "status": "unrun"
+            },
+            {
+              "id": "q-undo-11",
+              "status": "unrun"
+            },
+            {
+              "id": "q-undo-12",
               "status": "unrun"
             }
           ]
@@ -289,13 +340,60 @@
             {
               "id": "q-move-7",
               "status": "pass"
-            },
+            }
+          ]
+        },
+        {
+          "id": "q-undo",
+          "status": "pass",
+          "failedStep": null,
+          "steps": [
             {
-              "id": "q-move-8",
+              "id": "q-undo-1",
               "status": "pass"
             },
             {
-              "id": "q-move-9",
+              "id": "q-undo-2",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-3",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-4",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-5",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-6",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-7",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-8",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-9",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-10",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-11",
+              "status": "pass"
+            },
+            {
+              "id": "q-undo-12",
               "status": "pass"
             }
           ]
@@ -317,9 +415,19 @@
       },
       {
         "id": "q-move-count",
-        "name": "옮긴 횟수 표시와 되돌리기",
+        "name": "옮긴 횟수 표시",
         "category": "added",
-        "a": "fail",
+        "a": "missing",
+        "b": "pass",
+        "c": "pass",
+        "result": "추가 기능 유지",
+        "tone": "good"
+      },
+      {
+        "id": "q-undo",
+        "name": "한 수 되돌리기",
+        "category": "added",
+        "a": "missing",
         "b": "pass",
         "c": "fail",
         "result": "수정 후 새 문제",
@@ -339,9 +447,19 @@
       },
       {
         "id": "q-move-count",
-        "name": "옮긴 횟수 표시와 되돌리기",
+        "name": "옮긴 횟수 표시",
         "category": "added",
-        "a": "fail",
+        "a": "missing",
+        "b": "pass",
+        "c": "pass",
+        "result": "추가 기능 유지",
+        "tone": "good"
+      },
+      {
+        "id": "q-undo",
+        "name": "한 수 되돌리기",
+        "category": "added",
+        "a": "missing",
         "b": "pass",
         "c": "pass",
         "result": "추가 기능 유지",

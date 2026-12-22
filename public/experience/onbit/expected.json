@@ -7,7 +7,8 @@
       "q-bottle": "pass",
       "q-match": "pass",
       "q-sequence": "pass",
-      "q-move-count": "not-applicable"
+      "q-move-count": "not-applicable",
+      "q-undo": "not-applicable"
     },
     "fault": {
       "q-stop": "fail",
@@ -15,7 +16,8 @@
       "q-bottle": "pass",
       "q-match": "pass",
       "q-sequence": "pass",
-      "q-move-count": "pass"
+      "q-move-count": "pass",
+      "q-undo": "pass"
     },
     "partial": {
       "q-stop": "pass",
@@ -23,7 +25,8 @@
       "q-bottle": "pass",
       "q-match": "pass",
       "q-sequence": "pass",
-      "q-move-count": "fail"
+      "q-move-count": "pass",
+      "q-undo": "fail"
     },
     "fixed": {
       "q-stop": "pass",
@@ -31,7 +34,8 @@
       "q-bottle": "pass",
       "q-match": "pass",
       "q-sequence": "pass",
-      "q-move-count": "pass"
+      "q-move-count": "pass",
+      "q-undo": "pass"
     }
   }
 }

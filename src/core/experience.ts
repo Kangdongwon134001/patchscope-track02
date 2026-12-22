@@ -16,7 +16,7 @@ export const versionLabels:Record<ExampleVersion,string>={before:'수정 전',fa
 export const exampleVersions:ExampleVersion[]=['before','fault','fixed'];
 export const versionsFor=(id:string):ExampleVersion[]=>id==='onbit'?[...exampleVersions,'partial']:exampleVersions;
 export const exampleLabel=(id:string,v:ExampleVersion)=>id==='onbit'?
-  ({before:'A · 기존 시험본',fault:'B · 오류 시험본',partial:'C-1 · 일부 기능 누락',fixed:'C-2 · 수정 완료'}[v]):versionLabels[v];
+  ({before:'A · 기존 프로그램',fault:'B · 업데이트한 프로그램',partial:'C-1 · 일부 기능이 누락된 수정본',fixed:'C-2 · 정상적으로 수정한 시험본'}[v]):versionLabels[v];
 export function exampleInfo(id:string):Experience {
   const item=experiences.find(x=>x.id===id);if(!item)throw Error('지원하지 않는 예시입니다.');return item;
 }

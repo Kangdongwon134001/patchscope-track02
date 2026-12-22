@@ -33,7 +33,7 @@ try {
   await shot('02-preview');
   await dlg().locator('[data-action="load-experience"]').click();
   await p.getByRole('heading',{name:'전체 검사 결과'}).waitFor({timeout:60000});
-  await p.getByText('예시와 저장된 검사 결과를 불러왔습니다.',{exact:true}).waitFor();
+  await p.getByText('선택한 버전과 저장된 검사 결과를 불러왔습니다.',{exact:true}).waitFor();
   await nav('plan');
   await p.getByRole('heading',{name:/어떤 부분을 고치고 무엇을 유지/}).waitFor();
   const added=p.locator('select[name="category:q-move-count"]');
@@ -82,7 +82,12 @@ try {
   await nav('recheck');
   await p.getByText('기존 문제 해결',{exact:true}).first().waitFor({timeout:60000});
   await p.getByText('추가 기능 유지',{exact:true}).first().waitFor();
-  await p.getByText('지정한 파일 조건에 해당하는 변경 경고가 없습니다.',{exact:true}).waitFor({timeout:60000});
+  await p.locator('[data-change="recheck-fixed"]').selectOption({label:'C-1 · 일부 기능이 누락된 수정본'});
+  await p.getByText('유지 파일 변경 · app.js',{exact:true}).waitFor({state:'attached',timeout:60000});
+  await p.getByText('개발자용 상세 분석',{exact:true}).click();
+  await p.getByText('유지 파일 변경 · app.js',{exact:true}).waitFor();
+  await p.locator('[data-change="recheck-fixed"]').selectOption({label:'C-2 · 정상적으로 수정한 시험본'});
+  await p.getByText('지정한 파일 조건에 해당하는 경고가 없습니다.',{exact:true}).waitFor({timeout:60000});
   await shot('07-recheck');
   await fs.writeFile(path.join(out,'repair-workflow.json'),JSON.stringify({origin,at:new Date().toISOString(),status:'pass',
     checks:['새 기능 분류','수정 범위 저장','관련 코드 확인','요청서 생성','기존 문제 해결','추가 기능 유지','파일 범위 확인']},null,2));

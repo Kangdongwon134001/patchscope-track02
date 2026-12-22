@@ -39,11 +39,21 @@ const labels:Record<string,string>={add:'추가',remove:'삭제',delete:'삭제'
   display:'표시',show:'표시',check:'확인',inventory:'재고',refunds:'환불',
   number:'번호',price:'가격',cost:'비용',hour:'시간',hours:'시간',time:'시간',list:'목록',status:'상태',
   user:'사용자',customer:'고객',entry:'항목',entries:'항목',schedule:'일정',calendar:'달력',
-  booking:'예약',reservation:'예약',library:'도서관'};
+  booking:'예약',reservation:'예약',library:'도서관',enter:'입장',waitlist:'대기 명단',
+  volume:'부피',reading:'측정값',value:'값',summary:'요약',word:'단어',words:'단어',
+  capacity:'수용량',limit:'정원',visitor:'입장 인원',visitors:'입장 인원',admission:'입장'};
 const actions=new Set(['add','remove','delete','save','load','search','find','calculate','compute','process','pay',
   'cancel','login','logout','favorite','bookmark','apply','create','update','edit','export','import','filter','sort',
   'reset','start','stop','close','open','validate','parse','read','write','print','display','show','check']);
-function friendly(name:string,path:string) {
+function friendly(name:string,path:string,source='') {
+  const parts=words(name);
+  const people=/\b(?:visitors|attendees|guests|persons|people)\b/i.test(source);
+  if(parts.length===2&&parts[0]==='remaining'&&parts[1]==='capacity')
+    return people?'남은 입장 인원 계산':'남은 수용량 계산';
+  if(parts.length>=2&&parts[0]==='can'&&parts.slice(1).every(x=>!!labels[x]))
+    return parts.slice(1).map(x=>labels[x]).join(' ')+' 가능 여부 확인';
+  if(parts.length>=2&&['need','needs','requires'].includes(parts[0])&&parts.slice(1).every(x=>!!labels[x]))
+    return parts.slice(1).map(x=>labels[x]).join(' ')+' 필요 여부 확인';
   const w=words(name);if(!w.length||w.some(x=>!labels[x]))return name;
   const ordered=w.length>1&&actions.has(w[0])?[...w.slice(1),w[0]]:w;
   let label=ordered.map(x=>labels[x]).join(' ');
@@ -128,7 +138,7 @@ function collect(fs:SyntaxFile[],source:SourceFile[],projectName=''):FeatureFact
     const descriptive=w.length>=2&&w.join('').length>=6&&!w.some(x=>['helper','util','utils','internal','debug','test','spec','constructor'].includes(x));
     if((!f.route&&(!w.length||(!actions.has(w[0])&&!descriptive)))||/^(_|test)/i.test(f.name))continue;
     const funcs=graph([f]);
-    facts.push({key:f.route?'route:'+f.route:'symbol:'+norm(f.name),name:f.route?'경로 '+f.route:friendly(f.name,f.location.path+' '+(projectName??'')),
+    facts.push({key:f.route?'route:'+f.route:'symbol:'+norm(f.name),name:f.route?'경로 '+f.route:friendly(f.name,f.location.path+' '+(projectName??''),source.find(s=>s.path===f.location.path)?.text??''),
       locations:funcs.map(x=>x.location),evidence:[...(f.route?['요청 경로 '+f.route]:[]),...funcs.map(x=>x.name+' 함수'),...supporting(funcs)],
       fingerprint:hashText(funcs.map(x=>x.fingerprint).join('|')),ownFingerprint:f.fingerprint,shape:funcs.map(x=>x.shape).join('|'),
       symbol:f.name,confidence:f.limited||(!f.route&&!actions.has(w[0]))?'확인 필요':'심볼 근거'});

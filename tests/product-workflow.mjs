@@ -105,7 +105,7 @@ try{
   await check('08','수정 요청서 생성',async()=>{
     await nav('issues').click();await page.locator('[data-action="request-issue"][data-key="test:q-stop"]').click();
     assert.match(await dlg().locator('[name="request-text"]').inputValue(),/그만하기/);
-    assert.match(await dlg().locator('[name="request-text"]').inputValue(),/\[유지해야 하는 기능\]/);
+    assert.match(await dlg().locator('[name="request-text"]').inputValue(),/\[유지할 기존 기능\]/);
   });
   await check('09','요청서 복사',async()=>{
     const value=await dlg().locator('[name="request-text"]').inputValue();
@@ -129,6 +129,7 @@ try{
   });
   await check('11','잘못 수정한 C1 등록',async()=>{await addVersion('C1');});
   await check('12','C1에서 사라진 추가 기능 경고',async()=>{
+    await page.getByText('개발자용 상세 분석',{exact:true}).click();
     await page.getByRole('heading',{name:'수정본에서 사라진 코드 근거'}).waitFor({timeout:60000});
     assert.match(await page.locator('main').innerText(),/유지 기능 점검 필요/);
     assert.match(await page.locator('main').innerText(),/deliveryFee|배송 요금|요금 배송/);
@@ -136,7 +137,7 @@ try{
   });
   await check('13','정상 C2는 누락 경고 없음',async()=>{
     await addVersion('C2');await page.locator('[name="fixed"]').selectOption({label:'C2'});
-    await page.getByRole('heading',{name:'A·B·C 코드 근거 비교'}).waitFor({timeout:60000});
+    await page.getByText('개발자용 상세 분석',{exact:true}).waitFor({timeout:60000});
     assert.equal(await page.getByRole('heading',{name:'수정본에서 사라진 코드 근거'}).count(),0);
     await evidenceShot('24-c2-review');
   });

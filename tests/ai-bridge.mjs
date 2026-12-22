@@ -7,6 +7,7 @@ const lookup=async()=>[{address:'93.184.216.34',family:4}];
 const send=async(url,options)=>{
   calls.push({url,...options});
   if(mode==='network')throw Error('secret must never be displayed');
+  if(mode==='invalid-gemini')return {status:400,data:{error:{details:[{reason:'API_KEY_INVALID'}]}}};
   if(mode==='401'||mode==='429')return {status:Number(mode),data:{error:'secret must never be displayed'}};
   if(mode==='wait')return await new Promise((resolve,reject)=>{
     started?.();options.signal.addEventListener('abort',()=>{aborted=true;reject(Error('aborted'));},{once:true});
@@ -47,6 +48,7 @@ try {
     mode=m;const r=await call('/connect',{provider:'openai',key:'test-key'});
     assert.equal(r.status,status);assert.doesNotMatch(JSON.stringify(r.data),/test-key|secret/);
   }
+  mode='invalid-gemini';assert.equal((await call('/connect',{provider:'gemini',key:'test-key'})).status,401);
   mode='normal';await call('/connect',{provider:'openai',key:'test-key'});
   mode='wait';const controller=new AbortController(),ready=new Promise(r=>started=r);
   const pending=fetch(url+'/analyze',{method:'POST',signal:controller.signal,headers:{Origin:origin,'Content-Type':'application/json','X-PatchScope-Token':bridge.token},body:JSON.stringify({model:'gpt-test',prompt:'test'})});

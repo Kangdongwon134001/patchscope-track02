@@ -43,7 +43,7 @@ function sameOriginUrl(origin, target) {
   if (url.origin !== origin) throw Error('외부 주소는 실행할 수 없습니다.');
   return url.href;
 }
-async function stepRun(page, step, origin) {
+async function stepRun(page, step, origin, snapshots) {
   const loc = () => page.locator(step.target);
   const timeout = step.timeoutMs;
   switch (step.action) {
@@ -62,6 +62,23 @@ async function stepRun(page, step, origin) {
       const end = Date.now()+timeout; let actual='';
       do {actual = await loc().innerText({timeout:Math.max(100,Math.min(timeout,end-Date.now()))}); if (actual.includes(step.value)) return; await page.waitForTimeout(50);} while (Date.now()<end);
       throw Error('기대 문구 불일치 · 실제: ' + actual.slice(0,180));
+    }
+    case 'enabled': {
+      await loc().waitFor({state:'visible',timeout});
+      if(!await loc().isEnabled()) throw Error('버튼이 비활성 상태입니다.');
+      break;
+    }
+    case 'snapshot': case 'changed': case 'same': {
+      await loc().first().waitFor({state:'visible',timeout});
+      const read=()=>loc().evaluateAll(els=>JSON.stringify(els.map(el=>el.outerHTML)));
+      if(step.action==='snapshot') {snapshots.set(step.value,await read());break;}
+      if(!snapshots.has(step.value)) throw Error('저장된 비교 상태가 없습니다.');
+      const end=Date.now()+timeout;let matches=false;
+      do {matches=(await read())===snapshots.get(step.value);
+        if(matches===(step.action==='same'))return;
+        await page.waitForTimeout(50);
+      } while(Date.now()<end);
+      throw Error(step.action==='same'?'처음 상태로 복원되지 않았습니다.':'상태 변경을 확인하지 못했습니다.');
     }
     case 'url': await page.waitForURL(url => url.pathname + url.search + url.hash === step.target,{timeout}); break;
     case 'wait': await page.waitForTimeout(Math.min(Number(step.value) || 100, timeout, 3000)); break;
@@ -127,11 +144,11 @@ export async function runProject({root, scenarios, versionId, browserPath, scree
       page.on('console', msg => {if (msg.type()==='error') {const l=msg.location(); add(incident('console',msg.text(),l.url,(l.lineNumber ?? 0)+1));}});
       page.on('response', r => {if (r.status()>=400) add(incident('request','HTTP ' + r.status(),r.url()));});
       page.on('requestfailed', r => add(incident('request',r.failure()?.errorText || '요청 실패',r.url())));
-      const caseStart=performance.now();
+      const caseStart=performance.now(), snapshots=new Map();
       for (const sstep of s.steps) {
         if (status!=='pass') {steps.push({id:sstep.id,status:'unrun',durationMs:0,message:'앞 단계 실패'}); continue;}
         const t=performance.now();
-        try {await stepRun(page,sstep,server.origin); steps.push({id:sstep.id,status:'pass',durationMs:performance.now()-t,message:''});}
+        try {await stepRun(page,sstep,server.origin,snapshots); steps.push({id:sstep.id,status:'pass',durationMs:performance.now()-t,message:''});}
         catch (e) {status='fail'; steps.push({id:sstep.id,status:'fail',durationMs:performance.now()-t,message:String(e.message).slice(0,1000)});}
       }
       try {for (const msg of await layoutChecks(page)) add(incident('layout',msg));} catch { /* page may not have loaded */ }

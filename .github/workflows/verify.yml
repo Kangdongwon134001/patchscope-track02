@@ -35,9 +35,13 @@ jobs:
       - run: npm run verify:acceptance
       - run: npm run verify:holdout
       - run: npm run verify:bike
+      - run: npm run verify:gallery
       - run: npm run test:product
         env:
           PATCHSCOPE_EVIDENCE: evidence/product
+      - run: npm run test:quality
+        env:
+          PATCHSCOPE_EVIDENCE: evidence/quality
       - run: npm run test:viewports
         env:
           PATCHSCOPE_EVIDENCE: evidence/product
@@ -62,3 +66,5 @@ jobs:
             evidence/*results.json
             evidence/memora-four-versions.json
             evidence/bike-verification.json
+            evidence/gallery-verification.json
+            evidence/quality/quality.json

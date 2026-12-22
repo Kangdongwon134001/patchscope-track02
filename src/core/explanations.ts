@@ -4,7 +4,8 @@ import {compareRuns, latestRun} from './results.ts';
 
 const actions:Record<Step['action'],string>={
   goto:'화면 열기',click:'누르기',fill:'입력하기',select:'선택하기',
-  text:'문구 확인하기',visible:'표시 여부 확인하기',url:'주소 확인하기',wait:'잠시 기다리기'
+  text:'문구 확인하기',visible:'표시 여부 확인하기',url:'주소 확인하기',wait:'잠시 기다리기',
+  snapshot:'현재 상태 저장하기',changed:'상태 변경 확인하기',same:'처음 상태 복원 확인하기',enabled:'버튼 활성화 확인하기'
 };
 function readableTarget(step:Step):string {
   if(step.label)return step.label;
@@ -77,8 +78,7 @@ export function explainIssue(b:Bundle,before:string,after:string,i:Issue) {
   const label=step?readableTarget(step):'';
   const checked=label&&step?.action==='visible'?'“'+label+'” 표시 확인':label&&step?.action==='text'?'“'+label+'” 문구 확인':'';
   const beforeText=!comparable?'수정 전 결과와 같은 조건으로 비교하지 못했습니다.':
-    t.before?.status==='pass'?(sc?.expectation?'수정 전에는 '+sc.expectation+' 해당 검사를 통과했습니다.':
-      '수정 전에는 '+(checked?checked+'을 포함한 ':'“'+name+'” ')+'검사를 통과했습니다.'):
+    t.before?.status==='pass'?'수정 전 “'+name+'” 검사는 통과했습니다.':
     t.before?.status==='fail'?'수정 전에도 “'+name+'” 검사에서 기대한 결과를 확인하지 못했습니다.':
     '수정 전 결과를 확인하지 못했습니다.';
   const stepIndex=sc?.steps.findIndex(s=>s.id===step?.id)??-1;

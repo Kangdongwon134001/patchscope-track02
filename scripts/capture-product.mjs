@@ -47,7 +47,7 @@ try{
   await dlg().locator('[data-action="close-modal"]').first().click();
   for(const [n,label] of [['ai','15-ai-question'],['recheck','16-recheck'],['report','17-report'],['settings','18-settings']]){
     await nav(n).click();
-    if(n==='recheck')await page.getByRole('heading',{name:'A·B·C 코드 근거 비교'}).waitFor({timeout:60000});
+    if(n==='recheck')await page.getByText('개발자용 상세 분석',{exact:true}).waitFor({timeout:60000});
     await shot(label);
   }
   await act('help').click();await shot('19-help');await dlg().locator('[data-action="close-modal"]').first().click();

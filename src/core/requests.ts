@@ -1,7 +1,8 @@
 import {pairKey,type Bundle} from './contracts.ts';
+import {reviewsFor} from './feature-reviews.ts';
 import type {Issue} from './issues.ts';
 import type {Analysis} from './compare.ts';
-import {compareRuns,latestRun} from './results.ts';
+
 import {explainIssue} from './explanations.ts';
 import {categoryLabels,optionLabels,scopeLabels,savedPlanFor} from './review-plan.ts';
 import {alignDiff,lineDiff} from './diff.ts';
@@ -23,8 +24,7 @@ export function redact(input:string) {
 }
 export function makeFixRequest(b:Bundle,before:string,after:string,issues:Issue[],includeCode=false,analysis?:Analysis,codeRadius=2) {
   const a=b.versions.find(v=>v.id===before), target=b.versions.find(v=>v.id===after);
-  const plan=savedPlanFor(b,before,after), reviews=b.featureReviews[pairKey(before,after)]??[];
-  const runs=compareRuns(latestRun(b,before),latestRun(b,after));
+  const plan=savedPlanFor(b,before,after), reviews=reviewsFor(b,before,after,analysis?.universal);
   const language=analysis?.universal?.after.languages.join(', ');
   const sections:[string,string][]=[];
   const section=(name:string,body:string)=>{if(body.trim())sections.push([name,body.trim()]);};
@@ -67,13 +67,21 @@ export function makeFixRequest(b:Bundle,before:string,after:string,issues:Issue[
       (plan.notes?'\n추가 요청: '+plan.notes:'')+'\n'+plan.options.filter(k=>['design','data','unrelated','libraries'].includes(k)).map(k=>optionLabels[k]).join('\n'):'')+
     (issues.flatMap(i=>i.manual?.unchanged?[i.manual.unchanged]:[]).length?'\n변경하지 않을 부분: '+issues.flatMap(i=>i.manual?.unchanged?[i.manual.unchanged]:[]).join(' / '):'')+
     '\n지정한 범위 밖의 변경이 필요하면 이유와 영향을 먼저 설명해 주세요.');
-  const selected=reviews.filter(f=>!f.excluded&&(f.role==='keep'||f.role==='both')).map(f=>f.name+(f.role==='both'?' · 문제 동작만 수정':''));
-  const checks=plan?.checks.filter(c=>c.selected).map(c=>categoryLabels[c.category]+' · '+c.label)??[];
-  const active=new Set(issues.map(i=>i.scenario));
-  const passing=runs.filter(r=>r.before?.status==='pass'&&r.after?.status==='pass'&&!active.has(r.id)).map(r=>r.name);
-  const keep=[...new Set(selected.length||checks.length?[...selected,...checks]:passing)].slice(0,30);
-  section('유지해야 하는 기능',keep.length?keep.map(x=>'- '+x).join('\n'):'유지할 기능을 사용자와 확인해 주세요.');
+  const selected=reviews.filter(f=>!f.excluded&&(f.role==='keep'||f.role==='both'));
+  const checks=plan?.checks.filter(c=>c.selected)??[];
+  const existing=[...new Set([...selected.filter(f=>f.category!=='added').map(f=>f.name),...checks.filter(c=>c.category!=='added').map(c=>c.label)])];
+  const added=[...new Set([...selected.filter(f=>f.category==='added').map(f=>f.name),...checks.filter(c=>c.category==='added').map(c=>c.label)])];
+  section('유지할 기존 기능',existing.length?existing.map(x=>'- '+x).join('\n'):'별도로 지정하지 않았습니다.');
+  section('새롭게 추가한 기능',added.length?added.map(x=>'- '+x).join('\n'):'별도로 지정하지 않았습니다.');
   section('수정 후 확인 사항','위 재현 순서로 문제가 해결됐는지 확인하고, 유지하기로 한 기능도 같은 조건에서 검사해 주세요. 검사하지 못한 항목은 구분해 주세요.');
   section('결과 반환 방법','변경한 파일과 코드, 원인으로 확인된 내용, 수정 이유와 실제 검사 결과를 알려 주세요.');
   return redact(sections.map(([name,body])=>'['+name+']\n'+body).join('\n\n'));
+}
+
+export function needsKeepConfirmation(b:Bundle,before:string,after:string,analysis?:Analysis) {
+  const reviews=b.featureReviews[pairKey(before,after)]??[];
+  const plan=savedPlanFor(b,before,after);
+  const candidates=(analysis?.universal?.features.length??0)>0||reviews.length>0||b.scenarios.length>0;
+  const selected=reviews.some(f=>!f.excluded&&(f.role==='keep'||f.role==='both'))||!!plan?.checks.some(c=>c.selected);
+  return candidates&&!selected;
 }

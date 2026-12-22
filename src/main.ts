@@ -1,3 +1,4 @@
+import {reviewRows} from './core/review-plan.ts';
 import './style.css';
 import {checkDeployment} from './core/deployment.ts';
 import { bundleSchema, newBundle, now, uid, versionSchema, scenarioSchema, runResultSchema, repairPlanSchema, safePath, conditionCategories, repairOptions, pairKey, featureReviewSchema, type ImportInventory, type Bundle, type Version, type Scenario, type Step, type RecordSource, type VisualPair } from './core/contracts.ts';
@@ -16,7 +17,7 @@ import { currentVersions, activeVisual, pages, type ViewState, type Page, type E
 import { esc, icon, button, field, input, select, number, date } from './ui/components.ts';
 import {experiences, exampleInfo, experienceUrl, versionsFor, exampleLabel, loadExperience, previewHtml, type ExampleId, type ExampleVersion} from './core/experience.ts';
 import {EXAMPLE_REVISION, isCurrentExample} from './core/example-version.ts';
-import {makeFixRequest,explainIssue,redact} from './core/requests.ts';
+import {makeFixRequest,explainIssue,redact,needsKeepConfirmation} from './core/requests.ts';
 import {reviewsFor} from './core/feature-reviews.ts';
 import {featureLabels} from './core/review-plan.ts';
 import {userError} from './core/messages.ts';
@@ -93,8 +94,10 @@ function render() {
   const controls:PlanControl[]=previous?planControls(previous).map(({key,value,checked})=>({key,value,checked})):[];
   const open=new Map(previous?Array.from(previous.querySelectorAll<HTMLDetailsElement>('[data-persist-detail]')).map(d=>[d.dataset.persistDetail!,d.open]):[]);
   const focus=previous&&previous.contains(document.activeElement)?planControls(previous).find(c=>c.el===document.activeElement):undefined;
+  const recheckDetailOpen=state.page==='recheck'?app.querySelector<HTMLDetailsElement>('.recheck-detail')?.open:undefined;
   document.documentElement.dataset.theme=state.settings.theme;
   app.innerHTML=shell(state);
+  if(recheckDetailOpen!==undefined){const detail=app.querySelector<HTMLDetailsElement>('.recheck-detail');if(detail)detail.open=recheckDetailOpen;}
   const current=state.page==='plan'?app.querySelector<HTMLFormElement>('[data-form="repair-plan"]'):null;
   if(current) {
     if(previous) {
@@ -153,9 +156,11 @@ async function loadProject(id:string) {
   const stored=await db.projects.get(id); if (!stored) throw Error('프로젝트를 찾지 못했습니다.');
   const b=bundleSchema.parse(stored);
   state.bundle=b; state.settings.selected=id;
-  state.settings.before=b.versions[0]?.id??''; state.settings.after=b.versions[1]?.id??'';
+  const pair=b.comparisonSelection;
+  state.settings.before=pair&&b.versions.some(v=>v.id===pair.before)?pair.before:b.versions[0]?.id??'';
+  state.settings.after=pair&&b.versions.some(v=>v.id===pair.after)?pair.after:b.versions[1]?.id??'';
   state.selectedFile='';state.scenarioId='';state.visualId='';state.visualResult=undefined;state.error='';state.page='overview';
-  state.recheck=undefined;state.recheckAnalysis=undefined;state.analysis=undefined;
+  state.recheck=b.reviewSelection;state.recheckAnalysis=undefined;state.analysis=undefined;
   bridge=undefined;state.bridgeConnected=false;++analysisToken;++recheckToken;++visualToken;
   closeModal(); await saveSettings(state.settings); await analyze(); render();
 }
@@ -458,23 +463,41 @@ async function loadExample(id:string) {
     await analyze();tell('시험 프로젝트를 불러왔습니다.');
   } finally {state.busy='';render();}
 }
-async function openExperience(id:ExampleId) {
+type ExperienceMode='selected'|'default'|'full';
+async function openExperience(id:ExampleId,mode:ExperienceMode='default',choices:[ExampleVersion,ExampleVersion]=['before','fault']) {
   exampleInfo(id);
+  if(mode==='selected'&&choices[0]===choices[1]){modalMessage('서로 다른 두 버전을 선택하세요.',true);return;}
   const savedExamples=(await db.projects.toArray()).filter(b=>b.project.exampleId===id).sort((a,b)=>b.project.updatedAt.localeCompare(a.project.updatedAt));
-  const saved=savedExamples[0];
-  const candidates=savedExamples.filter(b=>b.project.exampleRevision===EXAMPLE_REVISION)
-    .sort((a,b)=>b.project.updatedAt.localeCompare(a.project.updatedAt));
+  const candidates=savedExamples.filter(b=>b.project.exampleRevision===EXAMPLE_REVISION);
+  let found=false;
   for(const candidate of candidates) {
     if(!await isCurrentExample(candidate))continue;
-    if(state.bundle?.project.id===candidate.project.id){closeModal();state.page='overview';render();return;}
-    await loadProject(candidate.project.id);return;
+    if(state.bundle?.project.id!==candidate.project.id)await loadProject(candidate.project.id);
+    else closeModal();
+    found=true;break;
   }
-  closeModal();state.busy='예시 파일과 검사 결과를 불러오는 중';render();
-  try {
-    const b=await loadExperience(id);await saveProject(b);await listProjects();state.bundle=b;state.settings.selected=b.project.id;
-    state.settings.before=b.versions[0].id;state.settings.after=b.versions[1].id;state.recheck=undefined;state.page='overview';
-    await saveSettings(state.settings);await analyze();tell(saved?'기존 작업을 보존하고 최신 예시를 새로 열었습니다.':'예시와 저장된 검사 결과를 불러왔습니다.');
-  } finally {state.busy='';render();}
+  if(!found) {
+    closeModal();state.busy='예시 파일과 검사 결과를 불러오는 중';render();
+    try {
+      const b=await loadExperience(id);await saveProject(b);await listProjects();state.bundle=b;state.settings.selected=b.project.id;
+    } finally {state.busy='';}
+  }
+  const b=state.bundle!;const versions=versionsFor(id);
+  const version=(v:ExampleVersion)=>b.versions[versions.indexOf(v)]?.id??'';
+  const pair=mode==='selected'?{before:version(choices[0]),after:version(choices[1])}:{before:version('before'),after:version('fault')};
+  if(!pair.before||!pair.after||!b.runs.some(r=>r.versionId===pair.before)||!b.runs.some(r=>r.versionId===pair.after)){
+    tell('선택한 두 버전의 검사 기록이 없습니다.',true);return;
+  }
+  state.settings.before=pair.before;state.settings.after=pair.after;b.comparisonSelection=pair;
+  if(id==='onbit'&&(mode==='full'||choices.some(v=>v==='partial'||v==='fixed'))) {
+    const selected=choices.find(v=>v==='partial'||v==='fixed')??'fixed';
+    b.reviewSelection={normal:version('before'),fault:version('fault'),fixed:version(selected)};
+    state.recheck=b.reviewSelection;
+  } else {state.recheck=b.reviewSelection;}
+  state.page=mode==='full'?'recheck':'overview';
+  await saveProject(b);await saveSettings(state.settings);await listProjects();await analyze();
+  if(mode==='full')await refreshRecheck();
+  tell('선택한 버전과 저장된 검사 결과를 불러왔습니다.');
 }
 function manualIssueModal(id='') {
   const b=state.bundle,{before,after}=currentVersions(state);
@@ -567,7 +590,10 @@ async function previewExample(id:string) {
     '<div class="preview-head">'+button('이 화면 동작 기록','start-record','play','quiet','data-side="'+side+'"')+'</div></section>').join('');
   showModal(item.name+' 직접 체험',modalBody('<p>'+esc(item.focus)+'</p><p class="muted">'+(item.id==='onbit'?'기능 차이를 보여 주기 위해 만든 독립 시험용 사본입니다. ':'')+'두 화면을 직접 조작해 보세요. 아래 검사 결과는 별도 자동 실행으로 저장된 자료입니다.</p>'+
     '<div class="preview-grid">'+panes+'</div><div data-record-status class="modal-message" role="status"></div>',
-    button('직접 확인 결과 기록','observe-example','file','secondary')+button('저장된 검사 결과 보기','load-experience','arrow','primary','data-id="'+item.id+'"')),true);
+    button('직접 확인 결과 기록','observe-example','file','secondary')+
+    button('기존·업데이트 비교','load-example-default','branch','secondary','data-id="'+item.id+'"')+
+    button('수정 전후 전체 과정 확인','load-example-full','refresh','secondary','data-id="'+item.id+'"')+
+    button('저장된 검사 결과 보기','load-experience','arrow','primary','data-id="'+item.id+'"')),true);
   modal?.classList.add('preview-modal');
   await Promise.all([refreshPreview(0),refreshPreview(1)]);
 }
@@ -581,10 +607,17 @@ function observationModal() {
     field('확인 내용','<textarea name="note" maxlength="1000" placeholder="화면이 어떻게 바뀌었는지 적어 주세요."></textarea>')+
     '<p class="muted">수동 확인 기록으로 저장합니다. 자동 검사 결과는 변경하지 않습니다.</p>'+messageBox,cancel()+submit('직접 확인 저장')));
 }
-function requestModal(keys:string[],includeCode=false) {
+let pendingRequest:string[]=[];
+function requestModal(keys:string[],includeCode=false,confirmed=false) {
   const b=state.bundle;if(!b)return;
   const list=issuesFor(b,state.settings.before,state.settings.after,state.analysis).filter(i=>keys.includes(i.key));
   if(!list.length){tell('수정 요청에 넣을 문제를 선택하세요.',true);return;}
+  if(!confirmed&&needsKeepConfirmation(b,state.settings.before,state.settings.after,state.analysis)) {
+    pendingRequest=list.map(i=>i.key);
+    showModal('유지할 기능을 확인하시겠어요?',modalBody('<p>아직 수정 후에도 유지할 기능을 선택하지 않았습니다. 기존 기능이나 새롭게 추가한 기능을 선택하면 수정 요청서에 반영할 수 있습니다.</p>',
+      button('유지할 기능 선택하기','open-plan','sliders','secondary')+button('현재 상태로 요청서 만들기','confirm-no-keep','copy','primary')));
+    return;
+  }
   requestKeys=list.map(i=>i.key);requestHistoryId='';requestPair={before:state.settings.before,after:state.settings.after};
   const text=makeFixRequest(b,state.settings.before,state.settings.after,list,includeCode,state.analysis);
   requestEditor(text,true,includeCode);
@@ -733,8 +766,11 @@ function issueModal(key:string) {
     '<p><strong>기대한 동작</strong> '+esc(explanation.expected)+'</p><p><strong>문제를 발견한 이유</strong> '+esc(explanation.reason)+'</p>'+
     (explanation.steps.length?'<h4>같은 순서로 확인하기</h4><ol>'+explanation.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'')+
     '<p><strong>확인할 부분</strong> '+esc(explanation.check)+'</p>'+
-    (candidate?'<div class="notice"><strong>'+esc(candidate.path+':'+candidate.line)+'</strong><p>'+esc(candidate.reason)+'</p>'+
-      (changeText?'<div class="code-evidence-grid"><div><small>변경 전 '+changeText.beforeLine+'행</small><pre>'+esc(changeText.before)+'</pre></div><div><small>변경 후 '+changeText.afterLine+'행</small><pre>'+esc(changeText.after)+'</pre></div></div>':'')+'</div>':'')+
+    (candidate?'<div class="notice"><strong>관련 코드 후보 · '+esc(candidate.path+':'+candidate.line)+'</strong>'+
+      (changeText?'<h4>실제 변경된 코드</h4><div class="code-evidence-grid"><div><small>변경 전 '+changeText.beforeLine+'행</small><pre>'+esc(changeText.before)+'</pre></div><div><small>변경 후 '+changeText.afterLine+'행</small><pre>'+esc(changeText.after)+'</pre></div></div>'+
+        '<h4>변경 내용 설명</h4><p>'+esc(changeText.explanation)+'</p>':'')+
+      (i.manual?'<h4>사용자가 입력한 현상</h4><p>'+esc(i.manual.actual)+'</p>':'')+
+      '<h4>관련 근거</h4><p>'+esc(candidate.reason)+'</p><p class="muted">원인으로 확정하려면 실제 동작을 확인하세요.</p></div>':'')+
     '<details><summary>문제가 발생했을 가능성이 있는 부분</summary><p>파일 위치 '+esc(i.file||'확인되지 않음')+(i.line?':'+i.line:'')+'</p>'+
     (i.candidate?'<p>관련 변경 위치 '+esc(i.candidate)+'. 원인은 추가로 확인해야 합니다.</p>':'')+
     (i.candidates&&i.candidates.length>1?'<ul>'+i.candidates.slice(1).map(c=>'<li>'+esc(c.path+':'+c.line+' · '+c.reason)+'</li>').join('')+'</ul>':'')+
@@ -835,6 +871,19 @@ async function handleAction(el:HTMLElement) {
         field('프로젝트 이름',input('name',p.name,'required maxlength="120"'))+messageBox,cancel()+submit('저장')));break;
     }
     case 'cancel-analysis':analysisController?.abort();tell('분석을 취소했습니다. 저장된 프로젝트는 유지됩니다.');break;
+    case 'recheck-show-missing': {
+      const row=app.querySelector<HTMLElement>('[data-recheck-problem]');row?.scrollIntoView({behavior:'smooth',block:'center'});row?.focus({preventScroll:true});break;
+    }
+    case 'recheck-request': {
+      const b=state.bundle,sel=state.recheck;if(!b||!sel)break;
+      const row=reviewRows(b,sel.normal,sel.fault,sel.fixed).find(r=>r.tone==='danger');
+      if(!row){tell('추가 수정할 검사 문제가 없습니다.');break;}
+      state.settings.before=sel.fault;state.settings.after=sel.fixed;
+      b.comparisonSelection={before:sel.fault,after:sel.fixed};await persist();await analyze();
+      if(issuesFor(b,sel.fault,sel.fixed,state.analysis).some(i=>i.key==='test:'+row.id))requestModal(['test:'+row.id]);
+      else {state.page='plan';render();tell('문제가 있는 기능의 현상을 직접 기록해 주세요.');}
+      break;
+    }
     case 'cancel-recheck':recheckController?.abort();++recheckToken;state.recheckBusy=false;render();tell('재검사를 취소했습니다.');break;
     case 'refresh-recheck':await refreshRecheck();break;
     case 'pair-swap': {
@@ -871,7 +920,9 @@ async function handleAction(el:HTMLElement) {
     case 'examples-home':experienceChooser();break;
     case 'preview-example':await previewExample(id);break;
     case 'download-example':downloadExample(id);break;
-    case 'load-experience':await openExperience(exampleInfo(id).id);break;
+    case 'load-experience':await openExperience(exampleInfo(id).id,'selected',[...previewChoices]);break;
+    case 'load-example-default':await openExperience(exampleInfo(id).id,'default');break;
+    case 'load-example-full':await openExperience(exampleInfo(id).id,'full');break;
     case 'observe-example':if(previewId){await openExperience(previewId);observationModal();}break;
     case 'start-record': {
       const side=Number(el.dataset.side),status=modal?.querySelector<HTMLElement>('[data-record-status]');
@@ -895,6 +946,7 @@ async function handleAction(el:HTMLElement) {
         stagedFiles=[f];stagedInventory={total:1,excluded:[]};stagedOrigin='직접 붙여넣기';showStaged();}
       catch(e){modalMessage(errText(e),true);}break;
     }
+    case 'confirm-no-keep': {const keys=[...pendingRequest];pendingRequest=[];requestModal(keys,false,true);break;}
     case 'request-issue':requestModal([el.dataset.key??'']);break;
     case 'request-selected':requestModal(Array.from(app.querySelectorAll<HTMLInputElement>('[data-select-issue]:checked')).map(x=>x.dataset.selectIssue!));break;
     case 'request-plan': {
@@ -1065,10 +1117,14 @@ document.addEventListener('change',e=>{
     if(change==='request-code'||change==='request-radius'){regenerateRequest();return;}
     if(change==='recheck-normal'||change==='recheck-fault'||change==='recheck-fixed'){
       const v=state.bundle?.versions??[];state.recheck??={normal:v[0]?.id??'',fault:v[1]?.id??'',fixed:v[2]?.id??''};
-      state.recheck[change.slice(8) as 'normal'|'fault'|'fixed']=el.value;await refreshRecheck();return;}
+      state.recheck[change.slice(8) as 'normal'|'fault'|'fixed']=el.value;
+      if(state.bundle){state.bundle.reviewSelection={...state.recheck};await persist();}
+      await refreshRecheck();return;}
     if(change==='import-method'){importArea(el.value);return;}
     if(change==='before'||change==='after') {
-      state.settings[change]=el.value;state.selectedFile='';await saveSettings(state.settings);await analyze();return;
+      state.settings[change]=el.value;state.selectedFile='';
+      if(state.bundle){state.bundle.comparisonSelection={before:state.settings.before,after:state.settings.after};await saveProject(state.bundle);}
+      await saveSettings(state.settings);await analyze();return;
     }
     if(change==='whitespace'){state.ignoreWhitespace=(el as HTMLInputElement).checked;state.diffPage=0;render();return;}
     if(change==='change-filter'){state.changeFilter=el.value;state.selectedFile='';state.diffPage=0;render();return;}
@@ -1202,7 +1258,7 @@ document.addEventListener('submit',e=>{
       const key=pairKey(before.id,after.id), list=b.featureReviews[key]??reviewsFor(b,before.id,after.id,state.analysis?.universal);
       const existing=list.find(f=>f.id===val('id'));
       const f=featureReviewSchema.parse({...existing,id:existing?.id??uid(),name:val('name'),description:val('description'),
-        category:val('category'),confirmed:true,manual:existing?.manual??true,excluded:false});
+        category:val('category'),confirmed:true,manual:existing?.manual??true,nameEdited:!existing||existing.name!==val('name')||existing.nameEdited===true,excluded:false});
       if(existing)Object.assign(existing,f);else {if(list.length>=500)throw Error('기능 후보는 500개까지 저장합니다.');list.push(f);}
       b.featureReviews[key]=list;await persist();closeModal();render();tell('기능 정보를 저장했습니다.');return;
     }
@@ -1409,7 +1465,7 @@ await listProjects();
 if(state.settings.mode==='detail')state.page='overview';
 if(state.settings.selected) {
   const b=await db.projects.get(state.settings.selected);
-  if(b){state.bundle=bundleSchema.parse(b);if(!b.versions.some(v=>v.id===state.settings.before))state.settings.before=b.versions[0]?.id??'';
+  if(b){state.bundle=bundleSchema.parse(b);state.recheck=state.bundle.reviewSelection;if(!b.versions.some(v=>v.id===state.settings.before))state.settings.before=b.versions[0]?.id??'';
     if(!b.versions.some(v=>v.id===state.settings.after))state.settings.after=b.versions[1]?.id??'';}
 }
 const initialPage=location.hash.slice(1);

@@ -43,7 +43,7 @@ bundle.featureReviews['A|B']=ab.features.filter(f=>['영수증 출력','회원 �
 const prompt=makeFixRequest(bundle,'A','B',[{key:'manual:bike',title:issue.feature,kind:'manual',priority:'medium',file:candidates[0].path,line:2,
   state:'new',evidence:'사용자 입력',manual:issue,candidates}],true,analysis);
 assert.match(prompt,/return hours \* 1200/);assert.match(prompt,/return hours \+ 1200/);assert.match(prompt,/회원 할인 적용/);
-assert.deepEqual([...prompt.matchAll(/^\[([^\]]+)\]$/gm)].map(m=>m[1]),['작업 목적','프로그램 정보','발생한 문제','확인된 변경 사항','수정 요청','유지해야 하는 기능','수정 후 확인 사항','결과 반환 방법']);
+assert.deepEqual([...prompt.matchAll(/^\[([^\]]+)\]$/gm)].map(m=>m[1]),['작업 목적','프로그램 정보','발생한 문제','확인된 변경 사항','수정 요청','유지할 기존 기능','새롭게 추가한 기능','수정 후 확인 사항','결과 반환 방법']);
 await mkdir('evidence',{recursive:true});await writeFile('evidence/bike-verification.json',JSON.stringify({at:new Date().toISOString(),runtime,
   features:ab.features.map(({name,category,description})=>({name,category,description})),candidates,warnings,clean,prompt},null,2));
 console.log('통과 · Python 실행, 기능 직접·간접 변경, 코드 근거, C-1 누락 및 C-2 유지');

@@ -19,7 +19,7 @@ describe('수정 요청서',()=>{
       evidence:'시험 결과',state:'new',scenario:'stop'};
     const text=makeFixRequest(b,'old','new',[issue]);
     for(const phrase of ['프로그램명: Memora','그만하기 버튼','[발생한 문제]','시작 화면이 표시됩니다.',
-      '표시 여부를 확인하지 못했습니다','문제가 발생하는 순서','app.js:1','[수정 요청]','[수정 후 확인 사항]','[유지해야 하는 기능]'])expect(text).toContain(phrase);
+      '표시 여부를 확인하지 못했습니다','문제가 발생하는 순서','app.js:1','[수정 요청]','[수정 후 확인 사항]','[유지할 기존 기능]','[새롭게 추가한 기능]'])expect(text).toContain(phrase);
     expect(text).not.toContain('function stop');
     expect(makeFixRequest(b,'old','new',[issue],true)).toContain('function stop');
   });

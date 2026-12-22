@@ -42,7 +42,11 @@
     "verify:bike": "node --experimental-strip-types scripts/verify-bike.mjs",
     "test:product": "node tests/product-workflow.mjs",
     "test:viewports": "node tests/product-viewports.mjs",
-    "capture:product": "node scripts/capture-product.mjs"
+    "capture:product": "node scripts/capture-product.mjs",
+    "verify:gallery": "node --experimental-strip-types scripts/verify-gallery.mjs",
+    "test:quality": "node tests/final-quality.mjs",
+    "verify:ai-network": "node scripts/verify-ai-network.mjs",
+    "capture:report-quality": "node scripts/capture-report-quality.mjs"
   },
   "dependencies": {
     "@babel/parser": "7.29.21",

@@ -1,0 +1,64 @@
+{
+  "at": "2026-12-22T19:22:28.674Z",
+  "runtime": {
+    "A": {
+      "remaining": 13,
+      "enter_full": false,
+      "waitlist": null
+    },
+    "B": {
+      "remaining": 27,
+      "enter_full": true,
+      "waitlist": true
+    },
+    "C1": {
+      "remaining": 13,
+      "enter_full": false,
+      "waitlist": null
+    },
+    "C2": {
+      "remaining": 13,
+      "enter_full": false,
+      "waitlist": true
+    }
+  },
+  "features": [
+    {
+      "name": "남은 입장 인원 계산",
+      "category": "changed"
+    },
+    {
+      "name": "입장 가능 여부 확인",
+      "category": "affected"
+    },
+    {
+      "name": "대기 명단 필요 여부 확인",
+      "category": "added"
+    }
+  ],
+  "candidates": [
+    {
+      "path": "gallery.py",
+      "line": 2,
+      "symbol": "remaining_capacity",
+      "side": "after",
+      "change": {
+        "before": "return limit - visitors",
+        "after": "return limit + visitors",
+        "beforeLine": 2,
+        "afterLine": 2,
+        "explanation": "같은 두 값에 적용하는 연산이 뺄셈에서 덧셈으로 바뀌었습니다. 변경 전에는 정원에서 입장 인원을 뺍니다. 변경 후에는 정원에 입장 인원을 더합니다. 입력에서 확인한 정원 20, 입장 인원 7을 수식에 대입하면 변경 전 13, 변경 후 27입니다. 프로그램 실행 결과는 별도로 확인해야 합니다."
+      },
+      "reason": "같은 두 값에 적용하는 연산이 뺄셈에서 덧셈으로 바뀌었습니다. 변경 전에는 정원에서 입장 인원을 뺍니다. 변경 후에는 정원에 입장 인원을 더합니다. 입력에서 확인한 정원 20, 입장 인원 7을 수식에 대입하면 변경 전 13, 변경 후 27입니다. 프로그램 실행 결과는 별도로 확인해야 합니다. 선택한 기능의 화면·함수와 연결됩니다."
+    }
+  ],
+  "warnings": [
+    {
+      "name": "대기 명단 필요 여부 확인",
+      "path": "gallery.py",
+      "line": 9,
+      "required": true
+    }
+  ],
+  "clean": []
+}

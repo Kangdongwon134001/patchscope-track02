@@ -5,7 +5,7 @@ const operators:Record<string,string>={'*':'곱셈','+':'덧셈','-':'뺄셈','/
   '===':'엄격한 같음','!==':'엄격한 다름','==':'같음','!=':'다름','>=':'이상','<=':'이하','>':'초과','<':'미만'};
 const expression=/^\s*(?:return\s+|(?:[\w.]+\s*=\s*)?)([\w.]+)\s*(===|!==|==|!=|>=|<=|[+*/%<>-])\s*([\w.]+)\s*;?\s*$/;
 const instrumental=(word:string)=>{const n=word.charCodeAt(word.length-1)-0xac00,tail=n>=0&&n<=11171?n%28:0;return word+(tail&&tail!==8?'으로':'로');};
-const names:Record<string,string>={hours:'시간 값',minutes:'분 값',seconds:'초 값',quantity:'수량',qty:'수량',count:'횟수',price:'가격',fee:'요금'};
+const names:Record<string,string>={limit:'정원',visitors:'입장 인원',capacity:'수용량',hours:'시간 값',minutes:'분 값',seconds:'초 값',quantity:'수량',qty:'수량',count:'횟수',price:'가격',fee:'요금'};
 const operations:Record<string,(a:string,b:string)=>string>={
   '*':(a,b)=>a+'에 '+b+'을 곱합니다', '+':(a,b)=>a+'에 '+b+'을 더합니다',
   '-':(a,b)=>a+'에서 '+b+'을 뺍니다', '/':(a,b)=>a+'을 '+b+'으로 나눕니다',
@@ -29,6 +29,26 @@ function arithmeticDetail(x:RegExpMatchArray,y:RegExpMatchArray,context:string):
     if(values.length===1&&values[0]>=0){
       const a=values[0],b=Number(x[3]),before=evaluate(a,x[2],b),after=evaluate(a,y[2],b);
       if(before!==undefined&&after!==undefined)detail+=' 입력한 '+formatNumber(a)+unit+' 기준 계산값은 변경 전 '+formatNumber(before)+', 변경 후 '+formatNumber(after)+'입니다.';
+    }
+  }
+  const semantic:Record<string,{label:string;patterns:string[]}>={
+    limit:{label:'정원',patterns:['정원','최대 인원']},
+    visitors:{label:'입장 인원',patterns:['입장 인원','방문 인원','방문객']},
+    capacity:{label:'수용량',patterns:['수용량','정원']}
+  };
+  const first=semantic[x[1]],second=semantic[x[3]];
+  if(first&&second&&x[1]!==x[3]) {
+    const values=(key:string,patterns:string[])=>{
+      const found:number[]=[];
+      for(const p of patterns)for(const m of context.matchAll(new RegExp(p+'\\s*(?:은|는|이|가|:)?\\s*(\\d+(?:\\.\\d+)?)\\s*(명|개|석)','g')))found.push(Number(m[1]));
+      if(key==='visitors')for(const m of context.matchAll(/(\d+(?:\.\d+)?)\s*명(?:이|은|이서)?\s*(?:입장|방문)/g))found.push(Number(m[1]));
+      return [...new Set(found)];
+    };
+    const av=values(x[1],first.patterns),bv=values(x[3],second.patterns);
+    if(av.length===1&&bv.length===1&&av[0]>=0&&bv[0]>=0) {
+      const before=evaluate(av[0],x[2],bv[0]),after=evaluate(av[0],y[2],bv[0]);
+      if(before!==undefined&&after!==undefined)detail+=' 입력에서 확인한 '+first.label+' '+formatNumber(av[0])+', '+second.label+' '+formatNumber(bv[0])+
+        '을 수식에 대입하면 변경 전 '+formatNumber(before)+', 변경 후 '+formatNumber(after)+'입니다. 프로그램 실행 결과는 별도로 확인해야 합니다.';
     }
   }
   return detail;

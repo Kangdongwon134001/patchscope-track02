@@ -1,0 +1,25 @@
+{
+  "at": "2026-12-22T19:33:48.645Z",
+  "scope": "실제 모델 목록 경로에 의도적으로 잘못된 키를 보내 인증 거부를 확인함. 유효한 키의 생성 응답은 검사하지 않음.",
+  "results": [
+    {
+      "provider": "openai",
+      "status": 401,
+      "authenticationRejected": true,
+      "message": "API 키를 확인하세요."
+    },
+    {
+      "provider": "gemini",
+      "status": 401,
+      "providerReason": "API_KEY_INVALID",
+      "authenticationRejected": true,
+      "message": "API 키를 확인하세요."
+    },
+    {
+      "provider": "anthropic",
+      "status": 401,
+      "authenticationRejected": true,
+      "message": "API 키를 확인하세요."
+    }
+  ]
+}
