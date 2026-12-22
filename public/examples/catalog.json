@@ -1,0 +1,1126 @@
+[
+  {
+    "id": "quiz",
+    "name": "고연령층 퀴즈 시험본",
+    "versions": [
+      "after",
+      "fault"
+    ],
+    "scenarios": [
+      {
+        "id": "q-guide",
+        "name": "물병 선택 안내",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "steps": [
+          {
+            "id": "5b4883d6-20b1-4dc0-bdc1-095f196e11b3",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "d640a134-ee27-440f-9d6b-9a2f64240e34",
+            "action": "click",
+            "target": "[data-action=\"start\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "a38fa540-be4c-40f4-8efa-3a03467d9d87",
+            "action": "click",
+            "target": "[data-action=\"bottle\"][data-index=\"0\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "3d6e4c5e-7c4b-40b4-b2d5-cc4af76f8857",
+            "action": "text",
+            "target": ".stage-guide",
+            "value": "번 병을 골랐어요",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "q-stop",
+        "name": "그만하기 버튼 회귀",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "steps": [
+          {
+            "id": "a26fcb71-9ea4-4bfd-a40d-652c73b5b17c",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "313a85a1-d87d-4653-b0f7-757cdee6090e",
+            "action": "click",
+            "target": "[data-action=\"start\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "45e3268e-eade-4461-a8aa-d5b8be87a09b",
+            "action": "click",
+            "target": "[data-action=\"stop\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "75479351-be8e-4f53-bb84-218d89ca8258",
+            "action": "visible",
+            "target": "[data-action=\"start\"]",
+            "value": "",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "q-error",
+        "name": "힌트 실행 예외",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "steps": [
+          {
+            "id": "8c5ef5ad-2b95-4879-990d-1b2c975f6571",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "2c9ccb42-c567-47f9-a297-8006c9dbcf2a",
+            "action": "click",
+            "target": "[data-action=\"start\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "a7d25d10-720c-4968-9fa7-cf934fd0fbef",
+            "action": "click",
+            "target": "[data-action=\"hint\"]",
+            "value": "",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "q-resource",
+        "name": "분석실 파일 요청",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "steps": [
+          {
+            "id": "a8136b29-fd16-4b39-b114-e07508e1d60b",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "f537880e-57a6-4756-a32d-2cc784cfbe84",
+            "action": "click",
+            "target": "[data-view=\"studio\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "40160f07-ac44-45c0-9d8a-a955731556e8",
+            "action": "click",
+            "target": "[data-action=\"export\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "00644966-560f-4011-893a-8249c124ec59",
+            "action": "wait",
+            "target": "",
+            "value": "300",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "e4ee2fef-1232-48eb-b045-3874c688820e",
+            "action": "visible",
+            "target": "h1",
+            "value": "",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "q-level",
+        "name": "시작 단계 선택",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "steps": [
+          {
+            "id": "10f2a881-2e53-4725-8783-71cf35d10750",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "96e501c4-45df-4c3f-b517-3358db7a5ad0",
+            "action": "select",
+            "target": "#level",
+            "value": "2",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "57a434fe-8ca5-4d1e-bda9-33543b5ace59",
+            "action": "click",
+            "target": "[data-action=\"start\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "8702230d-45b4-4312-afd5-aeb2d3b9ede1",
+            "action": "text",
+            "target": ".pill",
+            "value": "2단계",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "q-match",
+        "name": "그림 짝 맞추기 시작",
+        "viewport": {
+          "width": 768,
+          "height": 1024
+        },
+        "steps": [
+          {
+            "id": "77630ab3-5809-4f1a-b7c8-265742449b66",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "17220b98-ea7b-4bf6-9648-bddb3a2b4e0d",
+            "action": "click",
+            "target": "[data-mode=\"match\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "842ba66a-baac-46a8-b9bd-fb8c4265808b",
+            "action": "click",
+            "target": "[data-action=\"start\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "7fbae31e-436a-47d7-bb3d-32244b893f94",
+            "action": "visible",
+            "target": "[data-action=\"card\"]:first-child",
+            "value": "",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "q-sequence",
+        "name": "순서 기억 시작",
+        "viewport": {
+          "width": 1920,
+          "height": 1080
+        },
+        "steps": [
+          {
+            "id": "7a8915dd-02bc-4a52-91b5-1d75d2163377",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "c8b1a4bb-2039-4dcb-bc0d-af5847269356",
+            "action": "click",
+            "target": "[data-mode=\"sequence\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "b7e92c2f-10a4-4128-a20e-d916779af8ad",
+            "action": "click",
+            "target": "[data-action=\"start\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "69513429-8703-495e-a320-47450434bc12",
+            "action": "click",
+            "target": "[data-action=\"ready\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "a007c36a-f366-4b37-a5b6-cf5045701a87",
+            "action": "visible",
+            "target": "[data-action=\"symbol\"]:first-child",
+            "value": "",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "q-mobile",
+        "name": "모바일 물병 배치",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "steps": [
+          {
+            "id": "3a608949-1ec1-427b-8ec2-ec1e2f3adcd8",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "fb15a857-ef82-4097-b44f-5a7b02c3270c",
+            "action": "click",
+            "target": "[data-action=\"start\"]",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "f6fd5e75-445d-46c8-abd7-97ba33eb764c",
+            "action": "visible",
+            "target": ".bottles",
+            "value": "",
+            "timeoutMs": 1500
+          }
+        ]
+      }
+    ],
+    "seeded": [
+      "q-stop",
+      "q-error",
+      "q-resource",
+      "q-mobile"
+    ],
+    "description": "원본의 시험용 복사본. fault에 의도한 버튼·예외·파일·모바일 CSS 변경이 있습니다.",
+    "files": {
+      "after": [
+        {
+          "path": "app.js",
+          "bytes": 23800,
+          "hash": "e1419ad21eef9d5d61f07e372633da596d83d81c"
+        },
+        {
+          "path": "art.js",
+          "bytes": 4491,
+          "hash": "7fadca2221059e1347b60d290372bf9916177f9c"
+        },
+        {
+          "path": "core.js",
+          "bytes": 8795,
+          "hash": "741944fd8348432dd63a369282b335fa73497caa"
+        },
+        {
+          "path": "fonts/GmarketSans-LICENSE.txt",
+          "bytes": 4602,
+          "hash": "3524847960933c6097a3d4b2d680194ea17990ac"
+        },
+        {
+          "path": "fonts/GmarketSansTTFMedium.ttf",
+          "bytes": 2417020,
+          "hash": "2ac3b7ff54e2fc0094da6c691ce67cf68a072577"
+        },
+        {
+          "path": "fonts/Pretendard-LICENSE.txt",
+          "bytes": 4418,
+          "hash": "c0592ca0072da4537bdc064eb935d88e9bb4361d"
+        },
+        {
+          "path": "fonts/PretendardVariable.woff2",
+          "bytes": 2057688,
+          "hash": "49c54b5152a184a243e85f7281ed338b6569987e"
+        },
+        {
+          "path": "icon-192.png",
+          "bytes": 10471,
+          "hash": "d307be154072318aa92956d2766d70f45d8a4540"
+        },
+        {
+          "path": "icon-512.png",
+          "bytes": 14882,
+          "hash": "332d3c0f7bbe69a2643dc2c80f929048f3364ac4"
+        },
+        {
+          "path": "icon.svg",
+          "bytes": 390,
+          "hash": "2edb0c1d92c1fa4615b46303d7b606c1d8a844ab"
+        },
+        {
+          "path": "index.html",
+          "bytes": 2013,
+          "hash": "43182e13f7e6839f15638556835fa59d6d44fcb2"
+        },
+        {
+          "path": "manifest.webmanifest",
+          "bytes": 419,
+          "hash": "e3cc16083911b93c58da9255412ca46d629a99db"
+        },
+        {
+          "path": "patchscope-bridge.js",
+          "bytes": 664,
+          "hash": "4011a758f64d298121abe2b514fac3a095ac6340"
+        },
+        {
+          "path": "patchscope.js",
+          "bytes": 3513,
+          "hash": "0863b3075d1b0916630ad64cc4363bb0055c98fe"
+        },
+        {
+          "path": "styles.css",
+          "bytes": 13615,
+          "hash": "f687e8952df6d9b4a5ee49ea34276c31bad87164"
+        },
+        {
+          "path": "sw.js",
+          "bytes": 1088,
+          "hash": "1cb6ff0bc3d8ac8a3787d58ea6c8456498b1915b"
+        },
+        {
+          "path": "telemetry.js",
+          "bytes": 3365,
+          "hash": "9f493b5afdd37a3be0f48d0fa4b0e0d7ccd6de49"
+        },
+        {
+          "path": "tests.cjs",
+          "bytes": 2686,
+          "hash": "559d86bbe022e2eaf967de991a1dcc6ba3537dff"
+        }
+      ],
+      "fault": [
+        {
+          "path": "app.js",
+          "bytes": 23800,
+          "hash": "e1419ad21eef9d5d61f07e372633da596d83d81c"
+        },
+        {
+          "path": "art.js",
+          "bytes": 4491,
+          "hash": "7fadca2221059e1347b60d290372bf9916177f9c"
+        },
+        {
+          "path": "core.js",
+          "bytes": 8795,
+          "hash": "741944fd8348432dd63a369282b335fa73497caa"
+        },
+        {
+          "path": "fixture.js",
+          "bytes": 428,
+          "hash": "83e25e571052d154f2a0b5573960bd80cc94ba82"
+        },
+        {
+          "path": "fonts/GmarketSans-LICENSE.txt",
+          "bytes": 4602,
+          "hash": "3524847960933c6097a3d4b2d680194ea17990ac"
+        },
+        {
+          "path": "fonts/GmarketSansTTFMedium.ttf",
+          "bytes": 2417020,
+          "hash": "2ac3b7ff54e2fc0094da6c691ce67cf68a072577"
+        },
+        {
+          "path": "fonts/Pretendard-LICENSE.txt",
+          "bytes": 4418,
+          "hash": "c0592ca0072da4537bdc064eb935d88e9bb4361d"
+        },
+        {
+          "path": "fonts/PretendardVariable.woff2",
+          "bytes": 2057688,
+          "hash": "49c54b5152a184a243e85f7281ed338b6569987e"
+        },
+        {
+          "path": "icon-192.png",
+          "bytes": 10471,
+          "hash": "d307be154072318aa92956d2766d70f45d8a4540"
+        },
+        {
+          "path": "icon-512.png",
+          "bytes": 14882,
+          "hash": "332d3c0f7bbe69a2643dc2c80f929048f3364ac4"
+        },
+        {
+          "path": "icon.svg",
+          "bytes": 390,
+          "hash": "2edb0c1d92c1fa4615b46303d7b606c1d8a844ab"
+        },
+        {
+          "path": "index.html",
+          "bytes": 2047,
+          "hash": "625c9bb662ea6d1514939fe13b21748e57403c75"
+        },
+        {
+          "path": "manifest.webmanifest",
+          "bytes": 419,
+          "hash": "e3cc16083911b93c58da9255412ca46d629a99db"
+        },
+        {
+          "path": "patchscope-bridge.js",
+          "bytes": 664,
+          "hash": "517f6b2e80977c512ee78649982f84b54b35d0e6"
+        },
+        {
+          "path": "patchscope.js",
+          "bytes": 3513,
+          "hash": "0863b3075d1b0916630ad64cc4363bb0055c98fe"
+        },
+        {
+          "path": "styles.css",
+          "bytes": 13677,
+          "hash": "de824658339ceac6508c97783dd5f98d91ec02fc"
+        },
+        {
+          "path": "sw.js",
+          "bytes": 1088,
+          "hash": "1cb6ff0bc3d8ac8a3787d58ea6c8456498b1915b"
+        },
+        {
+          "path": "telemetry.js",
+          "bytes": 3365,
+          "hash": "9f493b5afdd37a3be0f48d0fa4b0e0d7ccd6de49"
+        },
+        {
+          "path": "tests.cjs",
+          "bytes": 2686,
+          "hash": "559d86bbe022e2eaf967de991a1dcc6ba3537dff"
+        }
+      ]
+    }
+  },
+  {
+    "id": "tasks",
+    "name": "일정 메모",
+    "versions": [
+      "before",
+      "after"
+    ],
+    "scenarios": [
+      {
+        "id": "t-title",
+        "name": "제목 표시",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "steps": [
+          {
+            "id": "52f3616d-0dc1-4771-83d8-c435f72389b6",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "63460747-bc02-45fa-9fa4-35142f106572",
+            "action": "visible",
+            "target": "h1",
+            "value": "",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "t-add",
+        "name": "할 일 추가",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "steps": [
+          {
+            "id": "885d153e-a208-4e6c-a032-12ab448fab1b",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "3b89947c-d235-4d2e-8062-44b9f857bdbe",
+            "action": "fill",
+            "target": "#task",
+            "value": "보고서 제출",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "710ddbdd-ab7b-4c65-be65-aae72d1d2b18",
+            "action": "click",
+            "target": "form button",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "2a00f84b-22f2-4a6b-a5af-51bd167e0128",
+            "action": "text",
+            "target": "#tasks",
+            "value": "보고서 제출",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "t-check",
+        "name": "완료 상태 변경",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "steps": [
+          {
+            "id": "bf6c4776-7d7a-4d64-b3f5-6ba92bd2aca0",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "4a228222-61fb-4294-b9f0-537d76ae10f4",
+            "action": "click",
+            "target": "#tasks li:first-child input",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "d310c20a-f018-43c1-8585-781c4fbcb0b3",
+            "action": "text",
+            "target": "#count",
+            "value": "남은 일 0개",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "t-clear",
+        "name": "완료 항목 삭제",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "steps": [
+          {
+            "id": "dda9f920-f75b-45d0-a8fe-0b7beff2d6d2",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "cbaf5303-546f-4977-aa91-bdf25a1435d2",
+            "action": "click",
+            "target": "#clear",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "f0881bb1-506d-4923-b535-e93afef6a1a1",
+            "action": "text",
+            "target": "#count",
+            "value": "전체 1개",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "2e9a879f-4271-45ca-8857-eb0e979cd5cd",
+            "action": "visible",
+            "target": "#tasks li:last-child",
+            "value": "",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "t-empty",
+        "name": "공백 입력 거절",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "steps": [
+          {
+            "id": "aad7fb48-702d-49c4-9481-d5f31cc82b27",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "5851f837-4dce-4b47-be4f-339eb8a9b261",
+            "action": "fill",
+            "target": "#task",
+            "value": "  ",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "bcefffb3-5fe6-4c6f-964f-92be28e468ff",
+            "action": "click",
+            "target": "form button",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "41ed430d-8520-493f-b7a7-60fa0768f45d",
+            "action": "text",
+            "target": "#count",
+            "value": "남은 일 1개",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "t-mobile",
+        "name": "태블릿 입력 화면",
+        "viewport": {
+          "width": 768,
+          "height": 1024
+        },
+        "steps": [
+          {
+            "id": "c5ba4f77-56bb-4996-8543-c620c8878f2e",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "ba8b2499-a2e4-44a6-a5e1-e95d1653bb9c",
+            "action": "visible",
+            "target": "#task",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "660b228a-0951-49bf-8eec-d2e1e60b4a42",
+            "action": "visible",
+            "target": "#clear",
+            "value": "",
+            "timeoutMs": 1500
+          }
+        ]
+      }
+    ],
+    "seeded": [
+      "t-clear"
+    ],
+    "description": "완료 삭제 이벤트에 시험용 회귀를 삽입했습니다.",
+    "files": {
+      "before": [
+        {
+          "path": "app.js",
+          "bytes": 1169,
+          "hash": "e42ff3ca1a9e21d1cc8e9465c1c67067fdb4c84d"
+        },
+        {
+          "path": "index.html",
+          "bytes": 513,
+          "hash": "ed79fcc2ef3b2db81c8d909cd9d484e59e997f57"
+        },
+        {
+          "path": "style.css",
+          "bytes": 413,
+          "hash": "6c5fe0b95873d4214c714fdefabbd254204242da"
+        }
+      ],
+      "after": [
+        {
+          "path": "app.js",
+          "bytes": 1161,
+          "hash": "d327e715cd704b54ab74354eb3e6c34275d65009"
+        },
+        {
+          "path": "index.html",
+          "bytes": 516,
+          "hash": "9de11f74a0d6048008855627de64e1cb848bad06"
+        },
+        {
+          "path": "style.css",
+          "bytes": 413,
+          "hash": "6c5fe0b95873d4214c714fdefabbd254204242da"
+        }
+      ]
+    }
+  },
+  {
+    "id": "calculator",
+    "name": "간단 계산기",
+    "versions": [
+      "before",
+      "after"
+    ],
+    "scenarios": [
+      {
+        "id": "c-add",
+        "name": "덧셈",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "steps": [
+          {
+            "id": "585ead98-523d-43a0-96be-6601028bf649",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "365bf2cd-1e5d-42aa-865a-fab69d0bbb87",
+            "action": "fill",
+            "target": "#a",
+            "value": "7",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "6e272e34-09c6-45ad-9d0e-8e1daa63681f",
+            "action": "select",
+            "target": "#op",
+            "value": "+",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "c62fd27f-ec8c-4a4e-bd2d-788e283521c2",
+            "action": "fill",
+            "target": "#b",
+            "value": "2",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "746d06bf-80a8-4aab-bd65-f845f9f7f9c0",
+            "action": "click",
+            "target": "#calc button",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "2fd47208-4312-4917-a0aa-929e42d45474",
+            "action": "text",
+            "target": "#result",
+            "value": "결과 9",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "c-sub",
+        "name": "뺄셈",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "steps": [
+          {
+            "id": "9f98ea27-1f56-4926-91d5-2fb6f2ac8210",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "c0e346e5-2c4c-48a0-89e4-f31885429abf",
+            "action": "fill",
+            "target": "#a",
+            "value": "7",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "082e3026-3fe0-431b-a46a-62399e6cc7d6",
+            "action": "select",
+            "target": "#op",
+            "value": "-",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "d3c5cea0-c311-453a-aec2-8deae72bc211",
+            "action": "fill",
+            "target": "#b",
+            "value": "2",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "c58ba629-88c9-4329-a71b-16a1221b1233",
+            "action": "click",
+            "target": "#calc button",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "3e763cea-b598-4452-8c10-2bced76ff0e1",
+            "action": "text",
+            "target": "#result",
+            "value": "결과 5",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "c-mul",
+        "name": "곱셈",
+        "viewport": {
+          "width": 768,
+          "height": 1024
+        },
+        "steps": [
+          {
+            "id": "3e37e5ff-0fb3-49fe-844c-34c1865618de",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "2e82089e-851e-485d-bb14-573fef8b38e0",
+            "action": "fill",
+            "target": "#a",
+            "value": "7",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "f0e9b249-ca95-482c-88d5-231899e3e11d",
+            "action": "select",
+            "target": "#op",
+            "value": "*",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "6fa0dc7f-d5b0-42c0-b34c-d589248fc21a",
+            "action": "fill",
+            "target": "#b",
+            "value": "2",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "ed65697d-1123-434d-af4a-f3e456505e32",
+            "action": "click",
+            "target": "#calc button",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "ea1a16b6-dd1a-48ef-8664-6a0a75fe16b7",
+            "action": "text",
+            "target": "#result",
+            "value": "결과 14",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "c-div",
+        "name": "나눗셈",
+        "viewport": {
+          "width": 1920,
+          "height": 1080
+        },
+        "steps": [
+          {
+            "id": "9386c940-b796-40d2-8ef5-1d26780d8aa3",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "e650d32c-a84c-41e2-abfe-535b1a2f2c26",
+            "action": "fill",
+            "target": "#a",
+            "value": "8",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "94890a46-eb56-40f7-b2b6-15a445f17b3f",
+            "action": "select",
+            "target": "#op",
+            "value": "/",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "b276cea5-cc8f-4909-a708-858bedf4064a",
+            "action": "fill",
+            "target": "#b",
+            "value": "2",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "c323afe2-b262-4ab0-acce-9f274ad0e27e",
+            "action": "click",
+            "target": "#calc button",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "e80eafb2-252e-4a0e-bf9b-e8a2ab53e7fd",
+            "action": "text",
+            "target": "#result",
+            "value": "결과 4",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "c-zero",
+        "name": "0 나눗셈",
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "steps": [
+          {
+            "id": "00d41763-86e4-49f0-8a92-26b679bde863",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "5da79dd7-190f-4261-b843-3d2ddc496287",
+            "action": "fill",
+            "target": "#a",
+            "value": "8",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "ca04506a-22a0-487f-8afb-7572c7c66a2b",
+            "action": "select",
+            "target": "#op",
+            "value": "/",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "26b2e571-e938-44c5-af32-c8a9c8205bd3",
+            "action": "fill",
+            "target": "#b",
+            "value": "0",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "a3399c2c-249f-40cb-871b-5952d9f3a137",
+            "action": "click",
+            "target": "#calc button",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "74625cfc-b06e-43be-8fb7-6a531e23b57f",
+            "action": "text",
+            "target": "#result",
+            "value": "0으로 나눌 수 없습니다.",
+            "timeoutMs": 1500
+          }
+        ]
+      },
+      {
+        "id": "c-dec",
+        "name": "소수 계산",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "steps": [
+          {
+            "id": "093407c9-ec57-441d-b95f-6234fda0a155",
+            "action": "goto",
+            "target": "/",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "3220a095-e733-4195-aa34-79ac40f75baa",
+            "action": "fill",
+            "target": "#a",
+            "value": "1.5",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "e152be73-b2d9-467a-a1c1-4af5c9bf875a",
+            "action": "select",
+            "target": "#op",
+            "value": "+",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "2105dc84-ca11-46fb-8680-20d9dc73c2c0",
+            "action": "fill",
+            "target": "#b",
+            "value": "2.5",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "d6b30dc9-2e81-45ce-90ab-133469a4455d",
+            "action": "click",
+            "target": "#calc button",
+            "value": "",
+            "timeoutMs": 1500
+          },
+          {
+            "id": "4f51ce3a-ddab-4c89-83c7-b4a891e04d65",
+            "action": "text",
+            "target": "#result",
+            "value": "결과 4",
+            "timeoutMs": 1500
+          }
+        ]
+      }
+    ],
+    "seeded": [
+      "c-zero"
+    ],
+    "description": "0 나눗셈 처리에 시험용 회귀를 삽입했습니다.",
+    "files": {
+      "before": [
+        {
+          "path": "app.js",
+          "bytes": 626,
+          "hash": "86aab4bdea66416a6419f961f3e5d3d921ee59be"
+        },
+        {
+          "path": "index.html",
+          "bytes": 770,
+          "hash": "9085dbde0b5c139ce7727bd4702d5c5b955344f3"
+        },
+        {
+          "path": "style.css",
+          "bytes": 344,
+          "hash": "1cd4bf4bfc11490b7b96f8c52494eba06ea7d641"
+        }
+      ],
+      "after": [
+        {
+          "path": "app.js",
+          "bytes": 594,
+          "hash": "53d1805892b6863c518269ce6db7efcb030f2c14"
+        },
+        {
+          "path": "index.html",
+          "bytes": 763,
+          "hash": "afe0b4230b9d8fd3e476129e7db6949d8c110d1b"
+        },
+        {
+          "path": "style.css",
+          "bytes": 344,
+          "hash": "1cd4bf4bfc11490b7b96f8c52494eba06ea7d641"
+        }
+      ]
+    }
+  }
+]

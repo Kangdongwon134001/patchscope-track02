@@ -1,0 +1,22 @@
+import type { Bundle } from './contracts.ts';
+import type { Analysis } from './compare.ts';
+import { compareRuns, latestRun, relatedCandidates } from './results.ts';
+export type Issue = {key:string; title:string; kind:string; priority:'high'|'medium'; file:string; line:number; evidence:string; state:'new'|'existing'|'resolved'; scenario?:string; candidate?:string};
+export function issuesFor(b: Bundle, before: string, after: string, analysis?: Analysis): Issue[] {
+  const issues: Issue[] = [];
+  if (analysis) for (const state of ['new','existing','resolved'] as const) for (const f of analysis.findings[state]) {
+    issues.push({key:'static:' + f.key,title:f.message,kind:f.kind,priority:'high',file:f.file,line:f.line,
+      evidence:'정적 검사 · ' + f.file + ':' + f.line,state});
+  }
+  for (const c of compareRuns(latestRun(b,before),latestRun(b,after))) {
+    if (!['regression','existing','resolved'].includes(c.verdict)) continue;
+    const incident=c.after?.incidents.find(i=>i.type==='exception' || i.type==='request' || i.type==='console');
+    const candidate=relatedCandidates(c.after,analysis,b.versions.find(v=>v.id===after),b.scenarios.find(s=>s.id===c.id),b.versions.find(v=>v.id===before))[0];
+    issues.push({key:'test:' + c.id,title:c.name,kind:'test',priority:c.verdict==='regression'?'high':'medium',
+      file:candidate?.path || incident?.file || '',line:candidate?.line || incident?.line || 0,
+      evidence:c.verdict==='regression'?'동일 시나리오 이전 통과 · 이후 실패':c.verdict==='resolved'?'이전 실패 · 이후 통과':'동일 시나리오 양쪽 실패',
+      state:c.verdict==='regression'?'new':c.verdict==='resolved'?'resolved':'existing',scenario:c.id,
+      ...(candidate ? {candidate:candidate.path + ':' + candidate.line + (candidate.symbol?' · ' + candidate.symbol:'')+' · '+candidate.reason} : {})});
+  }
+  return issues.sort((a,b) => (a.state==='new'?0:a.state==='existing'?1:2)-(b.state==='new'?0:b.state==='existing'?1:2));
+}

@@ -1,0 +1,317 @@
+{
+  "schema": 1,
+  "scenarios": [
+    {
+      "id": "c-add",
+      "name": "덧셈",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "585ead98-523d-43a0-96be-6601028bf649",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "365bf2cd-1e5d-42aa-865a-fab69d0bbb87",
+          "action": "fill",
+          "target": "#a",
+          "value": "7",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "6e272e34-09c6-45ad-9d0e-8e1daa63681f",
+          "action": "select",
+          "target": "#op",
+          "value": "+",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "c62fd27f-ec8c-4a4e-bd2d-788e283521c2",
+          "action": "fill",
+          "target": "#b",
+          "value": "2",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "746d06bf-80a8-4aab-bd65-f845f9f7f9c0",
+          "action": "click",
+          "target": "#calc button",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "2fd47208-4312-4917-a0aa-929e42d45474",
+          "action": "text",
+          "target": "#result",
+          "value": "결과 9",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "c-sub",
+      "name": "뺄셈",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "steps": [
+        {
+          "id": "9f98ea27-1f56-4926-91d5-2fb6f2ac8210",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "c0e346e5-2c4c-48a0-89e4-f31885429abf",
+          "action": "fill",
+          "target": "#a",
+          "value": "7",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "082e3026-3fe0-431b-a46a-62399e6cc7d6",
+          "action": "select",
+          "target": "#op",
+          "value": "-",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "d3c5cea0-c311-453a-aec2-8deae72bc211",
+          "action": "fill",
+          "target": "#b",
+          "value": "2",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "c58ba629-88c9-4329-a71b-16a1221b1233",
+          "action": "click",
+          "target": "#calc button",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "3e763cea-b598-4452-8c10-2bced76ff0e1",
+          "action": "text",
+          "target": "#result",
+          "value": "결과 5",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "c-mul",
+      "name": "곱셈",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "steps": [
+        {
+          "id": "3e37e5ff-0fb3-49fe-844c-34c1865618de",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "2e82089e-851e-485d-bb14-573fef8b38e0",
+          "action": "fill",
+          "target": "#a",
+          "value": "7",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "f0e9b249-ca95-482c-88d5-231899e3e11d",
+          "action": "select",
+          "target": "#op",
+          "value": "*",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "6fa0dc7f-d5b0-42c0-b34c-d589248fc21a",
+          "action": "fill",
+          "target": "#b",
+          "value": "2",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "ed65697d-1123-434d-af4a-f3e456505e32",
+          "action": "click",
+          "target": "#calc button",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "ea1a16b6-dd1a-48ef-8664-6a0a75fe16b7",
+          "action": "text",
+          "target": "#result",
+          "value": "결과 14",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "c-div",
+      "name": "나눗셈",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "steps": [
+        {
+          "id": "9386c940-b796-40d2-8ef5-1d26780d8aa3",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "e650d32c-a84c-41e2-abfe-535b1a2f2c26",
+          "action": "fill",
+          "target": "#a",
+          "value": "8",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "94890a46-eb56-40f7-b2b6-15a445f17b3f",
+          "action": "select",
+          "target": "#op",
+          "value": "/",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "b276cea5-cc8f-4909-a708-858bedf4064a",
+          "action": "fill",
+          "target": "#b",
+          "value": "2",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "c323afe2-b262-4ab0-acce-9f274ad0e27e",
+          "action": "click",
+          "target": "#calc button",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "e80eafb2-252e-4a0e-bf9b-e8a2ab53e7fd",
+          "action": "text",
+          "target": "#result",
+          "value": "결과 4",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "c-zero",
+      "name": "0 나눗셈",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "00d41763-86e4-49f0-8a92-26b679bde863",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "5da79dd7-190f-4261-b843-3d2ddc496287",
+          "action": "fill",
+          "target": "#a",
+          "value": "8",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "ca04506a-22a0-487f-8afb-7572c7c66a2b",
+          "action": "select",
+          "target": "#op",
+          "value": "/",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "26b2e571-e938-44c5-af32-c8a9c8205bd3",
+          "action": "fill",
+          "target": "#b",
+          "value": "0",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "a3399c2c-249f-40cb-871b-5952d9f3a137",
+          "action": "click",
+          "target": "#calc button",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "74625cfc-b06e-43be-8fb7-6a531e23b57f",
+          "action": "text",
+          "target": "#result",
+          "value": "0으로 나눌 수 없습니다.",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "c-dec",
+      "name": "소수 계산",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "steps": [
+        {
+          "id": "093407c9-ec57-441d-b95f-6234fda0a155",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "3220a095-e733-4195-aa34-79ac40f75baa",
+          "action": "fill",
+          "target": "#a",
+          "value": "1.5",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "e152be73-b2d9-467a-a1c1-4af5c9bf875a",
+          "action": "select",
+          "target": "#op",
+          "value": "+",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "2105dc84-ca11-46fb-8680-20d9dc73c2c0",
+          "action": "fill",
+          "target": "#b",
+          "value": "2.5",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "d6b30dc9-2e81-45ce-90ab-133469a4455d",
+          "action": "click",
+          "target": "#calc button",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "4f51ce3a-ddab-4c89-83c7-b4a891e04d65",
+          "action": "text",
+          "target": "#result",
+          "value": "결과 4",
+          "timeoutMs": 1500
+        }
+      ]
+    }
+  ]
+}

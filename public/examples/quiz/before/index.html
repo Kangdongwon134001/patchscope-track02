@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef4ef">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>한판씩 · 플레이와 설계실</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="#play" aria-label="한판씩 처음 화면">
+      <img src="icon.svg" width="44" height="44" alt="">
+      <span>한판씩</span>
+    </a>
+    <nav aria-label="화면 이동">
+      <button data-view="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10a4 4 0 0 1 4 4v5a3 3 0 0 1-5 2l-2-2h-4l-2 2a3 3 0 0 1-5-2v-5a4 4 0 0 1 4-4zM8 10v5m-2.5-2.5h5m5-1h.1m2.4 2h.1"/></svg><span>퀴즈 체험</span></button>
+      <button data-view="personal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V5m0 15h15M9 16v-4m4 4V8m4 8v-6"/></svg><span>내 기록</span></button>
+      <button data-view="studio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="currentColor"/><circle cx="15" cy="17" r="3" fill="currentColor"/></svg><span>개발 분석실</span></button>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <footer class="footer">
+    <label class="consent"><input id="remember" type="checkbox"> 이 기기에 플레이 기록 저장</label>
+    <button type="button" id="export-trace">검증용 기록 내보내기</button><span id="trace-status" role="status">기록은 서버로 전송되지 않습니다.</span>
+  </footer>
+  <p id="live" class="sr-only" role="status" aria-live="polite"></p>
+  <script src="telemetry.js"></script><script src="core.js"></script><script src="art.js"></script><script src="app.js"></script>
+</body>
+</html>

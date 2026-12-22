@@ -1,0 +1,309 @@
+{
+  "schema": 1,
+  "scenarios": [
+    {
+      "id": "q-guide",
+      "name": "물병 선택 안내",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "5b4883d6-20b1-4dc0-bdc1-095f196e11b3",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "d640a134-ee27-440f-9d6b-9a2f64240e34",
+          "action": "click",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "a38fa540-be4c-40f4-8efa-3a03467d9d87",
+          "action": "click",
+          "target": "[data-action=\"bottle\"][data-index=\"0\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "3d6e4c5e-7c4b-40b4-b2d5-cc4af76f8857",
+          "action": "text",
+          "target": ".stage-guide",
+          "value": "번 병을 골랐어요",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "q-stop",
+      "name": "그만하기 버튼 회귀",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "a26fcb71-9ea4-4bfd-a40d-652c73b5b17c",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "313a85a1-d87d-4653-b0f7-757cdee6090e",
+          "action": "click",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "45e3268e-eade-4461-a8aa-d5b8be87a09b",
+          "action": "click",
+          "target": "[data-action=\"stop\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "75479351-be8e-4f53-bb84-218d89ca8258",
+          "action": "visible",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "q-error",
+      "name": "힌트 실행 예외",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "8c5ef5ad-2b95-4879-990d-1b2c975f6571",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "2c9ccb42-c567-47f9-a297-8006c9dbcf2a",
+          "action": "click",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "a7d25d10-720c-4968-9fa7-cf934fd0fbef",
+          "action": "click",
+          "target": "[data-action=\"hint\"]",
+          "value": "",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "q-resource",
+      "name": "분석실 파일 요청",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "a8136b29-fd16-4b39-b114-e07508e1d60b",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "f537880e-57a6-4756-a32d-2cc784cfbe84",
+          "action": "click",
+          "target": "[data-view=\"studio\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "40160f07-ac44-45c0-9d8a-a955731556e8",
+          "action": "click",
+          "target": "[data-action=\"export\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "00644966-560f-4011-893a-8249c124ec59",
+          "action": "wait",
+          "target": "",
+          "value": "300",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "e4ee2fef-1232-48eb-b045-3874c688820e",
+          "action": "visible",
+          "target": "h1",
+          "value": "",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "q-level",
+      "name": "시작 단계 선택",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "10f2a881-2e53-4725-8783-71cf35d10750",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "96e501c4-45df-4c3f-b517-3358db7a5ad0",
+          "action": "select",
+          "target": "#level",
+          "value": "2",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "57a434fe-8ca5-4d1e-bda9-33543b5ace59",
+          "action": "click",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "8702230d-45b4-4312-afd5-aeb2d3b9ede1",
+          "action": "text",
+          "target": ".pill",
+          "value": "2단계",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "q-match",
+      "name": "그림 짝 맞추기 시작",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "steps": [
+        {
+          "id": "77630ab3-5809-4f1a-b7c8-265742449b66",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "17220b98-ea7b-4bf6-9648-bddb3a2b4e0d",
+          "action": "click",
+          "target": "[data-mode=\"match\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "842ba66a-baac-46a8-b9bd-fb8c4265808b",
+          "action": "click",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "7fbae31e-436a-47d7-bb3d-32244b893f94",
+          "action": "visible",
+          "target": "[data-action=\"card\"]:first-child",
+          "value": "",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "q-sequence",
+      "name": "순서 기억 시작",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "steps": [
+        {
+          "id": "7a8915dd-02bc-4a52-91b5-1d75d2163377",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "c8b1a4bb-2039-4dcb-bc0d-af5847269356",
+          "action": "click",
+          "target": "[data-mode=\"sequence\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "b7e92c2f-10a4-4128-a20e-d916779af8ad",
+          "action": "click",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "69513429-8703-495e-a320-47450434bc12",
+          "action": "click",
+          "target": "[data-action=\"ready\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "a007c36a-f366-4b37-a5b6-cf5045701a87",
+          "action": "visible",
+          "target": "[data-action=\"symbol\"]:first-child",
+          "value": "",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "q-mobile",
+      "name": "모바일 물병 배치",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "steps": [
+        {
+          "id": "3a608949-1ec1-427b-8ec2-ec1e2f3adcd8",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "fb15a857-ef82-4097-b44f-5a7b02c3270c",
+          "action": "click",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "f6fd5e75-445d-46c8-abd7-97ba33eb764c",
+          "action": "visible",
+          "target": ".bottles",
+          "value": "",
+          "timeoutMs": 1500
+        }
+      ]
+    }
+  ]
+}

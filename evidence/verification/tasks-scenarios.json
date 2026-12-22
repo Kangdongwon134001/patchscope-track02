@@ -1,0 +1,205 @@
+{
+  "schema": 1,
+  "scenarios": [
+    {
+      "id": "t-title",
+      "name": "제목 표시",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "52f3616d-0dc1-4771-83d8-c435f72389b6",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "63460747-bc02-45fa-9fa4-35142f106572",
+          "action": "visible",
+          "target": "h1",
+          "value": "",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "t-add",
+      "name": "할 일 추가",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "885d153e-a208-4e6c-a032-12ab448fab1b",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "3b89947c-d235-4d2e-8062-44b9f857bdbe",
+          "action": "fill",
+          "target": "#task",
+          "value": "보고서 제출",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "710ddbdd-ab7b-4c65-be65-aae72d1d2b18",
+          "action": "click",
+          "target": "form button",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "2a00f84b-22f2-4a6b-a5af-51bd167e0128",
+          "action": "text",
+          "target": "#tasks",
+          "value": "보고서 제출",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "t-check",
+      "name": "완료 상태 변경",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "bf6c4776-7d7a-4d64-b3f5-6ba92bd2aca0",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "4a228222-61fb-4294-b9f0-537d76ae10f4",
+          "action": "click",
+          "target": "#tasks li:first-child input",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "d310c20a-f018-43c1-8585-781c4fbcb0b3",
+          "action": "text",
+          "target": "#count",
+          "value": "남은 일 0개",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "t-clear",
+      "name": "완료 항목 삭제",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "dda9f920-f75b-45d0-a8fe-0b7beff2d6d2",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "cbaf5303-546f-4977-aa91-bdf25a1435d2",
+          "action": "click",
+          "target": "#clear",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "f0881bb1-506d-4923-b535-e93afef6a1a1",
+          "action": "text",
+          "target": "#count",
+          "value": "전체 1개",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "2e9a879f-4271-45ca-8857-eb0e979cd5cd",
+          "action": "visible",
+          "target": "#tasks li:last-child",
+          "value": "",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "t-empty",
+      "name": "공백 입력 거절",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "steps": [
+        {
+          "id": "aad7fb48-702d-49c4-9481-d5f31cc82b27",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "5851f837-4dce-4b47-be4f-339eb8a9b261",
+          "action": "fill",
+          "target": "#task",
+          "value": "  ",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "bcefffb3-5fe6-4c6f-964f-92be28e468ff",
+          "action": "click",
+          "target": "form button",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "41ed430d-8520-493f-b7a7-60fa0768f45d",
+          "action": "text",
+          "target": "#count",
+          "value": "남은 일 1개",
+          "timeoutMs": 1500
+        }
+      ]
+    },
+    {
+      "id": "t-mobile",
+      "name": "태블릿 입력 화면",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "steps": [
+        {
+          "id": "c5ba4f77-56bb-4996-8543-c620c8878f2e",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "ba8b2499-a2e4-44a6-a5e1-e95d1653bb9c",
+          "action": "visible",
+          "target": "#task",
+          "value": "",
+          "timeoutMs": 1500
+        },
+        {
+          "id": "660b228a-0951-49bf-8eec-d2e1e60b4a42",
+          "action": "visible",
+          "target": "#clear",
+          "value": "",
+          "timeoutMs": 1500
+        }
+      ]
+    }
+  ]
+}
