@@ -29,7 +29,7 @@ const labels:Record<string,string>={add:'추가',remove:'삭제',delete:'삭제'
   create:'생성',update:'수정',edit:'편집',export:'내보내기',import:'가져오기',note:'메모',notes:'메모',
   file:'파일',report:'보고서',data:'데이터',filter:'필터',sort:'정렬',reset:'초기화',start:'시작',
   stop:'종료',close:'닫기',open:'열기',validate:'검증',parse:'해석',read:'읽기',write:'쓰기',
-  expense:'지출',income:'수입',balance:'잔액',transaction:'거래',transactions:'거래',task:'할 일',tasks:'할 일'};
+  expense:'지출',income:'수입',balance:'잔액',transaction:'거래',transactions:'거래',task:'할 일',tasks:'할 일',rows:'행'};
 const actions=new Set(['add','remove','delete','save','load','search','find','calculate','compute','process','pay',
   'cancel','login','logout','favorite','bookmark','apply','create','update','edit','export','import','filter','sort',
   'reset','start','stop','close','open','validate','parse','read','write']);

@@ -58,6 +58,13 @@ export function makeFixRequest(b:Bundle, before:string, after:string, issues:Iss
   const featureFix=features.filter(f=>f.role==='fix'||f.role==='both').map(f=>f.name+(f.description?' · '+f.description:''));
   const keep=featureKeep.length?featureKeep.join('\n'):chosen.length?chosen.map(c=>categoryLabels[c.category]+' · '+c.label).join('\n'):
     maintained.length?maintained.join(', '):'기존 기능 중 아직 확인하지 않은 항목은 추가로 검사해 주세요.';
+  const language=analysis?.universal?.after.languages.join(', ')||([...new Set((av?.files??[]).flatMap(f=>{
+    const ext=f.path.split('.').at(-1)?.toLowerCase();
+    const names:Record<string,string>={js:'JavaScript',jsx:'JavaScript',ts:'TypeScript',tsx:'TypeScript / JSX',vue:'Vue',html:'HTML',css:'CSS',py:'Python',java:'Java',c:'C',h:'C',cpp:'C++',cc:'C++',cs:'C#'};
+    return ext&&names[ext]?[names[ext]]:[];
+  }))].join(', ')||'확인되지 않음');
+  const changes=analysis?.changes.slice(0,15).map(c=>c.path+' · '+({added:'추가',removed:'삭제',modified:'변경',renamed:'이동'}[c.kind])+
+    (c.symbols.length?' · '+c.symbols.slice(0,5).map(s=>s.name).join(', '):'')).join('\n');
   const scope=plan?('\n\n[수정 범위]\n'+scopeLabels[plan.scope]+
     (plan.allowedFiles.length?'\n수정 허용으로 지정한 파일 · '+plan.allowedFiles.join(', '):'')+
     (plan.protectedFiles.length?'\n유지하도록 지정한 파일 · '+plan.protectedFiles.join(', '):'')+
@@ -69,11 +76,12 @@ export function makeFixRequest(b:Bundle, before:string, after:string, issues:Iss
     '\n\n[수정 범위]\n프로그램 B를 기준으로 관련 부분부터 검토해 주세요. 다른 파일이나 화면을 바꿔야 한다면 먼저 이유와 변경 범위를 설명하고 영향을 받는 기능을 같은 조건으로 다시 검사해 주세요.';
   return redact('프로그램 업데이트 이후 발견된 문제를 조사하고 수정해 주세요. 수정 대상 프로그램의 소스와 함께 검토해 주세요.\n'+
     '프로그램명: '+b.project.name+'\n기존 버전 A: '+(bv?.label??'수정 전')+'\n수정 대상 B: '+(av?.label??'수정 후')+
-    '\n사용 언어: '+([...new Set((av?.files??[]).flatMap(f=>{const ext=f.path.split('.').at(-1)?.toLowerCase();return ext&&/^(?:js|jsx|ts|tsx|vue|html|css|py|java|c|h|cpp|cc|cs)$/.test(ext)?[ext]:[];}))].join(', ')||'확인되지 않음')+
+    '\n사용 언어: '+language+
     (analysis?.universal?'\n개발 환경: '+(analysis.universal.after.frameworks.join(', ')||'확인되지 않음')+
       '\n분석한 기능 후보: '+(analysis.universal.features.filter(f=>f.present.after).slice(0,20).map(f=>f.name).join(', ')||'없음'):'')+
     (featureFix.length?'\n\n[수정할 기능]\n'+featureFix.join('\n'):'')+
     '\n프로그램 A는 기존 동작의 참고 자료입니다. 프로그램 B를 기준으로 수정하고 A로 전체를 되돌리지 마세요.'+
+    (analysis?'\n\n[수정 전후 비교 결과]\n'+(changes||'변경 파일이 없습니다.'):'')+
     '\n\n'+parts.join('\n\n')+'\n\n[유지할 기능]\n'+keep+
     '\n확인된 기능은 같은 조건으로 다시 검사하고, 미검사 항목은 직접 확인해 주세요.'+scope+
     '\n\n[작업 완료 후]\n실제 원인, 변경 파일과 이유, 유지 조건 확인 결과, 새 문제와 추가 확인 사항을 알려 주세요.'+

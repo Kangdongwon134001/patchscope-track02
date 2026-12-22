@@ -33,7 +33,7 @@ try {
     await click('new-project');await dialog().locator('[name="name"]').fill('회귀 검증 시험');await dialog().getByRole('button',{name:'프로젝트 생성'}).click();
     await dialog().locator('[name="label"]').fill('v1');await dialog().locator('[name="method"]').selectOption('zip');
     await dialog().locator('[data-input="source"]').setInputFiles({name:'bad.zip',mimeType:'application/zip',buffer:Buffer.from('bad zip')});
-    await dialog().getByText(/ZIP을 읽지 못했습니다|ZIP에 분석 가능한 파일/).waitFor();
+    await dialog().getByText(/ZIP을 읽지 못했습니다|ZIP에 분석 가능한 소스/).waitFor();
   });
   const zip=(js)=>Buffer.from(zipSync({'app/index.html':strToU8('<!doctype html><html><body><button id="go">시작</button><script src="app.js"></script></body></html>'),'app/app.js':strToU8(js)}));
   async function setZip(js){
