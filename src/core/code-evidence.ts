@@ -77,7 +77,7 @@ export function manualCandidates(m:ManualIssue,analysis:Analysis|undefined,after
   return found.sort((a,b)=>b.score-a.score||a.path.localeCompare(b.path)||a.line-b.line)
     .filter(x=>{if(unique.has(x.path))return false;unique.add(x.path);return true;})
     .slice(0,3).map(({path,line,label,text,symbol,linked,side})=>{
-      const change=changeEvidence(oldFiles.get(analysis.changes.find(c=>c.path===path)?.oldPath??path)??'',newFiles.get(path)??'',line,side);
+      const change=changeEvidence(oldFiles.get(analysis.changes.find(c=>c.path===path)?.oldPath??path)??'',newFiles.get(path)??'',line,side,[m.feature,m.part??'',m.expected,m.actual,...m.steps].join(' '));
       return {path,line,symbol,side,change,reason:(change?change.explanation+' ':describeCandidate(text,line,label)+' ')+
         (linked?'선택한 기능의 화면·함수와 연결됩니다.':'입력한 현상과 관련된 표현이 있습니다.')};
     });

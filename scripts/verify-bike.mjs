@@ -38,7 +38,7 @@ const analysis=analyze(versions.A,versions.B);analysis.universal=ab;
 const issue={id:'bike',before:'A',after:'B',feature:'자전거 대여료 계산',expected:'2시간 대여 시 2,400원',actual:'2시간 대여 시 1,202원',
   steps:['대여 시간을 2시간으로 입력합니다.','영수증을 출력합니다.','계산된 대여료를 확인합니다.'],at:''};
 const candidates=manualCandidates(issue,analysis,versions.B,versions.A);
-assert.equal(candidates[0]?.path,'rental.py');assert.equal(candidates[0]?.line,2);assert.match(candidates[0]?.reason??'',/곱셈.*덧셈/);
+assert.equal(candidates[0]?.path,'rental.py');assert.equal(candidates[0]?.line,2);assert.match(candidates[0]?.reason??'',/곱셈.*덧셈/);assert.match(candidates[0]?.reason??'',/변경 전 2,400, 변경 후 1,202/);
 bundle.featureReviews['A|B']=ab.features.filter(f=>['영수증 출력','회원 할인 적용'].includes(f.name)).map(f=>({...f,role:'keep',confirmed:true,excluded:false,manual:false}));
 const prompt=makeFixRequest(bundle,'A','B',[{key:'manual:bike',title:issue.feature,kind:'manual',priority:'medium',file:candidates[0].path,line:2,
   state:'new',evidence:'사용자 입력',manual:issue,candidates}],true,analysis);
