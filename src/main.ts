@@ -151,7 +151,7 @@ function bridgeModal() {
   showModal('로컬 실행기 연결',form('bridge',field('실행기 포트 번호',input('port',String(bridge?.port??4178),'type="number" min="1024" max="65535" required'))+
     field('연결 코드',input('token','','type="password" required autocomplete="off" placeholder="로컬 실행기에 표시된 코드"'))+
     '<p><a href="'+esc(new URL('runner/patchscope-local-runner.zip',document.baseURI).href)+'" download>로컬 실행기 받기</a> · Node.js 22.18 이상이 필요합니다.</p>'+
-    '<p class="muted">실행기를 내려받아 압축을 푼 폴더에서 npm ci를 실행하세요. 이어서 npx playwright install chromium으로 검사 브라우저를 준비합니다. 신뢰할 수 있는 정적 웹 프로그램에만 실행하세요. 아래 명령의 폴더를 바꿔 실행한 뒤 포트 번호와 연결 코드를 입력하세요. 연결 코드는 이 화면에서만 유지됩니다.</p>'+
+    '<p class="muted">실행기를 내려받아 압축을 푼 폴더에서 npm ci를 실행하세요. 이어서 npx playwright install chromium으로 검사 브라우저를 준비합니다. 신뢰할 수 있는 정적 웹 프로그램에만 실행하세요. 아래 명령의 폴더를 바꿔 실행한 뒤 포트 번호와 연결 코드를 입력하세요. 브라우저가 이 기기 또는 로컬 네트워크 접근 권한을 물으면 허용하세요. 연결 코드는 이 화면에서만 유지됩니다.</p>'+
     '<pre>'+esc('npm run bridge -- --trust --before-root "이전폴더" --after-root "이후폴더" --before-id '+(state.settings.before||'이전ID')+
       ' --after-id '+(state.settings.after||'이후ID')+' --origin '+location.origin)+'</pre>'+messageBox,
     (bridge?button('연결 해제','disconnect-bridge','close','quiet'):'')+cancel()+submit('연결 확인')));
