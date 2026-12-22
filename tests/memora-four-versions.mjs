@@ -18,14 +18,8 @@ try {
   assert.equal(scenarios.length,2);
   const bundle=newBundle('Memora 네 버전 검사');bundle.scenarios=scenarios;
   const result=[];
-  for(const [id,archive] of [['A','before'],['B','fault'],['C1','fixed'],['C2','fixed']]) {
+  for(const [id,archive] of [['A','before'],['B','fault'],['C1','partial'],['C2','fixed']]) {
     const files=unzipSync(new Uint8Array(await readFile('public/experience/onbit/'+archive+'.zip')));
-    if(id==='C1') {
-      const js=strFromU8(files['app.js']);
-      const control="${mode==='water'?btn('한 수 되돌리기','undo',game.history.length?'':'disabled'):''}";
-      assert.ok(js.includes(control),'되돌리기 버튼 위치를 확인하세요.');
-      files['app.js']=strToU8(js.replace(control,''));
-    }
     const root=path.join(tmp,id);await mkdir(root);
     for(const [name,bytes] of Object.entries(files)) {
       const dest=path.resolve(root,name);assert.ok(dest.startsWith(root+path.sep));

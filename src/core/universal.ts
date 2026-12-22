@@ -34,17 +34,25 @@ const labels:Record<string,string>={add:'추가',remove:'삭제',delete:'삭제'
   stock:'재고',low:'부족',pending:'대기',review:'검토',credit:'학점',credits:'학점',label:'표시 이름',
   delivery:'배송',deliveries:'배송',bottles:'물병',class:'강의',classes:'강의',book:'도서',borrow:'대여',
   refund:'환불',amount:'금액',sales:'매출',score:'점수',passing:'통과',average:'평균',
-  remaining:'남은',count:'수량',waiting:'대기',queue:'대기열',priority:'우선',error:'오류',breakdown:'내역'};
+  remaining:'남은',count:'수량',waiting:'대기',queue:'대기열',priority:'우선',error:'오류',breakdown:'내역',
+  bike:'자전거',bicycle:'자전거',rental:'대여',receipt:'영수증',print:'출력',member:'회원',discount:'할인',
+  display:'표시',show:'표시',check:'확인',inventory:'재고',refunds:'환불',
+  number:'번호',price:'가격',cost:'비용',hour:'시간',hours:'시간',time:'시간',list:'목록',status:'상태',
+  user:'사용자',customer:'고객',entry:'항목',entries:'항목',schedule:'일정',calendar:'달력',
+  booking:'예약',reservation:'예약',library:'도서관'};
 const actions=new Set(['add','remove','delete','save','load','search','find','calculate','compute','process','pay',
   'cancel','login','logout','favorite','bookmark','apply','create','update','edit','export','import','filter','sort',
-  'reset','start','stop','close','open','validate','parse','read','write']);
-function friendly(name:string) {
-  const w=words(name);if(!w.length)return name;
-  if(w.length>1&&actions.has(w[0]))return [...w.slice(1),w[0]].map(x=>labels[x]??x).join(' ');
-  return w.map(x=>labels[x]??x).join(' ');
+  'reset','start','stop','close','open','validate','parse','read','write','print','display','show','check']);
+function friendly(name:string,path:string) {
+  const w=words(name);if(!w.length||w.some(x=>!labels[x]))return name;
+  const ordered=w.length>1&&actions.has(w[0])?[...w.slice(1),w[0]]:w;
+  let label=ordered.map(x=>labels[x]).join(' ');
+  // A fee in a rental module has a more specific meaning than a general fee.
+  if(words(path).includes('rental')&&w.includes('fee')&&!w.includes('rental'))label=label.replace('요금','대여료');
+  return label.replace(/대여 요금/g,'대여료');
 }
 type FeatureFact={key:string;name:string;locations:Location[];evidence:string[];fingerprint:string;
-  shape:string;symbol:string;confidence:FeatureCandidate['confidence']};
+  ownFingerprint:string;shape:string;symbol:string;confidence:FeatureCandidate['confidence']};
 function profile(v:Version,fs:SyntaxFile[],projectName?:string):Profile {
   const languages=[...new Set(fs.flatMap(f=>{const other=otherLanguages[f.path.split('.').at(-1)?.toLowerCase()??''];
     return f.grammar?[languageNames[f.grammar]]:other?[other]:[];}))];
@@ -76,7 +84,7 @@ function profile(v:Version,fs:SyntaxFile[],projectName?:string):Profile {
     api:[...new Set(text.match(/\b(?:fetch|axios|XMLHttpRequest|requests|HttpClient|HttpURLConnection)\b/g)??[])],
     methods:fs.map(({path,method,reason})=>({path,method,reason}))};
 }
-function collect(fs:SyntaxFile[],source:SourceFile[]):FeatureFact[] {
+function collect(fs:SyntaxFile[],source:SourceFile[],projectName=''):FeatureFact[] {
   const all=fs.flatMap(f=>f.functions).slice(0,5000), used=new Set<FunctionFact>(), facts:FeatureFact[]=[];
   const byName=new Map<string,FunctionFact[]>();
   for(const f of all)byName.set(f.name,[...(byName.get(f.name)??[]),f]);
@@ -107,7 +115,7 @@ function collect(fs:SyntaxFile[],source:SourceFile[]):FeatureFact[] {
     const funcs=graph(roots), evidence=[c.location.path+':'+c.location.line+' 화면 문구',...funcs.map(f=>f.name+' 함수'),...supporting(funcs)];
     const locations=[c.location,...funcs.map(f=>f.location)];
     facts.push({key:'label:'+norm(c.label),name:c.label,locations,evidence,
-      fingerprint:hashText(funcs.map(f=>f.fingerprint).join('|')),shape:funcs.map(f=>f.shape).join('|'),
+      fingerprint:hashText(funcs.map(f=>f.fingerprint).join('|')),ownFingerprint:hashText(roots.map(f=>f.fingerprint).join('|')),shape:funcs.map(f=>f.shape).join('|'),
       symbol:funcs[0]?.name??'',confidence:funcs.length?'연결 근거':'확인 필요'});
   }
   for(const f of all) {
@@ -120,9 +128,9 @@ function collect(fs:SyntaxFile[],source:SourceFile[]):FeatureFact[] {
     const descriptive=w.length>=2&&w.join('').length>=6&&!w.some(x=>['helper','util','utils','internal','debug','test','spec','constructor'].includes(x));
     if((!f.route&&(!w.length||(!actions.has(w[0])&&!descriptive)))||/^(_|test)/i.test(f.name))continue;
     const funcs=graph([f]);
-    facts.push({key:f.route?'route:'+f.route:'symbol:'+norm(f.name),name:f.route?'경로 '+f.route:friendly(f.name),
+    facts.push({key:f.route?'route:'+f.route:'symbol:'+norm(f.name),name:f.route?'경로 '+f.route:friendly(f.name,f.location.path+' '+(projectName??'')),
       locations:funcs.map(x=>x.location),evidence:[...(f.route?['요청 경로 '+f.route]:[]),...funcs.map(x=>x.name+' 함수'),...supporting(funcs)],
-      fingerprint:hashText(funcs.map(x=>x.fingerprint).join('|')),shape:funcs.map(x=>x.shape).join('|'),
+      fingerprint:hashText(funcs.map(x=>x.fingerprint).join('|')),ownFingerprint:f.fingerprint,shape:funcs.map(x=>x.shape).join('|'),
       symbol:f.name,confidence:f.limited||(!f.route&&!actions.has(w[0]))?'확인 필요':'심볼 근거'});
   }
   const unique=new Map<string,FeatureFact>();
@@ -144,7 +152,7 @@ export async function analyzeUniversal(a:Version,b:Version,provider:SyntaxProvid
   const inspect=(v:Version)=>Promise.all(v.files.map(f=>{
     const key=f.path+'|'+f.hash;let p=cache.get(key);if(!p){p=inspectSyntax(f,provider);cache.set(key,p);}return p;
   }));
-  const af=await inspect(a),bf=await inspect(b),old=collect(af,a.files),next=collect(bf,b.files);
+  const af=await inspect(a),bf=await inspect(b),old=collect(af,a.files,projectName),next=collect(bf,b.files,projectName);
   const pairs:{a:number;b:number;score:number}[]=[];
   for(let i=0;i<old.length;i++)for(let j=0;j<next.length;j++){const score=similarity(old[i],next[j]);if(score)pairs.push({a:i,b:j,score});}
   pairs.sort((x,y)=>y.score-x.score);
@@ -153,7 +161,9 @@ export async function analyzeUniversal(a:Version,b:Version,provider:SyntaxProvid
   const features:FeatureCandidate[]=[];
   const add=(x:FeatureFact|undefined,y:FeatureFact|undefined,category:FeatureCategory)=>{
     const f=y??x!;const id='f:'+hashText((x?.key??'')+'|'+(x?.locations[0]?.path??'')+'|'+(y?.key??'')+'|'+(y?.locations[0]?.path??''));
-    features.push({id,name:f.name.slice(0,120),description:f.evidence.slice(0,5).join(' · ').slice(0,500),
+    const explanation=category==='affected'?'함수 자체는 그대로지만 연결된 함수의 코드가 변경되었습니다. 실제 동작에 미치는 영향은 별도 확인이 필요합니다. ':
+      category==='changed'?'이 기능에 직접 연결된 코드가 변경되었습니다. ':'';
+    features.push({id,name:f.name.slice(0,120),description:(explanation+f.evidence.slice(0,5).join(' · ')).slice(0,500),
       category,before:x?.locations??[],after:y?.locations??[],evidence:[...new Set([...(x?.evidence??[]),...(y?.evidence??[])])].slice(0,12),
       present:{before:!!x,after:!!y},confidence:f.confidence,codeChanged:!x||!y||x.fingerprint!==y.fingerprint,execution:'미검사'});
   };
@@ -162,7 +172,7 @@ export async function analyzeUniversal(a:Version,b:Version,provider:SyntaxProvid
     if(!y){add(x,undefined,x.locations.some(l=>incomplete(bf,l.path))?'review':'removed');return;}
     const moved=x.key!==y.key||x.locations[0]?.path!==y.locations[0]?.path||
       (!!x.symbol&&!!y.symbol&&x.symbol!==y.symbol);
-    add(x,y,(scores.get(i)??0)<80?'review':moved?'moved':x.fingerprint!==y.fingerprint?'changed':x.confidence==='확인 필요'&&y.confidence==='확인 필요'?'review':'existing');
+    add(x,y,(scores.get(i)??0)<80?'review':moved?'moved':x.ownFingerprint!==y.ownFingerprint?'changed':x.fingerprint!==y.fingerprint?'affected':x.confidence==='확인 필요'&&y.confidence==='확인 필요'?'review':'existing');
   });
   next.forEach((y,j)=>{if(!used.has(j))add(undefined,y,y.locations.some(l=>incomplete(af,l.path))?'review':'added');});
   const prior=af.flatMap(f=>f.functions).slice(0,5000),current=bf.flatMap(f=>f.functions).slice(0,5000),taken=new Set<FunctionFact>(),symbols:SymbolDelta[]=[];

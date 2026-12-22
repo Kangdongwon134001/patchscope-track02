@@ -1,3 +1,4 @@
+import {navigate,routeLink} from './helpers/navigate.mjs';
 import {preview} from 'vite';
 import {chromium} from 'playwright';
 import axe from 'axe-core';
@@ -14,7 +15,7 @@ const noOverflow=async()=>assert.equal(await page.evaluate(()=>document.document
 const nav=async name=>{
   const menu=page.locator('.mobile-menu');
   if(await menu.isVisible())await menu.click();
-  await page.locator('nav [data-page="'+name+'"]').first().click();
+  await navigate(page,name);
 };
 async function accessibility(){
   await page.addScriptTag({content:axe.source});

@@ -1,3 +1,4 @@
+import {navigate,routeLink} from './helpers/navigate.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
 import fs from 'node:fs/promises';
@@ -16,7 +17,7 @@ const browser=await chromium.launch({headless:true,chromiumSandbox:true,
   ...(process.env.PATCHSCOPE_BROWSER?{executablePath:process.env.PATCHSCOPE_BROWSER}:{})});
 const ctx=await browser.newContext({viewport:{width:1440,height:960}});
 const p=await ctx.newPage(), dlg=()=>p.locator('dialog[open]');
-const nav=async n=>p.locator('nav [data-page="'+n+'"]').click();
+const nav=n=>navigate(p,n);
 const shot=async n=>{if(process.env.PATCHSCOPE_EVIDENCE)await p.screenshot({path:path.join(out,n+'.png'),animations:'disabled'});};
 try {
   await p.goto(origin,{waitUntil:'networkidle'});
@@ -61,7 +62,7 @@ try {
   await dlg().locator('[data-action="close-modal"]').first().click();
   await p.locator('[data-action="request-issue"][data-key="test:q-stop"]').click();
   const prompt=await dlg().locator('[name="request-text"]').inputValue();
-  for(const pattern of [/Memora/,/test-fault.js/,/\[수정 범위\]/,/app.js/,/옮긴 횟수 표시와 되돌리기/])
+  for(const pattern of [/Memora/,/test-fault.js/,/\[수정 요청\]/,/app.js/,/옮긴 횟수 표시와 되돌리기/])
     assert.match(prompt,pattern);
   await fs.writeFile(path.join(out,'generated-request.txt'),prompt,'utf8');await shot('06-request');
   await dlg().locator('[data-action="close-modal"]').first().click();
@@ -75,7 +76,7 @@ try {
   await shot('08-manual');
   await dlg().getByRole('button',{name:'관련 변경 코드 찾기'}).click();
   await p.locator('[data-action="request-issue"][data-key^="manual:"]').click();
-  assert.match(await dlg().locator('[name="request-text"]').inputValue(),/사용자가 입력한 현상/);
+  assert.match(await dlg().locator('[name="request-text"]').inputValue(),/확인한 현상/);
   await shot('09-manual-request');
   await dlg().locator('[data-action="close-modal"]').first().click();
   await nav('recheck');

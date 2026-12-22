@@ -13,7 +13,7 @@ try {
   for(const item of catalog.filter(x=>!process.argv[2]||x.id===process.argv[2])) {
     const folder=path.join(base,item.id), {scenarios}=JSON.parse(await fs.readFile(path.join(folder,'scenarios.json'),'utf8'));
     const expected=JSON.parse(await fs.readFile(path.join(folder,'expected.json'),'utf8')).versions;
-    for(const version of ['before','fault','fixed']) {
+    for(const version of (item.id==='onbit'?['before','fault','fixed','partial']:['before','fault','fixed'])) {
       const root=path.join(scratch,item.id,version);await fs.mkdir(root,{recursive:true});
       const files=unzipSync(new Uint8Array(await fs.readFile(path.join(folder,version+'.zip'))));
       for(const [name,bytes] of Object.entries(files)) {

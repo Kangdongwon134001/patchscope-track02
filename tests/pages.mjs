@@ -1,3 +1,4 @@
+import {navigate,routeLink} from './helpers/navigate.mjs';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -28,7 +29,7 @@ try {
   await page.getByRole('button',{name:/일정 메모/}).click();
   await page.waitForFunction(()=>document.querySelector('.project-switch strong')?.textContent?.includes('일정 메모'),null,{timeout:30000});
   await page.locator('.progress-text').waitFor({state:'hidden',timeout:30000});
-  await page.locator('nav [data-page="code"]').click();
+  await navigate(page,"code");
   await page.locator('.file-pane .pane-title').filter({hasText:'변경 파일'}).waitFor();
   assert.equal(errors.length,0);
   const result={at:new Date().toISOString(),path:prefix,project:'일정 메모',passed:true,errors,ms:Math.round(performance.now()-started)};

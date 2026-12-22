@@ -18,8 +18,8 @@ describe('수정 요청서',()=>{
     const issue:Issue={key:'test:stop',title:'그만하기 버튼',kind:'test',priority:'high',file:'app.js',line:1,
       evidence:'시험 결과',state:'new',scenario:'stop'};
     const text=makeFixRequest(b,'old','new',[issue]);
-    for(const phrase of ['프로그램명: Memora','그만하기 버튼','[기존 정상 동작]','시작 화면이 표시됩니다.',
-      '표시 여부를 확인하지 못했습니다','[문제 재현 방법]','app.js:1','[수정 요구사항]','[수정 완료 조건]','[유지할 기능]'])expect(text).toContain(phrase);
+    for(const phrase of ['프로그램명: Memora','그만하기 버튼','[발생한 문제]','시작 화면이 표시됩니다.',
+      '표시 여부를 확인하지 못했습니다','문제가 발생하는 순서','app.js:1','[수정 요청]','[수정 후 확인 사항]','[유지해야 하는 기능]'])expect(text).toContain(phrase);
     expect(text).not.toContain('function stop');
     expect(makeFixRequest(b,'old','new',[issue],true)).toContain('function stop');
   });
@@ -32,11 +32,11 @@ describe('수정 요청서',()=>{
   test('지정 범위가 좁아도 필요한 추가 변경의 이유와 재검사를 요청한다',()=>{
     const b=newBundle('Memora');
     const fallback=makeFixRequest(b,'A','B',[]);
-    expect(fallback).toContain('변경 범위를 설명하고 영향을 받는 기능을 같은 조건으로 다시 검사');
+    expect(fallback).toContain('지정한 범위 밖의 변경이 필요하면 이유와 영향을 먼저 설명');
     b.repairPlan=repairPlanSchema.parse({scope:'custom',allowedFiles:['index.html'],protectedFiles:['sw.js']});
     const requested=makeFixRequest(b,'A','B',[]);
-    expect(requested).toContain('수정 허용으로 지정한 파일 · index.html');
-    expect(requested).toContain('지정한 범위 밖의 파일을 바꿔야 한다면');
-    expect(requested).toContain('영향을 받는 기능을 같은 조건으로 다시 검사');
+    expect(requested).toContain('수정 허용 파일: index.html');
+    expect(requested).toContain('유지할 파일: sw.js');
+    expect(requested).toContain('지정한 범위 밖의 변경이 필요하면');
   });
 });

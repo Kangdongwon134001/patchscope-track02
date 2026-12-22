@@ -5,21 +5,25 @@ import {EXAMPLE_REVISION, markExample} from './example-version.ts';
 import {suggestedPlan} from './review-plan.ts';
 
 export type ExampleId='onbit'|'tasks'|'calculator';
-export type ExampleVersion='before'|'fault'|'fixed';
+export type ExampleVersion='before'|'fault'|'fixed'|'partial';
 export type Experience={id:ExampleId;name:string;description:string;focus:string;focusName:string;minutes:number};
 export const experiences:Experience[]=[
   {id:'onbit',name:'Memora',description:'고령층을 위한 물병 정렬과 그림 퀴즈',focus:'그만하기를 누르면 시작 화면으로 돌아오는지 확인합니다.',focusName:'그만하기 버튼',minutes:3},
   {id:'tasks',name:'일정 메모',description:'할 일을 추가하고 완료 항목을 정리하는 메모',focus:'완료한 항목을 지웠을 때 목록이 갱신되는지 확인합니다.',focusName:'완료 항목 삭제',minutes:2},
   {id:'calculator',name:'간단 계산기',description:'사칙연산과 입력 안내를 확인하는 계산기',focus:'0으로 나눌 때 안내 문구가 표시되는지 확인합니다.',focusName:'0 나눗셈',minutes:2},
 ];
-export const versionLabels:Record<ExampleVersion,string>={before:'수정 전',fault:'오류가 포함된 버전',fixed:'수정 완료'};
+export const versionLabels:Record<ExampleVersion,string>={before:'수정 전',fault:'오류가 포함된 버전',fixed:'수정 완료',partial:'일부 기능이 빠진 수정본'};
 export const exampleVersions:ExampleVersion[]=['before','fault','fixed'];
+export const versionsFor=(id:string):ExampleVersion[]=>id==='onbit'?[...exampleVersions,'partial']:exampleVersions;
+export const exampleLabel=(id:string,v:ExampleVersion)=>id==='onbit'?
+  ({before:'A · 기존 시험본',fault:'B · 오류 시험본',partial:'C-1 · 일부 기능 누락',fixed:'C-2 · 수정 완료'}[v]):versionLabels[v];
 export function exampleInfo(id:string):Experience {
   const item=experiences.find(x=>x.id===id);if(!item)throw Error('지원하지 않는 예시입니다.');return item;
 }
 export function experienceUrl(id:string,file:string) {
   const item=exampleInfo(id);
-  if(!/^(?:(?:before|fault|fixed)(?:-result\.json|\.zip)|scenarios\.json|expected\.json|guide\.md|cover\.png)$/.test(file))throw Error('지원하지 않는 파일입니다.');
+  if(!/^(?:(?:before|fault|fixed|partial)(?:-result\.json|\.zip)|scenarios\.json|expected\.json|guide\.md|cover\.png)$/.test(file)||
+    (id!=='onbit'&&file.startsWith('partial')))throw Error('지원하지 않는 파일입니다.');
   const url=new URL('experience/'+item.id+'/'+file,document.baseURI);
   url.searchParams.set('v',EXAMPLE_REVISION);
   return url.href;
@@ -34,11 +38,11 @@ export async function loadExperience(id:ExampleId):Promise<Bundle> {
   const item=exampleInfo(id), b=newBundle(item.name);b.project.exampleId=id;
   const scenarioDoc=JSON.parse(new TextDecoder().decode(await fetchBytes(id,'scenarios.json')));
   b.scenarios=scenarioDoc.scenarios.map((x:unknown)=>scenarioSchema.parse(x));
-  for(const v of exampleVersions) {
+  for(const v of versionsFor(id)) {
     const bytes=await fetchBytes(id,v+'.zip');
     let inventory:ImportInventory|undefined;
     const source=await importZip(new File([bytes],v+'.zip'),false,()=>{},[],v=>{inventory=v;});
-    const version={id:uid(),label:versionLabels[v],createdAt:now(),origin:'준비된 예시 ZIP',files:source,inventory};
+    const version={id:uid(),label:exampleLabel(id,v),createdAt:now(),origin:'준비된 예시 ZIP',files:source,inventory};
     b.versions.push(version);
     const result=runResultSchema.parse(JSON.parse(new TextDecoder().decode(await fetchBytes(id,v+'-result.json'))));
     result.versionId=version.id;b.runs.push(result);
@@ -52,7 +56,7 @@ function base64(bytes:Uint8Array) {
   let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(s);
 }
 export async function previewHtml(id:ExampleId,version:ExampleVersion,token:string) {
-  exampleInfo(id);if(!exampleVersions.includes(version))throw Error('지원하지 않는 버전입니다.');
+  exampleInfo(id);if(!versionsFor(id).includes(version))throw Error('지원하지 않는 버전입니다.');
   const entries=unzipSync(new Uint8Array(await fetchBytes(id,version+'.zip'))), decoder=new TextDecoder();
   const read=(name:string)=>entries[name]?decoder.decode(entries[name]):'';
   let html=read('index.html');if(!html)throw Error('예시 시작 화면을 찾지 못했습니다.');

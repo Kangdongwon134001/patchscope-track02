@@ -34,6 +34,7 @@ jobs:
       - run: npm run test:four
       - run: npm run verify:acceptance
       - run: npm run verify:holdout
+      - run: npm run verify:bike
       - run: npm run test:product
         env:
           PATCHSCOPE_EVIDENCE: evidence/product
@@ -60,3 +61,4 @@ jobs:
             evidence/holdout.json
             evidence/*results.json
             evidence/memora-four-versions.json
+            evidence/bike-verification.json

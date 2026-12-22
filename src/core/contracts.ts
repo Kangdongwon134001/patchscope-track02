@@ -88,7 +88,7 @@ export const repairPlanSchema = z.object({
   notes:z.string().max(2000).default(''),
 });
 export type RepairPlan = z.infer<typeof repairPlanSchema>;
-export const featureCategories=['existing','changed','added','removed','moved','review'] as const;
+export const featureCategories=['existing','changed','affected','added','removed','moved','review'] as const;
 export const featureCategorySchema=z.enum(featureCategories);
 export type FeatureCategory=z.infer<typeof featureCategorySchema>;
 export const featureReviewSchema=z.object({

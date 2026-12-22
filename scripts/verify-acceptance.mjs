@@ -77,8 +77,14 @@ try {
     const prompt=makeFixRequest(bundle,'A','B',[{key:'manual:manual',title:issue.feature,kind:'manual',priority:'medium',
       file:candidates[0].path,line:candidates[0].line,state:'new',evidence:'직접 입력',manual:issue,candidates}],true,analysis);
     assert.ok(prompt.includes(app.id)&&prompt.includes(issue.feature)&&prompt.includes(app.file),app.id+' 요청서 근거');
-    data.push({id:app.id,language:app.language,files:loaded.B.files.length,runtime,
+    const expectedNames=app.cases.map(c=>c[0]);
+    const rootNames=[...new Set(ab.features.map(f=>f.after[0]?.symbol).filter(Boolean))];
+    data.push({id:app.id,language:app.language,registered:true,executed:true,files:loaded.B.files.length,runtime,
       featureCount:ab.features.length,extracted:[...names],missingCodeEvidence:lost,goodWarnings:kept,
+      expectedFeatures:expectedNames,missingFeatures:expectedNames.filter(n=>!names.has(n)),
+      otherCandidates:rootNames.filter(n=>!expectedNames.includes(n)),
+      expectedLocation:app.file,recommendedLocation:candidates[0]?candidates[0].path+':'+candidates[0].line:null,
+      request:prompt,retentionMentioned:prompt.includes(added)||ab.features.some(f=>f.name&&prompt.includes(f.name)),
       candidates:candidates.slice(0,3).map(({path,line,reason})=>({path,line,reason}))});
     console.log('통과 · '+app.id+' · '+app.language);
   }

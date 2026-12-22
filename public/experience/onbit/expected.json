@@ -17,6 +17,14 @@
       "q-sequence": "pass",
       "q-move-count": "pass"
     },
+    "partial": {
+      "q-stop": "pass",
+      "q-start": "pass",
+      "q-bottle": "pass",
+      "q-match": "pass",
+      "q-sequence": "pass",
+      "q-move-count": "fail"
+    },
     "fixed": {
       "q-stop": "pass",
       "q-start": "pass",

@@ -1,3 +1,4 @@
+import {navigate,routeLink} from './helpers/navigate.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
 import fs from 'node:fs/promises';
@@ -19,7 +20,7 @@ const browser=await chromium.launch({headless:true,chromiumSandbox:true,
 const checks=[];
 const act=(p,a)=>p.locator('[data-action="'+a+'"]');
 const dlg=p=>p.locator('dialog[open]');
-const nav=(p,n)=>p.locator('nav [data-page="'+n+'"]').click();
+const nav=(p,n)=>navigate(p,n);
 const shot=async(p,n)=>{if(process.env.PATCHSCOPE_EVIDENCE)await p.screenshot({path:path.join(out,n+'.png'),animations:'disabled'});};
 async function fresh() {
   const ctx=await browser.newContext({viewport:{width:1440,height:960},acceptDownloads:true});
@@ -78,7 +79,7 @@ try {
       await p.locator('[data-action="request-issue"][data-key="test:q-stop"]').click();
       const input=dlg(p).locator('[name="request-text"]'),text=await input.inputValue();
       assert.match(text,/Memora/);assert.match(text,/물병 정렬 선택하기/);assert.match(text,/그만하기 버튼 누르기/);
-      assert.match(text,/test-fault.js:2/);assert.match(text,/\[수정 완료 조건\]/);
+      assert.match(text,/test-fault.js:2/);assert.match(text,/\[수정 후 확인 사항\]/);
       if(process.env.PATCHSCOPE_EVIDENCE)await fs.writeFile(path.join(out,'generated-request.txt'),text);
       await shot(p,'06-request');
       await input.evaluate(el=>{el.scrollTop=450;});await shot(p,'06b-request-details');

@@ -1,3 +1,4 @@
+import {navigate,routeLink} from './helpers/navigate.mjs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { zipSync, strToU8 } from 'fflate';
@@ -24,7 +25,7 @@ const dialog=()=>page.locator('dialog[open]');
 async function click(a){await action(a).first().click();}
 async function nav(p){
   const menu=page.locator('.mobile-menu');if(await menu.isVisible())await menu.click();
-  await page.locator('nav [data-page="'+p+'"]').click();
+  await navigate(page,p);
 }
 async function waitAnalysis(){await page.locator('.progress-text').waitFor({state:'hidden',timeout:30000});}
 try {

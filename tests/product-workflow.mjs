@@ -1,3 +1,4 @@
+import {navigate,routeLink} from './helpers/navigate.mjs';
 import {preview} from 'vite';
 import {chromium} from 'playwright';
 import {zipSync,strToU8} from 'fflate';
@@ -14,7 +15,7 @@ const page=await ctx.newPage(), results=[],errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 const dlg=()=>page.locator('dialog[open]');
 const act=n=>page.locator('[data-action="'+n+'"]').first();
-const nav=n=>page.locator('nav [data-page="'+n+'"]').first();
+const nav=n=>routeLink(page,n);
 const idle=async()=>{await page.locator('.progress-text').waitFor({state:'hidden',timeout:60000});};
 const check=async(id,name,fn)=>{
   const start=Date.now();
@@ -104,7 +105,7 @@ try{
   await check('08','수정 요청서 생성',async()=>{
     await nav('issues').click();await page.locator('[data-action="request-issue"][data-key="test:q-stop"]').click();
     assert.match(await dlg().locator('[name="request-text"]').inputValue(),/그만하기/);
-    assert.match(await dlg().locator('[name="request-text"]').inputValue(),/\[유지할 기능\]/);
+    assert.match(await dlg().locator('[name="request-text"]').inputValue(),/\[유지해야 하는 기능\]/);
   });
   await check('09','요청서 복사',async()=>{
     const value=await dlg().locator('[name="request-text"]').inputValue();

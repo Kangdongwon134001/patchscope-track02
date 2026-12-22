@@ -1,3 +1,4 @@
+import {navigate,routeLink} from './helpers/navigate.mjs';
 import {createServer} from 'vite';
 import {chromium} from 'playwright';
 import {zipSync,strToU8,unzipSync} from 'fflate';
@@ -37,7 +38,7 @@ async function load(page,id='onbit') {
 }
 async function nav(page,id){
   if(await page.locator('.mobile-menu').isVisible())await page.locator('.mobile-menu').click();
-  await page.locator('nav [data-page="'+id+'"]').click();
+  await navigate(page,id);
 }
 try {
   await check('A · 예시 체험, 수정 요청, 재검사, 보고서',async()=>{

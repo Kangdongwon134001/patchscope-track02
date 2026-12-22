@@ -5,7 +5,8 @@ const definitions=[
   {id:'tasks',name:'일정 메모',focus:'t-clear',steps:['시작 화면의 완료 항목 지우기를 누릅니다.','목록과 전체 개수가 갱신되는지 확인합니다.']},
   {id:'calculator',name:'간단 계산기',focus:'c-zero',steps:['첫 번째 수에 7, 연산에 나눗셈, 두 번째 수에 0을 입력합니다.','계산을 누르고 0으로 나눌 수 없다는 안내를 확인합니다.']}
 ];
-for(const d of definitions) {
+// Memora has a separately maintained four-version guide and expected results.
+for(const d of definitions.filter(d=>d.id!=='onbit')) {
   const dir=path.resolve('public/experience',d.id),sc=JSON.parse(await fs.readFile(path.join(dir,'scenarios.json'),'utf8')).scenarios;
   if(!sc.some(s=>s.id===d.focus))throw Error('확인할 동작을 찾지 못했습니다.');
   const expected={description:'설계한 기대 결과이며 실제 실행 결과와 별도입니다.',versions:{}};

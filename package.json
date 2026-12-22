@@ -1,6 +1,6 @@
 {
   "name": "patchscope",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "private": true,
   "type": "module",
   "description": "Local-first web update verification and regression workspace",
@@ -39,6 +39,7 @@
     "package:release": "node scripts/package-release.mjs",
     "verify:acceptance": "node --experimental-strip-types scripts/verify-acceptance.mjs",
     "verify:holdout": "node --experimental-strip-types scripts/verify-holdout.mjs",
+    "verify:bike": "node --experimental-strip-types scripts/verify-bike.mjs",
     "test:product": "node tests/product-workflow.mjs",
     "test:viewports": "node tests/product-viewports.mjs",
     "capture:product": "node scripts/capture-product.mjs"

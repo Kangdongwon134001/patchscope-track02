@@ -14,8 +14,8 @@ export const savedPlanFor=(b:Bundle,a:string,c:string)=>b.repairPlans[pairKey(a,
   (!b.versions.length||(b.versions[0]?.id===a&&b.versions[1]?.id===c)?b.repairPlan:undefined);
 export const planFor=(b:Bundle,a:string,c:string)=>savedPlanFor(b,a,c)??suggestedPlan(b,a,c);
 export const scenariosForPair=(b:Bundle,a:string,c:string)=>!b.project.exampleId||
-  [a,c].every(id=>b.versions.slice(0,3).some(v=>v.id===id))?b.scenarios:[];
-export const featureLabels={existing:'기존 기능',changed:'변경된 기능',added:'추가된 기능',
+  [a,c].every(id=>b.versions.some(v=>v.id===id&&v.origin==='준비된 예시 ZIP'))?b.scenarios:[];
+export const featureLabels={existing:'기존 기능',changed:'직접 변경된 기능',affected:'변경의 영향을 받을 수 있는 기능',added:'추가된 기능',
   removed:'삭제 가능성',moved:'이름·위치 변경',review:'확인 필요'} as const;
 export function suggestedPlan(b:Bundle, before:string, after:string):RepairPlan {
   const a=latestRun(b,before), next=latestRun(b,after);

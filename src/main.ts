@@ -14,7 +14,7 @@ import { aiSuggestionSchema, reviewPrompt } from './core/ai-review.ts';
 import { shell, blankScenario } from './ui/views.ts';
 import { currentVersions, activeVisual, pages, type ViewState, type Page, type Example } from './ui/state.ts';
 import { esc, icon, button, field, input, select, number, date } from './ui/components.ts';
-import {experiences, exampleInfo, experienceUrl, exampleVersions, versionLabels, loadExperience, previewHtml, type ExampleId, type ExampleVersion} from './core/experience.ts';
+import {experiences, exampleInfo, experienceUrl, versionsFor, exampleLabel, loadExperience, previewHtml, type ExampleId, type ExampleVersion} from './core/experience.ts';
 import {EXAMPLE_REVISION, isCurrentExample} from './core/example-version.ts';
 import {makeFixRequest,explainIssue,redact} from './core/requests.ts';
 import {reviewsFor} from './core/feature-reviews.ts';
@@ -546,7 +546,7 @@ function experienceChooser(downloads=false) {
 function downloadExample(id:string) {
   if(!id){experienceChooser(true);return;}
   const x=exampleInfo(id);
-  const links=[...exampleVersions.map(v=>[v+'.zip',versionLabels[v]+' 프로그램 ZIP']),['scenarios.json','검사할 동작 정보'],['expected.json','예상 검사 결과'],['guide.md','사용 안내'],
+  const links=[...versionsFor(id).map(v=>[v+'.zip',exampleLabel(id,v)+' 프로그램 ZIP']),['scenarios.json','검사할 동작 정보'],['expected.json','예상 검사 결과'],['guide.md','사용 안내'],
     ['before-result.json','수정 전 실제 검사 결과'],['fault-result.json','오류 포함 버전 실제 검사 결과'],['fixed-result.json','수정 완료 실제 검사 결과']];
   showModal(x.name+' 예시 파일',modalBody('<p>'+esc(x.focus)+'</p><div class="download-list">'+links.map(([f,label])=>
     '<a href="'+esc(experienceUrl(x.id,f))+'" download="'+esc(x.name+'_'+label.replaceAll(' ','_')+('.'+f.split('.').at(-1)))+'"><span>'+esc(label)+'</span>'+icon('download')+'</a>').join('')+
@@ -562,10 +562,10 @@ async function refreshPreview(side:number) {
 async function previewExample(id:string) {
   const item=exampleInfo(id);previewId=item.id;previewChoices=['before','fault'];
   const panes=[0,1].map(side=>'<section class="preview-pane"><div class="preview-head"><strong>'+ (side===0?'왼쪽':'오른쪽')+'</strong>'+
-    select('preview-'+side,previewChoices[side],exampleVersions.map(v=>[v,versionLabels[v]]),'data-preview-version="'+side+'"')+'</div>'+
+    select('preview-'+side,previewChoices[side],versionsFor(item.id).map(v=>[v,exampleLabel(item.id,v)]),'data-preview-version="'+side+'"')+'</div>'+
     '<iframe title="'+esc(item.name)+' '+(side===0?'왼쪽':'오른쪽')+' 직접 체험" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" data-preview-frame="'+side+'"></iframe>'+
     '<div class="preview-head">'+button('이 화면 동작 기록','start-record','play','quiet','data-side="'+side+'"')+'</div></section>').join('');
-  showModal(item.name+' 직접 체험',modalBody('<p>'+esc(item.focus)+'</p><p class="muted">두 화면을 직접 조작해 보세요. 이 체험은 격리된 예시입니다. 아래 검사 결과는 별도 자동 실행으로 저장된 자료입니다.</p>'+
+  showModal(item.name+' 직접 체험',modalBody('<p>'+esc(item.focus)+'</p><p class="muted">'+(item.id==='onbit'?'기능 차이를 보여 주기 위해 만든 독립 시험용 사본입니다. ':'')+'두 화면을 직접 조작해 보세요. 아래 검사 결과는 별도 자동 실행으로 저장된 자료입니다.</p>'+
     '<div class="preview-grid">'+panes+'</div><div data-record-status class="modal-message" role="status"></div>',
     button('직접 확인 결과 기록','observe-example','file','secondary')+button('저장된 검사 결과 보기','load-experience','arrow','primary','data-id="'+item.id+'"')),true);
   modal?.classList.add('preview-modal');
@@ -728,10 +728,13 @@ function issueModal(key:string) {
   const text=i.candidates?.[0]?.side==='before'?before?.files.find(f=>f.path===(change?.oldPath??i.file))?.text:
     after?.files.find(f=>f.path===i.file)?.text;
   const snippet=text&&i.line?text.split('\n').slice(Math.max(0,i.line-4),i.line+3).map((l,n)=>String(Math.max(1,i.line-3)+n).padStart(4)+'  '+l).join('\n'):'';
+  const candidate=i.candidates?.[0],changeText=candidate?.change;
   showModal('문제 발생 과정',form('issue','<input type="hidden" name="key" value="'+esc(key)+'"><h3>'+esc(explanation.headline)+'</h3>'+
     '<p><strong>기대한 동작</strong> '+esc(explanation.expected)+'</p><p><strong>문제를 발견한 이유</strong> '+esc(explanation.reason)+'</p>'+
     (explanation.steps.length?'<h4>같은 순서로 확인하기</h4><ol>'+explanation.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'')+
     '<p><strong>확인할 부분</strong> '+esc(explanation.check)+'</p>'+
+    (candidate?'<div class="notice"><strong>'+esc(candidate.path+':'+candidate.line)+'</strong><p>'+esc(candidate.reason)+'</p>'+
+      (changeText?'<div class="code-evidence-grid"><div><small>변경 전 '+changeText.beforeLine+'행</small><pre>'+esc(changeText.before)+'</pre></div><div><small>변경 후 '+changeText.afterLine+'행</small><pre>'+esc(changeText.after)+'</pre></div></div>':'')+'</div>':'')+
     '<details><summary>문제가 발생했을 가능성이 있는 부분</summary><p>파일 위치 '+esc(i.file||'확인되지 않음')+(i.line?':'+i.line:'')+'</p>'+
     (i.candidate?'<p>관련 변경 위치 '+esc(i.candidate)+'. 원인은 추가로 확인해야 합니다.</p>':'')+
     (i.candidates&&i.candidates.length>1?'<ul>'+i.candidates.slice(1).map(c=>'<li>'+esc(c.path+':'+c.line+' · '+c.reason)+'</li>').join('')+'</ul>':'')+

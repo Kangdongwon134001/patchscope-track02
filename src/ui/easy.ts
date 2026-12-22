@@ -174,26 +174,22 @@ function easyContent(s:ViewState):string {
     default:return pageHead(labels[s.page]??'검사','')+act('상세 모드에서 열기','toggle-mode','primary','sliders');}
 }
 export function easyShell(s:ViewState,detailContent?:string) {
-  const groups:{title:string;items:[Page|'projects'|'help',string,string][]}[]=[
-    {title:'작업 공간',items:[['home','프로젝트 홈','grid'],['projects','내 프로젝트','folder']]},
-    {title:'프로그램 분석',items:[['overview','전체 검사 결과','grid'],['code','변경된 내용','code'],['tests','기능 확인','test'],['issues','발견된 문제','issue']]},
-    {title:'수정 및 재검사',items:[['plan','수정 조건','sliders'],['requests','AI 수정 요청서','copy'],['recheck','수정 결과 확인','refresh']]},
-    {title:'추가 도구',items:[['ai','AI에게 질문하기','issue'],['report','검사 결과 보고서','report']]},
-    {title:'상세 분석',items:[['visual','화면 변화 확인','image'],['behavior','사용자 이용 기록','chart']]},
-    {title:'기타',items:[['help','사용 방법','file'],['settings','설정','settings']]}
-  ];
-  const nav=groups.map(g=>'<div class="workspace-nav-group"><div class="workspace-nav-label">'+g.title+'</div>'+g.items.map(([p,label,ico])=>{
-    const action=p==='home'?'go-home':p==='projects'?'projects':p==='help'?'help':'navigate';
-    const unavailable=!s.bundle&&!['home','projects','help','settings'].includes(p);
-    return '<button type="button" class="workspace-nav-item" data-action="'+action+'" '+(action==='navigate'?'data-page="'+p+'"':'')+
-      (s.page===p?' aria-current="page"':'')+(unavailable?' disabled title="프로젝트를 먼저 등록하세요."':'')+'>'+icon(ico,18)+'<span>'+label+'</span></button>';
-  }).join('')+'</div>').join('');
+  const primary:[Page,string,string][]=[['home','프로젝트 홈','grid'],['overview','변경 사항 분석','code'],['issues','문제 확인','issue'],
+    ['requests','AI 수정 요청','copy'],['recheck','수정 결과 확인','refresh'],['ai','AI에게 질문하기','issue'],['report','검사 보고서','report']];
+  const owner:Partial<Record<Page,Page>>={code:'overview',tests:'overview',visual:'overview',behavior:'overview',plan:'requests'};
+  const current=owner[s.page]??s.page;
+  const nav='<div class="workspace-nav-group"><div class="workspace-nav-label">작업 공간</div>'+primary.map(([p,label,ico])=>
+    '<button type="button" class="workspace-nav-item" data-primary-page="'+p+'" data-action="'+(p==='home'?'go-home':'navigate')+'" '+(p==='home'?'':'data-page="'+p+'"')+
+    (current===p?' aria-current="page"':'')+(!s.bundle&&p!=='home'?' disabled title="프로젝트를 먼저 등록하세요."':'')+'>'+icon(ico,18)+'<span>'+label+'</span></button>').join('')+'</div>'+
+    '<div class="workspace-nav-group"><div class="workspace-nav-label">도움말 및 설정</div>'+[['help','사용 방법','file'],['settings','설정','settings']].map(([p,label,ico])=>
+      '<button type="button" class="workspace-nav-item" data-action="'+(p==='help'?'help':'navigate')+'" '+(p==='settings'?'data-page="settings"':'')+
+      (s.page===p?' aria-current="page"':'')+'>'+icon(ico,18)+'<span>'+label+'</span></button>').join('')+'</div>';
   const b=s.bundle, name=b?.project.name??'선택된 프로젝트 없음';
   const version=(id:string|undefined)=>b?.versions.find(v=>v.id===id)?.label??'미등록';
-  const steps:[Page,string][]=[['overview','프로그램 비교'],['issues','문제 확인'],['plan','수정 조건'],['requests','요청서 작성'],['recheck','수정 결과 확인']];
-  const stage=steps.findIndex(([p])=>p===s.page);
-  const stepBar=b&&s.page!=='home'&&s.page!=='settings'?'<div class="workflow-steps" role="group" aria-label="검증 진행 단계">'+steps.map(([p,label],i)=>
-    '<button type="button" data-action="navigate" data-page="'+p+'" '+(stage===i?'aria-current="step"':'')+'><span>'+String(i+1).padStart(2,'0')+'</span>'+label+'</button>').join('')+'</div>':'';
+  const tabs:[Page,string][]=current==='overview'?[['overview','분석 요약'],['code','변경 코드'],['tests','기능 검사'],['visual','화면 비교'],['behavior','이용 기록']]:
+    current==='requests'?[['plan','수정 조건'],['requests','요청서 관리']]:[];
+  const stepBar=b&&tabs.length?'<nav class="workflow-steps" aria-label="'+(current==='overview'?'변경 사항 분석':'AI 수정 요청')+' 세부 메뉴">'+tabs.map(([p,label])=>
+    '<button type="button" data-action="navigate" data-page="'+p+'" '+(s.page===p?'aria-current="page"':'')+'>'+label+'</button>').join('')+'</nav>':'';
   return '<div class="product-shell"><aside class="workspace-sidebar" id="workspace-navigation">'+
     '<button type="button" class="sidebar-close" data-action="toggle-sidebar" aria-label="메뉴 닫기">'+icon('close')+'</button>'+
     '<button class="workspace-brand" data-action="go-home">'+mark+'<span><strong>PatchScope</strong><small>프로그램 업데이트 검증실</small></span></button>'+

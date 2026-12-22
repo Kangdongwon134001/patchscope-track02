@@ -1,3 +1,4 @@
+import {navigate,routeLink} from './helpers/navigate.mjs';
 import {chromium} from 'playwright';
 import {preview} from 'vite';
 import {zipSync,strToU8} from 'fflate';
@@ -15,7 +16,7 @@ const dlg=()=>p.locator('dialog[open]'),act=(name)=>p.locator('[data-action="'+n
 const zip=(f,v,root)=>Buffer.from(zipSync(Object.fromEntries(Object.entries(fixtureFiles(f,v)).map(([n,t])=>[root+'/'+n,strToU8(t)]))));
 const upload=async(f,v,side)=>dlg().locator('[data-pair-file="'+side+'"]').setInputFiles({name:v+'.zip',mimeType:'application/zip',buffer:zip(f,v,side+'-different-root')});
 const wait=async()=>p.locator('.progress-text').waitFor({state:'hidden',timeout:60000});
-const nav=async page=>p.locator('[data-action="navigate"][data-page="'+page+'"]').first().click();
+const nav=page=>navigate(p,page);
 const check=async(name,fn)=>{await fn();results.push({name,pass:true});console.log('통과 · '+name);};
 p.on('pageerror',e=>errors.push(e.message));
 try {

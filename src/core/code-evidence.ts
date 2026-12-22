@@ -1,9 +1,10 @@
 import type {Bundle, Version} from './contracts.ts';
 import type {Analysis} from './compare.ts';
 import {lineDiff} from './diff.ts';
+import {changeEvidence,type ChangeEvidence} from './change-explain.ts';
 
 export type ManualIssue=Bundle['manualIssues'][number];
-export type CodeCandidate={path:string;line:number;reason:string;symbol?:string;side?:'before'|'after'};
+export type CodeCandidate={path:string;line:number;reason:string;symbol?:string;side?:'before'|'after';change?:ChangeEvidence};
 
 const aliases:Record<string,string[]>={
   '그만하기':['stop','quit','exit'], '종료':['stop','quit','exit','close'],
@@ -75,6 +76,9 @@ export function manualCandidates(m:ManualIssue,analysis:Analysis|undefined,after
   const unique=new Set<string>();
   return found.sort((a,b)=>b.score-a.score||a.path.localeCompare(b.path)||a.line-b.line)
     .filter(x=>{if(unique.has(x.path))return false;unique.add(x.path);return true;})
-    .slice(0,3).map(({path,line,label,text,symbol,linked,side})=>({path,line,symbol,side,reason:
-      (linked?'선택한 기능의 화면·함수와 연결됩니다. ':'')+describeCandidate(text,line,label)}));
+    .slice(0,3).map(({path,line,label,text,symbol,linked,side})=>{
+      const change=changeEvidence(oldFiles.get(analysis.changes.find(c=>c.path===path)?.oldPath??path)??'',newFiles.get(path)??'',line,side);
+      return {path,line,symbol,side,change,reason:(change?change.explanation+' ':describeCandidate(text,line,label)+' ')+
+        (linked?'선택한 기능의 화면·함수와 연결됩니다.':'입력한 현상과 관련된 표현이 있습니다.')};
+    });
 }

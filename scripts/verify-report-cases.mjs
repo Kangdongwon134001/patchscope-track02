@@ -43,7 +43,7 @@ for(const item of [
   assert.equal(issues.length,1);
   if(item.id==='onbit')assert.equal(issues[0].file,'test-fault.js','그만하기 동작을 막는 변경 코드 우선 확인');
   const request=makeFixRequest(bundle,'A','B',issues,false,analysis);
-  assert.ok(request.includes(item.name)&&request.includes(item.problem)&&request.includes('[유지할 기능]'));
+  assert.ok(request.includes(item.name)&&request.includes(item.problem)&&request.includes('[유지해야 하는 기능]'));
   if(item.id==='onbit')await writeFile('evidence/report-request-example.txt',request);
   const bc=await analyzeUniversal(b,c,syntax,item.name);
   out.push({name:item.name,source:item.source,features:analysis.universal.features.map(f=>({name:f.name,category:f.category})),

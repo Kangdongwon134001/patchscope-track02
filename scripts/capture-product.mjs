@@ -1,3 +1,4 @@
+import {navigate,routeLink} from '../tests/helpers/navigate.mjs';
 import {preview} from 'vite';
 import {chromium} from 'playwright';
 import {zipSync,strToU8} from 'fflate';
@@ -13,7 +14,7 @@ const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFa
 const errors=[],shots=[];
 page.on('pageerror',e=>errors.push(e.message));
 const act=n=>page.locator('[data-action="'+n+'"]').first();
-const nav=n=>page.locator('nav [data-page="'+n+'"]').first();
+const nav=n=>routeLink(page,n);
 const dlg=()=>page.locator('dialog[open]');
 const shot=async name=>{await page.screenshot({path:path.join(out,name+'.png'),animations:'disabled'});shots.push(name);};
 try{

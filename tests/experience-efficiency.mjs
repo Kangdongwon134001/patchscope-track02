@@ -1,3 +1,4 @@
+import {navigate,routeLink} from './helpers/navigate.mjs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -59,11 +60,11 @@ try {
   await page.getByRole('heading',{name:'전체 검사 결과'}).waitFor();
   const beforeId=await page.locator('[data-change="before"]').inputValue(),afterId=await page.locator('[data-change="after"]').inputValue();
   bridge=await createBridge({beforeRoot:roots.before,afterRoot:roots.fault,beforeId,afterId,origin,port:0,browserPath:process.env.PATCHSCOPE_BROWSER});
-  await click(page.locator('nav [data-page="tests"]'));await click(act('connect-bridge'));
+  result.patchscope.actions+=await navigate(page,"tests");await click(act('connect-bridge'));
   await fill(dlg().locator('[name="port"]'),String(bridge.port));await fill(dlg().locator('[name="token"]'),bridge.token);
   await click(dlg().getByRole('button',{name:'연결 확인'}));await dlg().waitFor({state:'hidden'});
   await click(act('run-bridge'));await page.getByText('두 버전의 테스트 결과를 저장했습니다.').waitFor({timeout:90000});
-  await click(page.locator('nav [data-page="issues"]'));
+  result.patchscope.actions+=await navigate(page,"issues");
   await page.locator('[data-action="request-issue"][data-key="test:t-clear"]').first().waitFor();
   result.patchscope.completed=true;result.reductionPct=100*(result.manual.actions-result.patchscope.actions)/result.manual.actions;
   await context.close();

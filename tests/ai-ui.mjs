@@ -1,3 +1,4 @@
+import {navigate,routeLink} from './helpers/navigate.mjs';
 import {preview} from 'vite';
 import {chromium} from 'playwright';
 import {zipSync,strToU8} from 'fflate';
@@ -37,7 +38,7 @@ const p=await ctx.newPage(),errors=[],checks=[],evidence=process.env.PATCHSCOPE_
 if(evidence)await mkdir(evidence,{recursive:true});
 p.on('pageerror',e=>errors.push(e.message));
 const dlg=()=>p.locator('dialog[open]'),act=n=>p.locator('[data-action="'+n+'"]'),
-  ai=n=>p.locator('[data-ai-action="'+n+'"]'),nav=n=>p.locator('nav [data-action="navigate"][data-page="'+n+'"]').first();
+  ai=n=>p.locator('[data-ai-action="'+n+'"]'),nav=n=>routeLink(p,n);
 const check=async(name,fn)=>{await fn();checks.push({name,pass:true});console.log('통과 · '+name);};
 const upload=async(name)=>{
   await act('new-project').first().click();await dlg().locator('[name="name"]').fill(name);

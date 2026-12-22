@@ -1,3 +1,4 @@
+import {navigate,routeLink} from './helpers/navigate.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
@@ -62,12 +63,12 @@ try {
   const beforeId=await page.locator('[data-change="before"]').inputValue(),afterId=await page.locator('[data-change="after"]').inputValue();
   bridge=await createBridge({beforeRoot:path.resolve('public/examples/tasks/before'),afterRoot:path.resolve('public/examples/tasks/after'),
     beforeId,afterId,origin,port:0,browserPath});
-  await click(page.locator('nav [data-page="tests"]'));await click(action('connect-bridge'));
+  result.tool.actions+=await navigate(page,"tests");await click(action('connect-bridge'));
   await fill(dialog().locator('[name="port"]'),String(bridge.port));await fill(dialog().locator('[name="token"]'),bridge.token);
   await click(dialog().getByRole('button',{name:'연결 확인'}));await dialog().waitFor({state:'hidden'});
   await click(action('run-bridge'));await page.getByText('두 버전의 테스트 결과를 저장했습니다.').waitFor({timeout:90000});
   await page.getByText('수정 후 문제 발견',{exact:true}).first().waitFor();
-  await click(page.locator('nav [data-page="issues"]'));await click(page.locator('nav [data-page="report"]'));
+  result.tool.actions+=await navigate(page,"issues");result.tool.actions+=await navigate(page,"report");
   const download=page.waitForEvent('download');await click(action('save-report'));const file=await download;
   assert.equal(await file.failure(),null);
   result.tool.scriptMs=Math.round(performance.now()-t2);result.tool.reportDownloaded=true;

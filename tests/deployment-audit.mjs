@@ -1,3 +1,4 @@
+import {navigate,routeLink} from './helpers/navigate.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
@@ -10,7 +11,7 @@ const context=await chromium.launchPersistentContext(profile,{headless:true,
 const page=context.pages()[0]??await context.newPage(),errors=[],checks=[];
 page.on('pageerror',e=>errors.push(e.message));
 const action=n=>page.locator('[data-action="'+n+'"]'),dialog=()=>page.locator('dialog[open]');
-const nav=n=>page.locator('[data-action="navigate"][data-page="'+n+'"]').first();
+const nav=n=>routeLink(page,n);
 const wait=()=>page.locator('.progress-text').waitFor({state:'hidden',timeout:60000});
 const names=['배포 전 시험 알파','배포 전 시험 베타'];
 try {

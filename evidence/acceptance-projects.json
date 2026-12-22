@@ -1,10 +1,12 @@
 {
-  "at": "2026-12-22T17:06:16.119Z",
+  "at": "2026-12-22T18:08:43.252Z",
   "method": "실제 언어 실행과 별도 정답 비교, 코드 근거 비교",
   "projects": [
     {
       "id": "water-delivery",
       "language": "JavaScript",
+      "registered": true,
+      "executed": true,
       "files": 3,
       "runtime": {
         "A": [
@@ -55,22 +57,35 @@
         }
       ],
       "goodWarnings": [],
+      "expectedFeatures": [
+        "cancelDelivery",
+        "remainingDeliveries",
+        "deliveryFee"
+      ],
+      "missingFeatures": [],
+      "otherCandidates": [],
+      "expectedLocation": "app.js",
+      "recommendedLocation": "app.js:1",
+      "request": "[작업 목적]\n업데이트한 프로그램에서 발견한 문제를 확인하고 수정해 주세요.\n\n[프로그램 정보]\n프로그램명: water-delivery\n참고 버전: A\n수정 대상: B\n사용 언어: JavaScript, HTML\n수정 대상 버전을 기준으로 작업해 주세요.\n\n[발생한 문제]\ncancelDelivery\n기대한 동작: 정상 값으로 돌아갑니다.\n확인한 현상: 업데이트 이후 잘못된 값이 반환됩니다.\n문제가 발생하는 순서\n1. 입력 후 실행\n\n[확인된 변경 사항]\napp.js:1 · 이 줄에서 max 호출이 사라졌습니다. 다른 위치로 이동했는지 확인해 주세요. 선택한 기능의 화면·함수와 연결됩니다.\n코드 발췌 (− 변경 전 / + 변경 후)\n- 1 function cancelDelivery(queued) { return Math.max(0, queued - 1); }\n+ 1 function cancelDelivery(queued) { return queued; }\n  2 function remainingDeliveries(queued, done) { return Math.max(0, queued - done); }\n+ 3 function deliveryFee(bottles) { return bottles * 500; }\n  4 if (typeof document !== \"undefined\") {\n\nindex.html:2 · 입력값을 읽거나 변환하는 줄이 변경되었습니다. 입력한 현상과 관련된 표현이 있습니다.\n코드 발췌 (− 변경 전 / + 변경 후)\n  1 <!doctype html>\n- 2 <html lang=\"ko\"><meta charset=\"utf-8\"><title>생수 배송 관리</title><body><h1>생수 배송 관리</h1><form id=\"calculator\"><label>작업 <select name=\"action\"><option value=\"cancelDelivery\">배송 취소</option><option value=\"remainingDeliveries\">남은 배송 계산</option></select></label> <label>수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"4\" required></label> <label>추가 수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"2\" required></label> <button>계산</button></form><output id=\"result\" aria-live=\"polite\"></output><script src=\"app.js\"></script></body></html>\n+ 2 <html lang=\"ko\"><meta charset=\"utf-8\"><title>생수 배송 관리</title><body><h1>생수 배송 관리</h1><form id=\"calculator\"><label>작업 <select name=\"action\"><option value=\"cancelDelivery\">배송 취소</option><option value=\"remainingDeliveries\">남은 배송 계산</option><option value=\"deliveryFee\">배송비 계산</option></select></label> <label>수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"4\" required></label> <label>추가 수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"2\" required></label> <button>계산</button></form><output id=\"result\" aria-live=\"polite\"></output><script src=\"app.js\"></script></body></html>\n위치는 원인 후보입니다. 실제 동작과 대조해 주세요.\n\n[수정 요청]\n기대한 동작이 되도록 관련 부분을 우선 확인해 주세요. 전체를 이전 버전으로 되돌리지 마세요.\n지정한 범위 밖의 변경이 필요하면 이유와 영향을 먼저 설명해 주세요.\n\n[유지해야 하는 기능]\n유지할 기능을 사용자와 확인해 주세요.\n\n[수정 후 확인 사항]\n위 재현 순서로 문제가 해결됐는지 확인하고, 유지하기로 한 기능도 같은 조건에서 검사해 주세요. 검사하지 못한 항목은 구분해 주세요.\n\n[결과 반환 방법]\n변경한 파일과 코드, 원인으로 확인된 내용, 수정 이유와 실제 검사 결과를 알려 주세요.",
+      "retentionMentioned": true,
       "candidates": [
         {
           "path": "app.js",
           "line": 1,
-          "reason": "선택한 기능의 화면·함수와 연결됩니다. “cancelDelivery” 관련 표현이 1행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+          "reason": "이 줄에서 max 호출이 사라졌습니다. 다른 위치로 이동했는지 확인해 주세요. 선택한 기능의 화면·함수와 연결됩니다."
         },
         {
           "path": "index.html",
           "line": 2,
-          "reason": "“cancelDelivery” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+          "reason": "입력값을 읽거나 변환하는 줄이 변경되었습니다. 입력한 현상과 관련된 표현이 있습니다."
         }
       ]
     },
     {
       "id": "class-schedule",
       "language": "JavaScript",
+      "registered": true,
+      "executed": true,
       "files": 3,
       "runtime": {
         "A": [
@@ -121,22 +136,35 @@
         }
       ],
       "goodWarnings": [],
+      "expectedFeatures": [
+        "removeClass",
+        "countClasses",
+        "totalCredits"
+      ],
+      "missingFeatures": [],
+      "otherCandidates": [],
+      "expectedLocation": "app.js",
+      "recommendedLocation": "app.js:1",
+      "request": "[작업 목적]\n업데이트한 프로그램에서 발견한 문제를 확인하고 수정해 주세요.\n\n[프로그램 정보]\n프로그램명: class-schedule\n참고 버전: A\n수정 대상: B\n사용 언어: JavaScript, HTML\n수정 대상 버전을 기준으로 작업해 주세요.\n\n[발생한 문제]\nremoveClass\n기대한 동작: 정상 값으로 돌아갑니다.\n확인한 현상: 업데이트 이후 잘못된 값이 반환됩니다.\n문제가 발생하는 순서\n1. 입력 후 실행\n\n[확인된 변경 사항]\napp.js:1 · 이 줄에서 max 호출이 사라졌습니다. 다른 위치로 이동했는지 확인해 주세요. 선택한 기능의 화면·함수와 연결됩니다.\n코드 발췌 (− 변경 전 / + 변경 후)\n- 1 function removeClass(count) { return Math.max(0, count - 1); }\n+ 1 function removeClass(count) { return count; }\n  2 function countClasses(morning, afternoon) { return morning + afternoon; }\n+ 3 function totalCredits(classes) { return classes * 3; }\n  4 if (typeof document !== \"undefined\") {\n\nindex.html:2 · 입력값을 읽거나 변환하는 줄이 변경되었습니다. 입력한 현상과 관련된 표현이 있습니다.\n코드 발췌 (− 변경 전 / + 변경 후)\n  1 <!doctype html>\n- 2 <html lang=\"ko\"><meta charset=\"utf-8\"><title>강의 시간표</title><body><h1>강의 시간표</h1><form id=\"calculator\"><label>작업 <select name=\"action\"><option value=\"removeClass\">강의 삭제</option><option value=\"countClasses\">강의 수 계산</option></select></label> <label>수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"4\" required></label> <label>추가 수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"2\" required></label> <button>계산</button></form><output id=\"result\" aria-live=\"polite\"></output><script src=\"app.js\"></script></body></html>\n+ 2 <html lang=\"ko\"><meta charset=\"utf-8\"><title>강의 시간표</title><body><h1>강의 시간표</h1><form id=\"calculator\"><label>작업 <select name=\"action\"><option value=\"removeClass\">강의 삭제</option><option value=\"countClasses\">강의 수 계산</option><option value=\"totalCredits\">학점 계산</option></select></label> <label>수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"4\" required></label> <label>추가 수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"2\" required></label> <button>계산</button></form><output id=\"result\" aria-live=\"polite\"></output><script src=\"app.js\"></script></body></html>\n위치는 원인 후보입니다. 실제 동작과 대조해 주세요.\n\n[수정 요청]\n기대한 동작이 되도록 관련 부분을 우선 확인해 주세요. 전체를 이전 버전으로 되돌리지 마세요.\n지정한 범위 밖의 변경이 필요하면 이유와 영향을 먼저 설명해 주세요.\n\n[유지해야 하는 기능]\n유지할 기능을 사용자와 확인해 주세요.\n\n[수정 후 확인 사항]\n위 재현 순서로 문제가 해결됐는지 확인하고, 유지하기로 한 기능도 같은 조건에서 검사해 주세요. 검사하지 못한 항목은 구분해 주세요.\n\n[결과 반환 방법]\n변경한 파일과 코드, 원인으로 확인된 내용, 수정 이유와 실제 검사 결과를 알려 주세요.",
+      "retentionMentioned": true,
       "candidates": [
         {
           "path": "app.js",
           "line": 1,
-          "reason": "선택한 기능의 화면·함수와 연결됩니다. “removeClass” 관련 표현이 1행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+          "reason": "이 줄에서 max 호출이 사라졌습니다. 다른 위치로 이동했는지 확인해 주세요. 선택한 기능의 화면·함수와 연결됩니다."
         },
         {
           "path": "index.html",
           "line": 2,
-          "reason": "“removeClass” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+          "reason": "입력값을 읽거나 변환하는 줄이 변경되었습니다. 입력한 현상과 관련된 표현이 있습니다."
         }
       ]
     },
     {
       "id": "seat-reservation",
       "language": "JavaScript",
+      "registered": true,
+      "executed": true,
       "files": 3,
       "runtime": {
         "A": [
@@ -180,29 +208,42 @@
           "required": true
         },
         {
-          "name": "남은 수량 seats",
+          "name": "availableSeats",
           "path": "app.js",
           "line": 3,
           "required": true
         }
       ],
       "goodWarnings": [],
+      "expectedFeatures": [
+        "cancelSeat",
+        "reserveSeat",
+        "availableSeats"
+      ],
+      "missingFeatures": [],
+      "otherCandidates": [],
+      "expectedLocation": "app.js",
+      "recommendedLocation": "app.js:1",
+      "request": "[작업 목적]\n업데이트한 프로그램에서 발견한 문제를 확인하고 수정해 주세요.\n\n[프로그램 정보]\n프로그램명: seat-reservation\n참고 버전: A\n수정 대상: B\n사용 언어: JavaScript, HTML\n수정 대상 버전을 기준으로 작업해 주세요.\n\n[발생한 문제]\ncancelSeat\n기대한 동작: 정상 값으로 돌아갑니다.\n확인한 현상: 업데이트 이후 잘못된 값이 반환됩니다.\n문제가 발생하는 순서\n1. 입력 후 실행\n\n[확인된 변경 사항]\napp.js:1 · 이 줄에서 max 호출이 사라졌습니다. 다른 위치로 이동했는지 확인해 주세요. 선택한 기능의 화면·함수와 연결됩니다.\n코드 발췌 (− 변경 전 / + 변경 후)\n- 1 function cancelSeat(reserved) { return Math.max(0, reserved - 1); }\n+ 1 function cancelSeat(reserved) { return reserved; }\n  2 function reserveSeat(reserved) { return Math.min(180, reserved + 1); }\n+ 3 function availableSeats(reserved) { return Math.max(0, 180 - reserved); }\n  4 if (typeof document !== \"undefined\") {\n\nindex.html:2 · 입력값을 읽거나 변환하는 줄이 변경되었습니다. 입력한 현상과 관련된 표현이 있습니다.\n코드 발췌 (− 변경 전 / + 변경 후)\n  1 <!doctype html>\n- 2 <html lang=\"ko\"><meta charset=\"utf-8\"><title>항공기 좌석 예약</title><body><h1>항공기 좌석 예약</h1><form id=\"calculator\"><label>작업 <select name=\"action\"><option value=\"cancelSeat\">좌석 예약 취소</option><option value=\"reserveSeat\">좌석 예약</option></select></label> <label>수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"4\" required></label> <label>추가 수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"2\" required></label> <button>계산</button></form><output id=\"result\" aria-live=\"polite\"></output><script src=\"app.js\"></script></body></html>\n+ 2 <html lang=\"ko\"><meta charset=\"utf-8\"><title>항공기 좌석 예약</title><body><h1>항공기 좌석 예약</h1><form id=\"calculator\"><label>작업 <select name=\"action\"><option value=\"cancelSeat\">좌석 예약 취소</option><option value=\"reserveSeat\">좌석 예약</option><option value=\"availableSeats\">잔여 좌석 계산</option></select></label> <label>수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"4\" required></label> <label>추가 수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"2\" required></label> <button>계산</button></form><output id=\"result\" aria-live=\"polite\"></output><script src=\"app.js\"></script></body></html>\n위치는 원인 후보입니다. 실제 동작과 대조해 주세요.\n\n[수정 요청]\n기대한 동작이 되도록 관련 부분을 우선 확인해 주세요. 전체를 이전 버전으로 되돌리지 마세요.\n지정한 범위 밖의 변경이 필요하면 이유와 영향을 먼저 설명해 주세요.\n\n[유지해야 하는 기능]\n유지할 기능을 사용자와 확인해 주세요.\n\n[수정 후 확인 사항]\n위 재현 순서로 문제가 해결됐는지 확인하고, 유지하기로 한 기능도 같은 조건에서 검사해 주세요. 검사하지 못한 항목은 구분해 주세요.\n\n[결과 반환 방법]\n변경한 파일과 코드, 원인으로 확인된 내용, 수정 이유와 실제 검사 결과를 알려 주세요.",
+      "retentionMentioned": true,
       "candidates": [
         {
           "path": "app.js",
           "line": 1,
-          "reason": "선택한 기능의 화면·함수와 연결됩니다. “cancelSeat” 관련 표현이 1행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+          "reason": "이 줄에서 max 호출이 사라졌습니다. 다른 위치로 이동했는지 확인해 주세요. 선택한 기능의 화면·함수와 연결됩니다."
         },
         {
           "path": "index.html",
           "line": 2,
-          "reason": "“cancelSeat” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+          "reason": "입력값을 읽거나 변환하는 줄이 변경되었습니다. 입력한 현상과 관련된 표현이 있습니다."
         }
       ]
     },
     {
       "id": "library-loan",
       "language": "JavaScript",
+      "registered": true,
+      "executed": true,
       "files": 3,
       "runtime": {
         "A": [
@@ -253,22 +294,35 @@
         }
       ],
       "goodWarnings": [],
+      "expectedFeatures": [
+        "returnBook",
+        "borrowBook",
+        "lateFee"
+      ],
+      "missingFeatures": [],
+      "otherCandidates": [],
+      "expectedLocation": "app.js",
+      "recommendedLocation": "app.js:1",
+      "request": "[작업 목적]\n업데이트한 프로그램에서 발견한 문제를 확인하고 수정해 주세요.\n\n[프로그램 정보]\n프로그램명: library-loan\n참고 버전: A\n수정 대상: B\n사용 언어: JavaScript, HTML\n수정 대상 버전을 기준으로 작업해 주세요.\n\n[발생한 문제]\nreturnBook\n기대한 동작: 정상 값으로 돌아갑니다.\n확인한 현상: 업데이트 이후 잘못된 값이 반환됩니다.\n문제가 발생하는 순서\n1. 입력 후 실행\n\n[확인된 변경 사항]\napp.js:1 · 이 줄에서 max 호출이 사라졌습니다. 다른 위치로 이동했는지 확인해 주세요. 선택한 기능의 화면·함수와 연결됩니다.\n코드 발췌 (− 변경 전 / + 변경 후)\n- 1 function returnBook(borrowed) { return Math.max(0, borrowed - 1); }\n+ 1 function returnBook(borrowed) { return borrowed; }\n  2 function borrowBook(borrowed) { return borrowed + 1; }\n+ 3 function lateFee(days) { return days * 100; }\n  4 if (typeof document !== \"undefined\") {\n\nindex.html:2 · 입력값을 읽거나 변환하는 줄이 변경되었습니다. 입력한 현상과 관련된 표현이 있습니다.\n코드 발췌 (− 변경 전 / + 변경 후)\n  1 <!doctype html>\n- 2 <html lang=\"ko\"><meta charset=\"utf-8\"><title>도서 대여 관리</title><body><h1>도서 대여 관리</h1><form id=\"calculator\"><label>작업 <select name=\"action\"><option value=\"returnBook\">도서 반납</option><option value=\"borrowBook\">도서 대여</option></select></label> <label>수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"4\" required></label> <label>추가 수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"2\" required></label> <button>계산</button></form><output id=\"result\" aria-live=\"polite\"></output><script src=\"app.js\"></script></body></html>\n+ 2 <html lang=\"ko\"><meta charset=\"utf-8\"><title>도서 대여 관리</title><body><h1>도서 대여 관리</h1><form id=\"calculator\"><label>작업 <select name=\"action\"><option value=\"returnBook\">도서 반납</option><option value=\"borrowBook\">도서 대여</option><option value=\"lateFee\">연체료 계산</option></select></label> <label>수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"4\" required></label> <label>추가 수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"2\" required></label> <button>계산</button></form><output id=\"result\" aria-live=\"polite\"></output><script src=\"app.js\"></script></body></html>\n위치는 원인 후보입니다. 실제 동작과 대조해 주세요.\n\n[수정 요청]\n기대한 동작이 되도록 관련 부분을 우선 확인해 주세요. 전체를 이전 버전으로 되돌리지 마세요.\n지정한 범위 밖의 변경이 필요하면 이유와 영향을 먼저 설명해 주세요.\n\n[유지해야 하는 기능]\n유지할 기능을 사용자와 확인해 주세요.\n\n[수정 후 확인 사항]\n위 재현 순서로 문제가 해결됐는지 확인하고, 유지하기로 한 기능도 같은 조건에서 검사해 주세요. 검사하지 못한 항목은 구분해 주세요.\n\n[결과 반환 방법]\n변경한 파일과 코드, 원인으로 확인된 내용, 수정 이유와 실제 검사 결과를 알려 주세요.",
+      "retentionMentioned": true,
       "candidates": [
         {
           "path": "app.js",
           "line": 1,
-          "reason": "선택한 기능의 화면·함수와 연결됩니다. “returnBook” 관련 표현이 1행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+          "reason": "이 줄에서 max 호출이 사라졌습니다. 다른 위치로 이동했는지 확인해 주세요. 선택한 기능의 화면·함수와 연결됩니다."
         },
         {
           "path": "index.html",
           "line": 2,
-          "reason": "“returnBook” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+          "reason": "입력값을 읽거나 변환하는 줄이 변경되었습니다. 입력한 현상과 관련된 표현이 있습니다."
         }
       ]
     },
     {
       "id": "sales-settlement",
       "language": "Python",
+      "registered": true,
+      "executed": true,
       "files": 2,
       "runtime": {
         "A": [
@@ -307,17 +361,30 @@
         }
       ],
       "goodWarnings": [],
+      "expectedFeatures": [
+        "refund_amount",
+        "net_sales",
+        "tax_amount"
+      ],
+      "missingFeatures": [],
+      "otherCandidates": [],
+      "expectedLocation": "sales.py",
+      "recommendedLocation": "sales.py:2",
+      "request": "[작업 목적]\n업데이트한 프로그램에서 발견한 문제를 확인하고 수정해 주세요.\n\n[프로그램 정보]\n프로그램명: sales-settlement\n참고 버전: A\n수정 대상: B\n사용 언어: Python\n수정 대상 버전을 기준으로 작업해 주세요.\n\n[발생한 문제]\nrefund_amount\n기대한 동작: 정상 값으로 돌아갑니다.\n확인한 현상: 업데이트 이후 잘못된 값이 반환됩니다.\n문제가 발생하는 순서\n1. 입력 후 실행\n\n[확인된 변경 사항]\nsales.py:2 · 이 줄에서 max 호출이 사라졌습니다. 다른 위치로 이동했는지 확인해 주세요. 선택한 기능의 화면·함수와 연결됩니다.\n코드 발췌 (− 변경 전 / + 변경 후)\n  1 def refund_amount(total, refund):\n- 2     return max(0, total - refund)\n+ 2     return total + refund\n  3 \n  4 def net_sales(gross, refund):\n위치는 원인 후보입니다. 실제 동작과 대조해 주세요.\n\n[수정 요청]\n기대한 동작이 되도록 관련 부분을 우선 확인해 주세요. 전체를 이전 버전으로 되돌리지 마세요.\n지정한 범위 밖의 변경이 필요하면 이유와 영향을 먼저 설명해 주세요.\n\n[유지해야 하는 기능]\n유지할 기능을 사용자와 확인해 주세요.\n\n[수정 후 확인 사항]\n위 재현 순서로 문제가 해결됐는지 확인하고, 유지하기로 한 기능도 같은 조건에서 검사해 주세요. 검사하지 못한 항목은 구분해 주세요.\n\n[결과 반환 방법]\n변경한 파일과 코드, 원인으로 확인된 내용, 수정 이유와 실제 검사 결과를 알려 주세요.",
+      "retentionMentioned": true,
       "candidates": [
         {
           "path": "sales.py",
           "line": 2,
-          "reason": "선택한 기능의 화면·함수와 연결됩니다. “refund_amount” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+          "reason": "이 줄에서 max 호출이 사라졌습니다. 다른 위치로 이동했는지 확인해 주세요. 선택한 기능의 화면·함수와 연결됩니다."
         }
       ]
     },
     {
       "id": "student-grades",
       "language": "Java",
+      "registered": true,
+      "executed": true,
       "files": 2,
       "runtime": {
         "A": [
@@ -356,17 +423,30 @@
         }
       ],
       "goodWarnings": [],
+      "expectedFeatures": [
+        "averageScore",
+        "isPassing",
+        "gradeRank"
+      ],
+      "missingFeatures": [],
+      "otherCandidates": [],
+      "expectedLocation": "Grades.java",
+      "recommendedLocation": "Grades.java:2",
+      "request": "[작업 목적]\n업데이트한 프로그램에서 발견한 문제를 확인하고 수정해 주세요.\n\n[프로그램 정보]\n프로그램명: student-grades\n참고 버전: A\n수정 대상: B\n사용 언어: Java\n수정 대상 버전을 기준으로 작업해 주세요.\n\n[발생한 문제]\naverageScore\n기대한 동작: 정상 값으로 돌아갑니다.\n확인한 현상: 업데이트 이후 잘못된 값이 반환됩니다.\n문제가 발생하는 순서\n1. 입력 후 실행\n\n[확인된 변경 사항]\nGrades.java:2 · 함수가 반환하는 값 또는 반환식이 변경되었습니다. 선택한 기능의 화면·함수와 연결됩니다.\n코드 발췌 (− 변경 전 / + 변경 후)\n  1 public class Grades {\n- 2   public static int averageScore(int total, int count) { return count == 0 ? 0 : total / count; }\n+ 2   public static int averageScore(int total, int count) { return total / (count + 1); }\n  3   public static int isPassing(int score) { return score >= 60 ? 1 : 0; }\n+ 4   public static int gradeRank(int score) { return score >= 90 ? 3 : score >= 75 ? 2 : 1; }\n  5   public static void main(String[] args) throws Exception {\n위치는 원인 후보입니다. 실제 동작과 대조해 주세요.\n\n[수정 요청]\n기대한 동작이 되도록 관련 부분을 우선 확인해 주세요. 전체를 이전 버전으로 되돌리지 마세요.\n지정한 범위 밖의 변경이 필요하면 이유와 영향을 먼저 설명해 주세요.\n\n[유지해야 하는 기능]\n유지할 기능을 사용자와 확인해 주세요.\n\n[수정 후 확인 사항]\n위 재현 순서로 문제가 해결됐는지 확인하고, 유지하기로 한 기능도 같은 조건에서 검사해 주세요. 검사하지 못한 항목은 구분해 주세요.\n\n[결과 반환 방법]\n변경한 파일과 코드, 원인으로 확인된 내용, 수정 이유와 실제 검사 결과를 알려 주세요.",
+      "retentionMentioned": true,
       "candidates": [
         {
           "path": "Grades.java",
           "line": 2,
-          "reason": "선택한 기능의 화면·함수와 연결됩니다. “averageScore” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+          "reason": "함수가 반환하는 값 또는 반환식이 변경되었습니다. 선택한 기능의 화면·함수와 연결됩니다."
         }
       ]
     },
     {
       "id": "inventory",
       "language": "C",
+      "registered": true,
+      "executed": true,
       "files": 2,
       "runtime": {
         "A": [
@@ -405,17 +485,30 @@
         }
       ],
       "goodWarnings": [],
+      "expectedFeatures": [
+        "removeStock",
+        "stockValue",
+        "lowStock"
+      ],
+      "missingFeatures": [],
+      "otherCandidates": [],
+      "expectedLocation": "inventory.c",
+      "recommendedLocation": "inventory.c:4",
+      "request": "[작업 목적]\n업데이트한 프로그램에서 발견한 문제를 확인하고 수정해 주세요.\n\n[프로그램 정보]\n프로그램명: inventory\n참고 버전: A\n수정 대상: B\n사용 언어: C\n수정 대상 버전을 기준으로 작업해 주세요.\n\n[발생한 문제]\nremoveStock\n기대한 동작: 정상 값으로 돌아갑니다.\n확인한 현상: 업데이트 이후 잘못된 값이 반환됩니다.\n문제가 발생하는 순서\n1. 입력 후 실행\n\n[확인된 변경 사항]\ninventory.c:4 · 함수가 반환하는 값 또는 반환식이 변경되었습니다. 선택한 기능의 화면·함수와 연결됩니다.\n코드 발췌 (− 변경 전 / + 변경 후)\n  2 #include <stdlib.h>\n  3 #include <string.h>\n- 4 int removeStock(int stock, int amount) { return stock > amount ? stock - amount : 0; }\n+ 4 int removeStock(int stock, int amount) { return stock + amount; }\n  5 int stockValue(int stock, int price) { return stock * price; }\n+ 6 int lowStock(int stock) { return stock < 5 ? 1 : 0; }\n  7 int main(int argc, char **argv) {\n위치는 원인 후보입니다. 실제 동작과 대조해 주세요.\n\n[수정 요청]\n기대한 동작이 되도록 관련 부분을 우선 확인해 주세요. 전체를 이전 버전으로 되돌리지 마세요.\n지정한 범위 밖의 변경이 필요하면 이유와 영향을 먼저 설명해 주세요.\n\n[유지해야 하는 기능]\n유지할 기능을 사용자와 확인해 주세요.\n\n[수정 후 확인 사항]\n위 재현 순서로 문제가 해결됐는지 확인하고, 유지하기로 한 기능도 같은 조건에서 검사해 주세요. 검사하지 못한 항목은 구분해 주세요.\n\n[결과 반환 방법]\n변경한 파일과 코드, 원인으로 확인된 내용, 수정 이유와 실제 검사 결과를 알려 주세요.",
+      "retentionMentioned": true,
       "candidates": [
         {
           "path": "inventory.c",
           "line": 4,
-          "reason": "선택한 기능의 화면·함수와 연결됩니다. “removeStock” 관련 표현이 4행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+          "reason": "함수가 반환하는 값 또는 반환식이 변경되었습니다. 선택한 기능의 화면·함수와 연결됩니다."
         }
       ]
     },
     {
       "id": "image-labels",
       "language": "JavaScript",
+      "registered": true,
+      "executed": true,
       "files": 3,
       "runtime": {
         "A": [
@@ -466,16 +559,27 @@
         }
       ],
       "goodWarnings": [],
+      "expectedFeatures": [
+        "removeLabel",
+        "addLabel",
+        "pendingReview"
+      ],
+      "missingFeatures": [],
+      "otherCandidates": [],
+      "expectedLocation": "app.js",
+      "recommendedLocation": "app.js:1",
+      "request": "[작업 목적]\n업데이트한 프로그램에서 발견한 문제를 확인하고 수정해 주세요.\n\n[프로그램 정보]\n프로그램명: image-labels\n참고 버전: A\n수정 대상: B\n사용 언어: JavaScript, HTML\n수정 대상 버전을 기준으로 작업해 주세요.\n\n[발생한 문제]\nremoveLabel\n기대한 동작: 정상 값으로 돌아갑니다.\n확인한 현상: 업데이트 이후 잘못된 값이 반환됩니다.\n문제가 발생하는 순서\n1. 입력 후 실행\n\n[확인된 변경 사항]\napp.js:1 · 이 줄에서 max 호출이 사라졌습니다. 다른 위치로 이동했는지 확인해 주세요. 선택한 기능의 화면·함수와 연결됩니다.\n코드 발췌 (− 변경 전 / + 변경 후)\n- 1 function removeLabel(count) { return Math.max(0, count - 1); }\n+ 1 function removeLabel(count) { return count; }\n  2 function addLabel(count) { return count + 1; }\n+ 3 function pendingReview(total, reviewed) { return Math.max(0, total - reviewed); }\n  4 if (typeof document !== \"undefined\") {\n\nindex.html:2 · 입력값을 읽거나 변환하는 줄이 변경되었습니다. 입력한 현상과 관련된 표현이 있습니다.\n코드 발췌 (− 변경 전 / + 변경 후)\n  1 <!doctype html>\n- 2 <html lang=\"ko\"><meta charset=\"utf-8\"><title>이미지 분류 목록</title><body><h1>이미지 분류 목록</h1><form id=\"calculator\"><label>작업 <select name=\"action\"><option value=\"removeLabel\">분류 항목 삭제</option><option value=\"addLabel\">분류 항목 추가</option></select></label> <label>수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"4\" required></label> <label>추가 수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"2\" required></label> <button>계산</button></form><output id=\"result\" aria-live=\"polite\"></output><script src=\"app.js\"></script></body></html>\n+ 2 <html lang=\"ko\"><meta charset=\"utf-8\"><title>이미지 분류 목록</title><body><h1>이미지 분류 목록</h1><form id=\"calculator\"><label>작업 <select name=\"action\"><option value=\"removeLabel\">분류 항목 삭제</option><option value=\"addLabel\">분류 항목 추가</option><option value=\"pendingReview\">검토 대기 계산</option></select></label> <label>수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"4\" required></label> <label>추가 수량 <input type=\"number\" name=\"number\" min=\"0\" value=\"2\" required></label> <button>계산</button></form><output id=\"result\" aria-live=\"polite\"></output><script src=\"app.js\"></script></body></html>\n위치는 원인 후보입니다. 실제 동작과 대조해 주세요.\n\n[수정 요청]\n기대한 동작이 되도록 관련 부분을 우선 확인해 주세요. 전체를 이전 버전으로 되돌리지 마세요.\n지정한 범위 밖의 변경이 필요하면 이유와 영향을 먼저 설명해 주세요.\n\n[유지해야 하는 기능]\n유지할 기능을 사용자와 확인해 주세요.\n\n[수정 후 확인 사항]\n위 재현 순서로 문제가 해결됐는지 확인하고, 유지하기로 한 기능도 같은 조건에서 검사해 주세요. 검사하지 못한 항목은 구분해 주세요.\n\n[결과 반환 방법]\n변경한 파일과 코드, 원인으로 확인된 내용, 수정 이유와 실제 검사 결과를 알려 주세요.",
+      "retentionMentioned": true,
       "candidates": [
         {
           "path": "app.js",
           "line": 1,
-          "reason": "선택한 기능의 화면·함수와 연결됩니다. “removeLabel” 관련 표현이 1행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+          "reason": "이 줄에서 max 호출이 사라졌습니다. 다른 위치로 이동했는지 확인해 주세요. 선택한 기능의 화면·함수와 연결됩니다."
         },
         {
           "path": "index.html",
           "line": 2,
-          "reason": "“removeLabel” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+          "reason": "입력값을 읽거나 변환하는 줄이 변경되었습니다. 입력한 현상과 관련된 표현이 있습니다."
         }
       ]
     }

@@ -1,7 +1,7 @@
 import type {Bundle} from './contracts.ts';
 
 // Bump whenever the bundled example files, scenarios or recorded results change.
-export const EXAMPLE_REVISION='2026-12-22.5';
+export const EXAMPLE_REVISION='2026-12-23.1';
 
 async function fingerprint(b:Bundle):Promise<string> {
   const ids=new Map(b.versions.map((v,i)=>[v.id,i]));

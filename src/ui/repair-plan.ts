@@ -35,8 +35,8 @@ export function repairPlanView(b:Bundle|undefined,before:string,after:string,ana
       button('직접 검사 기록','feature-check','test','quiet','data-id="'+esc(f.id)+'"')+
       button('목록에서 제외','exclude-feature','close','quiet','data-id="'+esc(f.id)+'"')+'</div></article>';
   });
-  const groupLabels:Record<string,string>={changed:'변경된 기능',added:'추가한 기능',existing:'기존 기능',moved:'이동한 기능',removed:'삭제된 기능',review:'추가 확인할 후보'};
-  const groups=['changed','added','existing','moved','removed','review'].map(k=>({key:k,rows:featureRows.filter((_,i)=>!reviews[i].excluded&&reviews[i].category===k)})).filter(g=>g.rows.length);
+  const groupLabels:Record<string,string>={changed:'직접 변경된 기능',affected:'변경의 영향을 받을 수 있는 기능',added:'추가한 기능',existing:'기존 기능',moved:'이동한 기능',removed:'삭제된 기능',review:'추가 확인할 후보'};
+  const groups=['changed','affected','added','existing','moved','removed','review'].map(k=>({key:k,rows:featureRows.filter((_,i)=>!reviews[i].excluded&&reviews[i].category===k)})).filter(g=>g.rows.length);
   const groupedRows=groups.map((g,i)=>'<details class="feature-group" data-feature-group data-persist-detail="group-'+g.key+'" '+(i===0?'open':'')+'><summary>'+groupLabels[g.key]+' <small>'+g.rows.length+'개</small></summary>'+
     g.rows.slice(0,5).join('')+(g.rows.length>5?'<details data-persist-detail="more-'+g.key+'"><summary>나머지 '+(g.rows.length-5)+'개 보기</summary>'+g.rows.slice(5).join('')+'</details>':'')+'</details>').join('');
   const excludedCount=reviews.filter(f=>f.excluded).length;

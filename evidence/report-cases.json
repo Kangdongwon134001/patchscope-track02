@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-22T17:05:15.301Z",
+  "at": "2026-12-22T18:08:47.426Z",
   "results": [
     {
       "name": "Memora",
@@ -35,7 +35,7 @@
         },
         {
           "name": "선택 모드",
-          "category": "changed"
+          "category": "affected"
         },
         {
           "name": "시작",
@@ -43,14 +43,14 @@
         },
         {
           "name": "표시 완료",
+          "category": "affected"
+        },
+        {
+          "name": "playAction",
           "category": "changed"
         },
         {
-          "name": "play action",
-          "category": "changed"
-        },
-        {
-          "name": "active 행",
+          "name": "activeRows",
           "category": "review"
         },
         {
@@ -59,14 +59,14 @@
         },
         {
           "name": "파일 가져오기",
-          "category": "changed"
+          "category": "affected"
         },
         {
-          "name": "onbit art",
+          "name": "onbitArt",
           "category": "review"
         },
         {
-          "name": "onbit bottle",
+          "name": "onbitBottle",
           "category": "review"
         }
       ],
@@ -88,7 +88,7 @@
           "category": "changed"
         },
         {
-          "name": "clear completed",
+          "name": "clearCompleted",
           "category": "added"
         }
       ],
