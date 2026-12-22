@@ -1,4 +1,5 @@
 import {startTestApp} from './helpers/app-server.mjs';
+import {skipGuide} from './helpers/preview.mjs';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
@@ -14,7 +15,7 @@ try{
   await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});checks.push('키보드 이동 및 빈 입력 안내');
   await action('guided-experience').click();await page.locator('.guided-modal[open]').waitFor();
   assert.ok(await dialog.locator('[data-action="guide-next"]').isDisabled());
-  await dialog.locator('[data-action="guide-skip"]').click();await page.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
+  await skipGuide(page);await page.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
   await page.locator('[data-action="content-tab"][data-id="code"]').click();await page.getByLabel('비교할 파일').waitFor();
   checks.push('체험 안내와 코드 비교');
   for(const [width,height] of [[1440,900],[768,1024],[390,844]]){

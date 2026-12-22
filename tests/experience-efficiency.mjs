@@ -5,6 +5,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {startTestApp} from './helpers/app-server.mjs';
+import {waitForGuide} from './helpers/preview.mjs';
 import {unzipSync} from 'fflate';
 import {staticServer} from '../runner/cli.mjs';
 import {createBridge} from '../runner/bridge.mjs';
@@ -65,6 +66,7 @@ try {
   result.patchscope.actions++;await page.goto(origin);
   await click(act('guided-experience'));
   await click(dlg().locator('[data-action="guide-skip"]'));
+  await waitForGuide(page);
   await page.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
   await page.locator('[data-change="after"]').waitFor({timeout:60000});
   const beforeId=await page.locator('[data-change="before"]').inputValue(),afterId=await page.locator('[data-change="after"]').inputValue();

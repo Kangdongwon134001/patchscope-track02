@@ -5,6 +5,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import {navigate} from './helpers/navigate.mjs';
+import {skipGuide} from './helpers/preview.mjs';
 const server=process.env.PATCHSCOPE_URL?undefined:await preview({preview:{host:'127.0.0.1',port:4190},logLevel:'error'});
 const url=process.env.PATCHSCOPE_URL??'http://127.0.0.1:'+server.httpServer.address().port+'/';
 const browser=await chromium.launch({headless:true,...(process.env.PATCHSCOPE_BROWSER?{executablePath:process.env.PATCHSCOPE_BROWSER}:{})});
@@ -28,7 +29,7 @@ try{
     results.push({width,height,screen:'home/guide',violations});
   }
   await page.setViewportSize({width:1440,height:900});await action('guided-experience').click();
-  await page.locator('dialog[open] [data-action="guide-skip"]').click();
+  await skipGuide(page);
   await page.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
   await page.locator('[data-action="content-tab"]').first().waitFor({timeout:60000});
   for(const [width,height] of sizes){

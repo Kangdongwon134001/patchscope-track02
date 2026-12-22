@@ -1,12 +1,7 @@
 import {navigate} from './navigate.mjs';
-export async function openPreview(page){
-  const dialog=page.locator('dialog[open]');
-  if(await dialog.isVisible())await dialog.locator('[data-action="close-modal"]').first().click();
-  await navigate(page,'home');
+export async function waitForGuide(page) {
   const diagnostic=message=>{if(message.type()==='error')console.error('브라우저 검사 · '+message.text());};
   page.on('console',diagnostic);
-  await page.locator('[data-action="guided-experience"]').click();
-  await page.locator('dialog[open] [data-action="guide-skip"]').click();
   try {
     await page.waitForFunction(()=>{
       const toast=document.querySelector('#toast');
@@ -19,6 +14,17 @@ export async function openPreview(page){
     console.error('체험 화면 진단 · '+page.url()+'\n'+(await page.locator('body').innerText()).slice(0,4500));
     throw error;
   } finally {page.off('console',diagnostic);}
+}
+export async function skipGuide(page) {
+  await page.locator('dialog[open] [data-action="guide-skip"]').click();
+  await waitForGuide(page);
+}
+export async function openPreview(page){
+  const dialog=page.locator('dialog[open]');
+  if(await dialog.isVisible())await dialog.locator('[data-action="close-modal"]').first().click();
+  await navigate(page,'home');
+  await page.locator('[data-action="guided-experience"]').click();
+  await skipGuide(page);
   await page.locator('.progress-text').waitFor({state:'hidden',timeout:60000});
   await page.getByRole('heading',{name:/^(변경 내용|전체 검사 결과)$/}).waitFor({timeout:60000});
   await navigate(page,'project');

@@ -1,4 +1,6 @@
 import {chromium} from 'playwright';
+import {skipGuide} from './helpers/preview.mjs';
+import {navigate} from './helpers/navigate.mjs';
 import {preview} from 'vite';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
@@ -19,9 +21,8 @@ try{
   }
   await frame(0).locator('[data-action="start"]').waitFor();await frame(1).locator('[data-action="stop"]').waitFor();
   checks.push('A에서 종료, B에서 종료 차이 확인');
-  await p.locator('dialog [data-action="guide-skip"]').click();
-  await p.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
-  await p.locator('.workspace-sidebar [data-primary-page="project"]').click();
+  await skipGuide(p);
+  await navigate(p,'project');
   await p.getByText('Memora 버전 직접 체험',{exact:true}).click();await p.locator('[data-action="preview-example"]').click();
   for(const [version,undo] of [['partial',false],['fixed',true]]){
     const right=frame(1);await p.locator('dialog [data-preview-version="1"]').selectOption(version);

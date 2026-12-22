@@ -1,4 +1,5 @@
 import {navigate,routeLink} from './helpers/navigate.mjs';
+import {skipGuide} from './helpers/preview.mjs';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -26,7 +27,7 @@ try {
   const url='http://127.0.0.1:'+server.address().port+prefix;
   await page.goto(url);await page.getByRole('heading',{name:/프로그램을 수정한 뒤/}).waitFor();
   await page.locator('[data-action="guided-experience"]').click();
-  await page.locator('dialog [data-action="guide-skip"]').click();
+  await skipGuide(page);
   await page.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
   await page.locator('[data-action="content-tab"][data-id="files"]').click();
   await page.getByText(/test-fault.js/).first().waitFor();
