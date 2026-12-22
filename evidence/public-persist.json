@@ -1,0 +1,13 @@
+{
+  "phase": "verify",
+  "url": "https://kangdongwon134001.github.io/patchscope-track02/",
+  "at": "2026-12-22T14:56:36.985Z",
+  "checks": [
+    "기존 브라우저 첫 접근 버전 3.1.3에서 새로고침 확인",
+    "배포 전 시험 알파 기존 기능과 유지 조건 분리 확인",
+    "배포 전 시험 베타 기존 기능과 유지 조건 분리 확인",
+    "새로고침 후 저장 상태 확인"
+  ],
+  "errors": [],
+  "testedBuild": "2e277dc5d4253404514eaddbf8fe5f5198487565"
+}

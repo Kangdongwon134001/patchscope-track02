@@ -1,0 +1,37 @@
+{
+  "url": "https://kangdongwon134001.github.io/patchscope-track02/",
+  "at": "2026-12-22T14:56:04.331Z",
+  "provider": "mock only",
+  "checks": [
+    {
+      "name": "API 키 없는 독립 프로젝트 등록 및 기본 분석",
+      "pass": true
+    },
+    {
+      "name": "잘못된 키·한도 초과·네트워크 실패 표시",
+      "pass": true
+    },
+    {
+      "name": "모의 연결·모델 변경·전송 범위 미리보기와 동의",
+      "pass": true
+    },
+    {
+      "name": "근거 이동·수정 비교·파일 및 요청서 다운로드",
+      "pass": true
+    },
+    {
+      "name": "답변 생성 중지와 연결 해제",
+      "pass": true
+    },
+    {
+      "name": "프로젝트별 대화 분리·저장소에 키 없음",
+      "pass": true
+    },
+    {
+      "name": "Memora 예시 질문과 모의 AI 근거 표시",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "testedBuild": "2e277dc5d4253404514eaddbf8fe5f5198487565"
+}

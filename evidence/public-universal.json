@@ -1,0 +1,88 @@
+{
+  "url": "https://kangdongwon134001.github.io/patchscope-track02/",
+  "at": "2026-12-22T14:55:53.272Z",
+  "results": [
+    {
+      "name": "shop 등록과 실제 소스 분석",
+      "pass": true
+    },
+    {
+      "name": "shop 선택·문제 입력·수정 요청서",
+      "pass": true
+    },
+    {
+      "name": "shop C 등록과 수동 검사 기록",
+      "pass": true
+    },
+    {
+      "name": "ledger 등록과 실제 소스 분석",
+      "pass": true
+    },
+    {
+      "name": "ledger 선택·문제 입력·수정 요청서",
+      "pass": true
+    },
+    {
+      "name": "ledger C 등록과 수동 검사 기록",
+      "pass": true
+    },
+    {
+      "name": "notes 등록과 실제 소스 분석",
+      "pass": true
+    },
+    {
+      "name": "notes 선택·문제 입력·수정 요청서",
+      "pass": true
+    },
+    {
+      "name": "notes C 등록과 수동 검사 기록",
+      "pass": true
+    },
+    {
+      "name": "data 등록과 실제 소스 분석",
+      "pass": true
+    },
+    {
+      "name": "data 선택·문제 입력·수정 요청서",
+      "pass": true
+    },
+    {
+      "name": "data C 등록과 수동 검사 기록",
+      "pass": true
+    },
+    {
+      "name": "java 등록과 실제 소스 분석",
+      "pass": true
+    },
+    {
+      "name": "java 선택·문제 입력·수정 요청서",
+      "pass": true
+    },
+    {
+      "name": "java C 등록과 수동 검사 기록",
+      "pass": true
+    },
+    {
+      "name": "cpp 등록과 실제 소스 분석",
+      "pass": true
+    },
+    {
+      "name": "cpp 선택·문제 입력·수정 요청서",
+      "pass": true
+    },
+    {
+      "name": "cpp C 등록과 수동 검사 기록",
+      "pass": true
+    },
+    {
+      "name": "프로젝트 전환과 새로고침 후 기능·문제 분리",
+      "pass": true
+    },
+    {
+      "name": "소스 직접 붙여넣기 등록",
+      "pass": true
+    }
+  ],
+  "errors": [],
+  "testedBuild": "2e277dc5d4253404514eaddbf8fe5f5198487565"
+}

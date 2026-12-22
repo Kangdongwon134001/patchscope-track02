@@ -1,0 +1,12 @@
+{
+  "url": "https://kangdongwon134001.github.io/patchscope-track02/",
+  "at": "2026-12-22T14:54:40.068Z",
+  "checks": [
+    "로그인 없는 첫 화면과 키 없는 체험",
+    "예시 파일 실제 다운로드와 ZIP 내용 확인",
+    "Memora 수정 전후 직접 조작과 저장된 검사 결과",
+    "수정 요청서 편집과 복사"
+  ],
+  "errors": [],
+  "testedBuild": "2e277dc5d4253404514eaddbf8fe5f5198487565"
+}

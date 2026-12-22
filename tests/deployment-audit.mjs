@@ -26,15 +26,16 @@ try {
         await dialog().locator('[data-action="pair-paste-load"][data-side="'+side+'"]').click();
       }
       await dialog().getByRole('button',{name:'변경된 부분 확인하기'}).click();await wait();
-      await nav('plan').click();await page.locator('[data-feature-row] select').first().selectOption('keep');
+      await nav('plan').click();await page.locator('[data-feature-row] select').first().selectOption(i?'none':'keep');
       await page.getByRole('button',{name:'수정 조건 저장'}).click();
+      await page.getByText('수정 조건을 저장했습니다.').waitFor();
       checks.push(name+' 등록 및 유지 조건 저장');
     }
   } else {
     const meta=page.locator('meta[name="patchscope-version"]');
     const initial=await meta.count()?await meta.getAttribute('content'):null;
     await page.reload({waitUntil:'networkidle'});
-    await page.locator('meta[name="patchscope-version"]').waitFor();
+    await page.locator('meta[name="patchscope-version"]').waitFor({state:'attached'});
     if(process.env.PATCHSCOPE_EXPECT_VERSION)assert.equal(await page.locator('meta[name="patchscope-version"]').getAttribute('content'),process.env.PATCHSCOPE_EXPECT_VERSION);
     checks.push('기존 브라우저 첫 접근 버전 '+(initial??'이전 버전')+'에서 새로고침 확인');
     await action('go-home').first().click();await action('projects').first().click();
@@ -45,11 +46,12 @@ try {
       const text=(await page.locator('[data-feature-row]').allTextContents()).join(' ');
       assert.match(text,i?/calculateSeedBeta/:/calculateSeedAlpha/);
       assert.doesNotMatch(text,i?/calculateSeedAlpha/:/calculateSeedBeta/);
-      assert.equal(await page.locator('[data-feature-row] select').first().inputValue(),'keep');
+      assert.equal(await page.locator('[data-feature-row] select').first().inputValue(),i?'none':'keep');
       checks.push(name+' 기존 기능과 유지 조건 분리 확인');
     }
-    await page.reload({waitUntil:'networkidle'});await nav('plan').click();
-    assert.equal(await page.locator('[data-feature-row] select').first().inputValue(),'keep');
+    await page.reload({waitUntil:'networkidle'});
+    await page.getByRole('button',{name:'작업 계속하기'}).click();await nav('plan').click();
+    assert.equal(await page.locator('[data-feature-row] select').first().inputValue(),'none');
     checks.push('새로고침 후 저장 상태 확인');
   }
   assert.deepEqual(errors,[]);
