@@ -31,6 +31,7 @@ let state:ViewState={settings:await settings(),projects:[],page:'home',progress:
   bridgeConnected:false,
   visualId:'',visualThreshold:0.1,visualMode:'slider',slider:50};
 let analysisToken=0, visualToken=0, recheckToken=0, toastTimer:ReturnType<typeof setTimeout>, modal:HTMLDialogElement|undefined;
+let renderedPage:Page|undefined;
 let analysisController:AbortController|undefined;
 let recheckController:AbortController|undefined;
 let historyReady=false,restoringHistory=false,lastHistoryKey='';
@@ -89,6 +90,12 @@ function restorePlanDraft(form:HTMLFormElement,values:PlanControl[]) {
 function render() {
   syncAiProject(state);
   syncHistory();
+  // Keep expanded sections open when background analysis refreshes the same page.
+  const detailStates=new Map<string,boolean[]>();
+  if(renderedPage===state.page)app.querySelectorAll<HTMLDetailsElement>('details').forEach(detail=>{
+    const key=detail.querySelector(':scope > summary')?.textContent?.trim()??'';
+    const values=detailStates.get(key)??[];values.push(detail.open);detailStates.set(key,values);
+  });
   // Background analysis can finish while the user is editing the plan.
   // Preserve the live form across that render so entered conditions are not lost.
   const previous=state.page==='plan'?app.querySelector<HTMLFormElement>('[data-form="repair-plan"]'):null;
@@ -98,6 +105,15 @@ function render() {
   const recheckDetailOpen=state.page==='recheck'?app.querySelector<HTMLDetailsElement>('.recheck-detail')?.open:undefined;
   document.documentElement.dataset.theme=state.settings.theme;
   app.innerHTML=shell(state);
+  if(renderedPage===state.page) {
+    const positions=new Map<string,number>();
+    app.querySelectorAll<HTMLDetailsElement>('details').forEach(detail=>{
+      const key=detail.querySelector(':scope > summary')?.textContent?.trim()??'';
+      const index=positions.get(key)??0;positions.set(key,index+1);
+      const open=detailStates.get(key)?.[index];if(open!==undefined)detail.open=open;
+    });
+  }
+  renderedPage=state.page;
   if(recheckDetailOpen!==undefined){const detail=app.querySelector<HTMLDetailsElement>('.recheck-detail');if(detail)detail.open=recheckDetailOpen;}
   const current=state.page==='plan'?app.querySelector<HTMLFormElement>('[data-form="repair-plan"]'):null;
   if(current) {

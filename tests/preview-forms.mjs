@@ -23,7 +23,12 @@ try{
   checks.push('A에서 종료, B에서 종료 차이 확인');
   await skipGuide(p);
   await navigate(p,'project');
-  await p.getByText('Memora 버전 직접 체험',{exact:true}).click();await p.locator('[data-action="preview-example"]').click();
+  const previewSection=p.getByText('Memora 버전 직접 체험',{exact:true});await previewSection.click();
+  const oldTheme=await p.locator('html').getAttribute('data-theme');
+  await p.locator('[data-action="theme"]').first().click();
+  await p.waitForFunction(theme=>document.documentElement.dataset.theme!==theme,oldTheme);
+  assert.equal(await previewSection.locator('xpath=..').evaluate(el=>el.open),true);
+  await p.locator('[data-action="preview-example"]').click();
   for(const [version,undo] of [['partial',false],['fixed',true]]){
     const right=frame(1);await p.locator('dialog [data-preview-version="1"]').selectOption(version);
     await right.locator('[data-action="start"]').click();await right.locator('[data-action="stop"]').click();
