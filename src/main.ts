@@ -1153,7 +1153,10 @@ async function handleAction(el:HTMLElement) {
 }
 document.addEventListener('click',e=>{
   const el=(e.target as Element).closest<HTMLElement>('[data-action]');if(!el)return;
-  e.preventDefault();void handleAction(el).catch(e=>{tell(errText(e),true);modalMessage(errText(e),true);});
+  e.preventDefault();void handleAction(el).catch(e=>{
+    if(import.meta.env.DEV)console.error('[PatchScope 개발 검사]',e instanceof Error?e.stack:String(e));
+    tell(errText(e),true);modalMessage(errText(e),true);
+  });
 });
 document.addEventListener('change',e=>{
   const el=e.target as HTMLInputElement|HTMLSelectElement;

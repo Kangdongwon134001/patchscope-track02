@@ -3,9 +3,19 @@ export async function openPreview(page){
   const dialog=page.locator('dialog[open]');
   if(await dialog.isVisible())await dialog.locator('[data-action="close-modal"]').first().click();
   await navigate(page,'home');
+  const diagnostic=message=>{if(message.type()==='error')console.error('브라우저 검사 · '+message.text());};
+  page.on('console',diagnostic);
   await page.locator('[data-action="guided-experience"]').click();
   await page.locator('dialog[open] [data-action="guide-skip"]').click();
-  await page.getByText('선택한 버전과 저장된 검사 결과를 불러왔습니다.',{exact:true}).waitFor({timeout:60000});
+  try {
+    await page.waitForFunction(()=>{
+      const toast=document.querySelector('#toast');
+      return toast?.textContent?.includes('선택한 버전과 저장된 검사 결과를 불러왔습니다.') ||
+        (toast?.classList.contains('error-toast')&&!!toast.textContent);
+    },{},{timeout:60000});
+    const toast=page.locator('#toast');
+    if(await toast.evaluate(el=>el.classList.contains('error-toast')))throw Error(await toast.innerText());
+  } finally {page.off('console',diagnostic);}
   await page.locator('.progress-text').waitFor({state:'hidden',timeout:60000});
   await page.getByRole('heading',{name:/^(변경 내용|전체 검사 결과)$/}).waitFor({timeout:60000});
   await navigate(page,'project');
