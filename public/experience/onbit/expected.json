@@ -1,0 +1,26 @@
+{
+  "description": "설계한 기대 결과이며 실제 실행 결과와 별도입니다.",
+  "versions": {
+    "before": {
+      "q-stop": "pass",
+      "q-start": "pass",
+      "q-bottle": "pass",
+      "q-match": "pass",
+      "q-sequence": "pass"
+    },
+    "fault": {
+      "q-stop": "fail",
+      "q-start": "pass",
+      "q-bottle": "pass",
+      "q-match": "pass",
+      "q-sequence": "pass"
+    },
+    "fixed": {
+      "q-stop": "pass",
+      "q-start": "pass",
+      "q-bottle": "pass",
+      "q-match": "pass",
+      "q-sequence": "pass"
+    }
+  }
+}

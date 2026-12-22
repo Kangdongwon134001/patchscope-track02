@@ -1,0 +1,50 @@
+[
+  {
+    "project": "quiz",
+    "version": "after",
+    "scenarios": 8,
+    "repeat": 2,
+    "mismatches": [],
+    "durationMs": 7242
+  },
+  {
+    "project": "quiz",
+    "version": "fault",
+    "scenarios": 8,
+    "repeat": 2,
+    "mismatches": [],
+    "durationMs": 10776
+  },
+  {
+    "project": "tasks",
+    "version": "before",
+    "scenarios": 6,
+    "repeat": 2,
+    "mismatches": [],
+    "durationMs": 3870
+  },
+  {
+    "project": "tasks",
+    "version": "after",
+    "scenarios": 6,
+    "repeat": 2,
+    "mismatches": [],
+    "durationMs": 6688
+  },
+  {
+    "project": "calculator",
+    "version": "before",
+    "scenarios": 6,
+    "repeat": 2,
+    "mismatches": [],
+    "durationMs": 4045
+  },
+  {
+    "project": "calculator",
+    "version": "after",
+    "scenarios": 6,
+    "repeat": 2,
+    "mismatches": [],
+    "durationMs": 7245
+  }
+]

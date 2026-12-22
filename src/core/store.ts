@@ -1,8 +1,8 @@
 import Dexie, { type Table } from 'dexie';
 import { bundleSchema, uid, now, type Bundle } from './contracts.ts';
 
-export type Settings = {theme: 'light' | 'dark'; selected: string; before: string; after: string; minSamples: number; ratePp: number; timePct: number; includeGenerated: boolean; excludePatterns:string};
-export const defaultSettings: Settings = {theme: 'light', selected: '', before: '', after: '', minSamples: 5, ratePp: 10, timePct: 20, includeGenerated: false,excludePatterns:''};
+export type Settings = {theme: 'light' | 'dark'; mode:'simple'|'detail'; selected: string; before: string; after: string; minSamples: number; ratePp: number; timePct: number; includeGenerated: boolean; excludePatterns:string};
+export const defaultSettings: Settings = {theme: 'light',mode:'simple', selected: '', before: '', after: '', minSamples: 5, ratePp: 10, timePct: 20, includeGenerated: false,excludePatterns:''};
 class PatchDatabase extends Dexie {
   projects!: Table<Bundle, string>;
   preferences!: Table<{key: string; value: Settings}, string>;

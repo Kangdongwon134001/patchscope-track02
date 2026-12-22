@@ -6,6 +6,7 @@ import { issuesFor } from '../core/issues.ts';
 import { compareElements } from '../core/visual.ts';
 import { activeVisual, currentVersions, pages, type ViewState } from './state.ts';
 import { esc, icon, mark, button, pill, empty, heading, number, date, select, field } from './components.ts';
+import {easyShell,recheckView} from './easy.ts';
 
 const action = (label:string, a:string, i?:string, cls='secondary', attrs='') => button(label,a,i,cls,attrs);
 const data = (key:string,value:string) => 'data-' + key + '="' + esc(value) + '"';
@@ -28,6 +29,7 @@ function versionBar(s:ViewState) {
     (s.progress!==null?'<span role="status" class="progress-text">분석 '+s.progress+'%</span>':action('다시 분석','analyze','refresh','quiet'))+'</div>';
 }
 export function shell(s:ViewState) {
+  if(s.settings.mode==='simple'||s.page==='home')return easyShell(s);
   const b=s.bundle, pageName=pages.find(p=>p[0]===s.page)?.[1] ?? '검증 개요';
   const nav=pages.map(([id,label,ico])=>'<button type="button" class="nav-item '+(s.page===id?'active':'')+'" data-action="navigate" data-page="'+id+'" '+(s.page===id?'aria-current="page"':'')+'>'+icon(ico)+'<span>'+label+'</span></button>').join('');
   return '<div class="app-shell"><aside class="sidebar"><div class="brand">'+mark+'<div><strong>PatchScope</strong><small>업데이트 검증실</small></div></div>'+
@@ -35,7 +37,7 @@ export function shell(s:ViewState) {
     '<nav class="side-group" aria-label="주요 메뉴"><div class="side-label">검증 도구</div>'+nav+'</nav>'+
     '<div class="side-bottom"><div class="local-indicator"><i></i> 로컬 작업 공간</div><span>PatchScope 2.0</span></div></aside>'+
     '<div class="workspace"><header class="topbar"><div class="crumb"><span>작업 공간</span><b>/</b><span>'+esc(b?.project.name ?? '프로젝트 없음')+'</span><b>/</b><strong>'+esc(pageName)+'</strong></div>'+
-    '<div class="top-actions"><button type="button" class="icon-btn" data-action="theme" aria-label="'+(s.settings.theme==='light'?'다크 모드':'라이트 모드')+'">'+icon(s.settings.theme==='light'?'moon':'sun')+'</button>'+
+    '<div class="top-actions">'+action('간편 모드','toggle-mode','sliders','quiet')+'<button type="button" class="icon-btn" data-action="theme" aria-label="'+(s.settings.theme==='light'?'다크 모드':'라이트 모드')+'">'+icon(s.settings.theme==='light'?'moon':'sun')+'</button>'+
     action('프로젝트','projects','folder','secondary')+'</div></header><main id="main" tabindex="-1">'+versionBar(s)+
     (s.error?'<div class="notice danger" role="alert">'+esc(s.error)+action('닫기','clear-error',undefined,'quiet')+'</div>':'')+
     (s.busy?'<div class="notice" role="status">'+esc(s.busy)+'…</div>':'')+
@@ -262,6 +264,8 @@ function view(s:ViewState):string {
     case 'overview':return overview(s); case 'code':return codeView(s); case 'tests':return testsView(s);
     case 'visual':return visualView(s); case 'behavior':return behaviorView(s); case 'issues':return issuesView(s);
     case 'report':return reportView(s); case 'settings':return settingsView(s);
+    case 'recheck':return recheckView(s);
+    case 'home':return '';
   }
 }
 export function blankScenario():Scenario {

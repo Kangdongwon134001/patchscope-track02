@@ -1,0 +1,188 @@
+{
+  "schema": 1,
+  "scenarios": [
+    {
+      "id": "q-stop",
+      "name": "그만하기 버튼",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "q-stop-1",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-stop-2",
+          "action": "click",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-stop-3",
+          "action": "click",
+          "target": "[data-action=\"stop\"]",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-stop-4",
+          "action": "visible",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 2500
+        }
+      ]
+    },
+    {
+      "id": "q-start",
+      "name": "물병 정렬 시작",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "q-start-1",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-start-2",
+          "action": "click",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-start-3",
+          "action": "visible",
+          "target": "[data-action=\"stop\"]",
+          "value": "",
+          "timeoutMs": 2500
+        }
+      ]
+    },
+    {
+      "id": "q-bottle",
+      "name": "물병 선택",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "q-bottle-1",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-bottle-2",
+          "action": "click",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-bottle-3",
+          "action": "click",
+          "target": "[data-action=\"bottle\"][data-index=\"0\"]",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-bottle-4",
+          "action": "visible",
+          "target": ".stage-guide",
+          "value": "",
+          "timeoutMs": 2500
+        }
+      ]
+    },
+    {
+      "id": "q-match",
+      "name": "그림 짝 맞추기 시작",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "q-match-1",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-match-2",
+          "action": "click",
+          "target": "[data-action=\"mode\"][data-mode=\"match\"]",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-match-3",
+          "action": "click",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-match-4",
+          "action": "visible",
+          "target": "[data-action=\"card\"][data-index=\"0\"]",
+          "value": "",
+          "timeoutMs": 2500
+        }
+      ]
+    },
+    {
+      "id": "q-sequence",
+      "name": "순서 기억 시작",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "steps": [
+        {
+          "id": "q-sequence-1",
+          "action": "goto",
+          "target": "/",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-sequence-2",
+          "action": "click",
+          "target": "[data-action=\"mode\"][data-mode=\"sequence\"]",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-sequence-3",
+          "action": "click",
+          "target": "[data-action=\"start\"]",
+          "value": "",
+          "timeoutMs": 2500
+        },
+        {
+          "id": "q-sequence-4",
+          "action": "visible",
+          "target": "[data-action=\"ready\"]",
+          "value": "",
+          "timeoutMs": 2500
+        }
+      ]
+    }
+  ]
+}

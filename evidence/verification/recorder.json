@@ -1,0 +1,12 @@
+{
+  "at": "2026-12-22T04:24:05.178Z",
+  "recordedActions": [
+    "goto",
+    "fill",
+    "click",
+    "text"
+  ],
+  "valuesOmittedByDefault": true,
+  "manuallyAddedAssertion": true,
+  "replay": "pass"
+}

@@ -23,7 +23,7 @@ try {
   browser=await chromium.launch({headless:true,chromiumSandbox:true,...(process.env.PATCHSCOPE_BROWSER?{executablePath:process.env.PATCHSCOPE_BROWSER}:{})});
   const page=await browser.newPage();page.on('pageerror',e=>errors.push(e.message));
   const url='http://127.0.0.1:'+server.address().port+prefix;
-  await page.goto(url);await page.getByRole('heading',{name:'첫 비교를 시작하세요'}).waitFor();
+  await page.goto(url);await page.locator('[data-action="toggle-mode"]').click();await page.getByRole('heading',{name:'첫 비교를 시작하세요'}).waitFor();
   await page.locator('[data-action="examples"]').first().click();
   await page.getByRole('button',{name:/일정 메모/}).click();
   await page.waitForFunction(()=>document.querySelector('.project-switch strong')?.textContent?.includes('일정 메모'),null,{timeout:30000});

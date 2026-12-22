@@ -1,0 +1,93 @@
+{
+  "at": "2026-12-22T04:24:49.320Z",
+  "project": "tasks",
+  "scope": "동일한 일정 메모 6개 시나리오를 두 버전에서 실행",
+  "definition": "탐색·클릭·입력·선택을 각각 1회로 집계. 자동화된 브라우저 조작이며 사람 시간은 측정하지 않음.",
+  "excluded": "환경 설치, 소스 수동 검토, 결과 해석, 보고서 수동 작성은 조작 횟수에서 제외.",
+  "manual": {
+    "actions": 24,
+    "cases": [
+      {
+        "version": "before",
+        "id": "t-title",
+        "status": "pass",
+        "errors": []
+      },
+      {
+        "version": "before",
+        "id": "t-add",
+        "status": "pass",
+        "errors": []
+      },
+      {
+        "version": "before",
+        "id": "t-check",
+        "status": "pass",
+        "errors": []
+      },
+      {
+        "version": "before",
+        "id": "t-clear",
+        "status": "pass",
+        "errors": []
+      },
+      {
+        "version": "before",
+        "id": "t-empty",
+        "status": "pass",
+        "errors": []
+      },
+      {
+        "version": "before",
+        "id": "t-mobile",
+        "status": "pass",
+        "errors": []
+      },
+      {
+        "version": "after",
+        "id": "t-title",
+        "status": "pass",
+        "errors": []
+      },
+      {
+        "version": "after",
+        "id": "t-add",
+        "status": "pass",
+        "errors": []
+      },
+      {
+        "version": "after",
+        "id": "t-check",
+        "status": "pass",
+        "errors": []
+      },
+      {
+        "version": "after",
+        "id": "t-clear",
+        "status": "fail",
+        "errors": []
+      },
+      {
+        "version": "after",
+        "id": "t-empty",
+        "status": "pass",
+        "errors": []
+      },
+      {
+        "version": "after",
+        "id": "t-mobile",
+        "status": "pass",
+        "errors": []
+      }
+    ],
+    "scriptMs": 3218,
+    "failures": 1
+  },
+  "tool": {
+    "actions": 13,
+    "scriptMs": 7889,
+    "reportDownloaded": true,
+    "versionsExecuted": 2,
+    "scenariosPerVersion": 6
+  }
+}

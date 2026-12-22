@@ -1,0 +1,29 @@
+{
+  "description": "설계한 기대 결과이며 실제 실행 결과와 별도입니다.",
+  "versions": {
+    "before": {
+      "t-title": "pass",
+      "t-add": "pass",
+      "t-check": "pass",
+      "t-clear": "pass",
+      "t-empty": "pass",
+      "t-mobile": "pass"
+    },
+    "fault": {
+      "t-title": "pass",
+      "t-add": "pass",
+      "t-check": "pass",
+      "t-clear": "fail",
+      "t-empty": "pass",
+      "t-mobile": "pass"
+    },
+    "fixed": {
+      "t-title": "pass",
+      "t-add": "pass",
+      "t-check": "pass",
+      "t-clear": "pass",
+      "t-empty": "pass",
+      "t-mobile": "pass"
+    }
+  }
+}

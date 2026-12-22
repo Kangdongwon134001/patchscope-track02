@@ -55,6 +55,7 @@ try {
   const fill=async(l,v)=>{result.tool.actions++;await l.fill(v);};
   const action=a=>page.locator('[data-action="'+a+'"]').first(), dialog=()=>page.locator('dialog[open]');
   result.tool.actions++;await page.goto(origin);
+  await click(action('toggle-mode'));
   await click(action('examples'));await click(page.getByRole('button',{name:/일정 메모/}));
   await page.waitForFunction(()=>document.querySelector('.project-switch strong')?.textContent==='일정 메모');
   await page.locator('.progress-text').waitFor({state:'hidden'});

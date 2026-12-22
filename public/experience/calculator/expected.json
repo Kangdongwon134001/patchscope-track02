@@ -1,0 +1,29 @@
+{
+  "description": "설계한 기대 결과이며 실제 실행 결과와 별도입니다.",
+  "versions": {
+    "before": {
+      "c-add": "pass",
+      "c-sub": "pass",
+      "c-mul": "pass",
+      "c-div": "pass",
+      "c-zero": "pass",
+      "c-dec": "pass"
+    },
+    "fault": {
+      "c-add": "pass",
+      "c-sub": "pass",
+      "c-mul": "pass",
+      "c-div": "pass",
+      "c-zero": "fail",
+      "c-dec": "pass"
+    },
+    "fixed": {
+      "c-add": "pass",
+      "c-sub": "pass",
+      "c-mul": "pass",
+      "c-div": "pass",
+      "c-zero": "pass",
+      "c-dec": "pass"
+    }
+  }
+}

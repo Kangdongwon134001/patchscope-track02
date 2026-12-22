@@ -23,7 +23,10 @@
     "test:pages": "node --experimental-strip-types tests/pages.mjs",
     "test:workflow": "node --experimental-strip-types tests/efficiency.mjs",
     "test:scale": "node --experimental-strip-types tests/scale.mjs",
-    "test:record": "node --experimental-strip-types tests/record.mjs"
+    "test:record": "node --experimental-strip-types tests/record.mjs",
+    "test:experience": "node --experimental-strip-types tests/experience-ui.mjs",
+    "test:experience-workflow": "node --experimental-strip-types tests/experience-efficiency.mjs",
+    "examples:verify-experience": "node --experimental-strip-types scripts/verify-experience.mjs"
   },
   "dependencies": {
     "@babel/parser": "7.29.21",

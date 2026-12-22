@@ -1,21 +1,25 @@
 import type { Bundle } from './contracts.ts';
 import type { Analysis } from './compare.ts';
-import { compareRuns, latestRun, metrics, verdictNames, wilson95 } from './results.ts';
+import { compareRuns, latestRun, metrics, wilson95 } from './results.ts';
 import { issuesFor } from './issues.ts';
 import { esc, date, number } from '../ui/components.ts';
 import { compareElements } from './visual.ts';
 export function makeReport(b: Bundle, before: string, after: string, a?: Analysis) {
+  const names={regression:'업데이트 후 발생한 오류',existing:'이전부터 있던 오류',resolved:'수정된 문제',pass:'정상 작동',blocked:'추가 확인 필요',incomparable:'추가 확인 필요'};
   const bv=b.versions.find(v=>v.id===before), av=b.versions.find(v=>v.id===after);
   const tests=compareRuns(latestRun(b,before),latestRun(b,after));
   const issues=issuesFor(b,before,after,a);
   const table=(heads:string[],rows:string[][]) => '<table><thead><tr>' + heads.map(h=>'<th>'+esc(h)+'</th>').join('') + '</tr></thead><tbody>' +
     (rows.length ? rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('') : '<tr><td colspan="'+heads.length+'">기록 없음</td></tr>') + '</tbody></table>';
   const events=b.events.map(e=>e.source).filter((v,i,arr)=>arr.indexOf(v)===i);
-  const body='<h1>업데이트 검증 보고서</h1><p>'+esc(b.project.name)+' · '+esc(bv?.label ?? '미선택')+' → '+esc(av?.label ?? '미선택')+
+  const body='<h1>검사 결과 보고서</h1><p>'+esc(b.project.name)+' · '+esc(bv?.label ?? '미선택')+' → '+esc(av?.label ?? '미선택')+
     ' · '+esc(date(new Date().toISOString()))+'</p><h2>검증 환경</h2><p>'+esc(latestRun(b,after)?.environment ?? '브라우저 정적 분석 · 실행 결과 없음')+'</p>'+
     '<h2>변경 파일</h2>'+table(['파일','변경','추가 줄','삭제 줄'],(a?.changes ?? []).map(c=>[c.oldPath?c.oldPath+' → '+c.path:c.path,c.kind,String(c.added),String(c.removed)]))+
-    '<h2>회귀 테스트</h2>'+table(['시나리오','판정','실패 단계'],tests.map(t=>[t.name,verdictNames[t.verdict],t.after?.steps.find(s=>s.status==='fail')?.message ?? '—']))+
+    '<h2>기존 기능 작동 확인</h2>'+table(['기능','확인 결과','실패 단계'],tests.map(t=>[t.name,names[t.verdict],t.after?.steps.find(s=>s.status==='fail')?.message ?? '—']))+
     '<h2>문제 및 점검 권고</h2>'+table(['문제','근거','위치','상태'],issues.map(i=>[i.title,i.evidence,i.file+(i.line?':'+i.line:''),b.issues[i.key]?.status ?? i.state]))+
+    '<h2>직접 확인한 기록</h2><p>자동 검사와 구분하여 사용자가 입력한 기록입니다.</p>'+table(['버전','기능','결과','메모'],b.observations.map(o=>[
+      b.versions.find(v=>v.id===o.versionId)?.label??'버전 없음',b.scenarios.find(s=>s.id===o.scenarioId)?.name??'기능 없음',
+      o.result==='pass'?'정상 작동':o.result==='fail'?'작동하지 않음':'판단하지 못함',o.note]))+
     '<h2>AI 검토 제안</h2><p>외부 검토 결과를 가져온 제안입니다. 원인은 재시험으로 확인합니다.</p>'+
     table(['문제','가설','권장 재시험'],issues.filter(i=>b.aiReviews[i.key]).map(i=>[i.title,b.aiReviews[i.key].hypothesis,b.aiReviews[i.key].test]))+
     '<h2>화면 비교</h2>'+table(['화면','검토 상태','요소 변경'],b.visuals.map(v=>{

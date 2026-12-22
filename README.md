@@ -1,31 +1,50 @@
-# PatchScope · 프로그램 업데이트 검증실
+# 프로그램 업데이트 검증실 PatchScope
 
-웹 프로그램의 이전·이후 버전을 비교하고 같은 시험에서 새로 발생한 실패와 관련 코드 후보를 확인하는 개발 도구입니다.
+업데이트한 프로그램, 이전처럼 잘 작동할까요?
 
-## 사용하기
+생성형 AI로 만든 정적 웹 프로그램의 수정 전후 파일과 같은 기능의 검사 결과를 비교합니다. 발견된 문제의 근거를 확인하고, AI에 전달할 수정 요청을 편집한 뒤 수정 완료 버전을 다시 검사할 수 있습니다.
 
-GitHub Pages에서 **시험 프로젝트 열기**를 누르면 퀴즈 또는 일정 메모의 예시를 확인할 수 있습니다. **새 프로젝트**에서는 폴더, ZIP, 공개 GitHub 저장소의 파일을 등록할 수 있습니다. 코드 비교, 테스트 센터, 문제 관리, 검증 보고서 순서로 살펴보세요.
+## 바로 사용하기
 
-프로젝트와 결과는 사용 중인 브라우저의 IndexedDB에 저장됩니다. 브라우저 데이터를 지우기 전에 보고서나 프로젝트 백업을 내보내세요. 공개 GitHub 파일 읽기는 인증 없이 동작하며 API 요청 제한을 받을 수 있습니다.
+[공개 사이트](https://kangdongwon134001.github.io/patchscope-track02/)에서 **예시로 바로 체험하기**를 선택하세요. 온빛퀴즈, 일정 메모, 간단 계산기는 직접 조작할 수 있습니다. 화면 조작 기록과 저장된 자동 검사 결과는 별도로 표시합니다.
 
-## 실행 범위
+직접 만든 프로그램은 **내 프로그램 검사하기**에서 수정 전후 폴더, ZIP, 개별 파일 또는 공개 GitHub 저장소를 등록합니다. 파일 비교와 실행 전 코드 확인은 브라우저에서 수행합니다. 새 자동 검사에는 로컬 실행기가 필요합니다.
 
-공개 화면은 코드 비교와 저장된 시험 결과 검토를 지원합니다. 새 기능 시험을 실행하려면 신뢰할 수 있는 정적 웹 프로젝트에 로컬 실행기를 사용해야 합니다. 브라우저는 업로드한 코드를 직접 실행하지 않습니다. 원인 후보는 재시험으로 확인해야 합니다.
+자세한 순서는 [비전공자용 사용 방법](사용방법.md)을 참고하세요.
 
-## 로컬 개발
+## 개발 환경
 
-Node.js 22.18 이상을 사용합니다.
+Node.js 22.18 이상이 필요합니다. 브라우저 검사는 Playwright Chromium 또는 `PATCHSCOPE_BROWSER`에 지정한 Chromium 계열 브라우저를 사용합니다.
 
 ```powershell
 npm ci --ignore-scripts
 npm run dev
 npm test
 npm run build
-npm run preview
+npx playwright install chromium
+npm run test:experience
+npm run test:experience-workflow
 ```
 
-브라우저 시험에는 Playwright Chromium 또는 `PATCHSCOPE_BROWSER`에 지정한 Chromium 계열 브라우저가 필요합니다. 로컬 실행기는 `runner/README.md`를 참고하세요. 설계와 제한은 `PRD.md`, `ARCHITECTURE.md`, `LIMITATIONS.md`에 정리되어 있습니다.
+`npm run examples:verify-experience`는 저장소에 포함된 신뢰된 예시 3개의 3개 버전을 다시 실행하고 실제 결과를 갱신합니다. 기대값은 각 예시의 `expected.json`에 있습니다. 선택적으로 예시 ID를 인자로 전달할 수 있습니다.
 
-## 배포
+## 실행과 보관
 
-GitHub Actions의 **Publish PatchScope to Pages** 워크플로를 실행하면 단위 시험과 빌드 후 `dist/`를 GitHub Pages에 배포합니다. 정적 빌드는 상대 경로를 사용합니다. 서버나 외부 데이터베이스는 연결하지 않습니다.
+- 업로드한 사용자 코드는 사이트에서 실행하지 않습니다. 새 기능 검사는 [로컬 실행기 안내](runner/README.md)에 따라 신뢰한 정적 웹 폴더에서 실행하세요.
+- 연결 코드와 소스는 외부 AI로 자동 전송하지 않습니다. 수정 요청의 민감정보 자동 가림은 최선의 시도이며 복사 전에 직접 확인해야 합니다.
+- 작업은 브라우저의 IndexedDB에 저장됩니다. 브라우저 데이터를 지우기 전에 프로젝트 백업 또는 HTML 보고서를 저장하세요.
+- 공개 GitHub 읽기는 요청 제한을 받을 수 있습니다. 비공개 저장소, 서버 빌드, 데이터베이스 연동은 자동 실행하지 않습니다.
+
+## 문서
+
+- [제품 요구사항](PRD.md)
+- [구조](ARCHITECTURE.md)
+- [기존 도구 조사](RESEARCH.md)
+- [테스트 결과](TEST_REPORT.md)
+- [개발 및 수정 기록](DEVELOPMENT_LOG.md)
+- [현재 제한](LIMITATIONS.md)
+- [제공 파일과 배포](DELIVERY.md)
+
+## Pages 배포
+
+`main`에 반영하면 GitHub Actions가 단위 시험과 빌드를 수행하고 `dist`를 Pages에 배포합니다. Actions의 **Publish PatchScope to Pages**에서 수동 실행도 가능합니다. 빌드는 상대 경로를 사용합니다.

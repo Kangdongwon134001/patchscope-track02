@@ -28,7 +28,7 @@ try {
   browser=await chromium.launch({headless:true,chromiumSandbox:true,...(process.env.PATCHSCOPE_BROWSER?{executablePath:process.env.PATCHSCOPE_BROWSER}:{})});
   const context=await browser.newContext({viewport:{width:1440,height:960},acceptDownloads:true});
   page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-  await check('빈 작업 공간과 시작 화면',async()=>{await page.goto(url);await page.getByRole('heading',{name:'첫 비교를 시작하세요'}).waitFor();await page.screenshot({path:path.join(out,'01-start.png')});});
+  await check('상세 모드의 빈 작업 공간과 시작 화면',async()=>{await page.goto(url);await action('toggle-mode').click();await page.getByRole('heading',{name:'첫 비교를 시작하세요'}).waitFor();await page.screenshot({path:path.join(out,'01-start.png')});});
   await check('프로젝트 생성 및 잘못된 ZIP 거부',async()=>{
     await click('new-project');await dialog().locator('[name="name"]').fill('회귀 검증 시험');await dialog().getByRole('button',{name:'프로젝트 생성'}).click();
     await dialog().locator('[name="label"]').fill('v1');await dialog().locator('[name="method"]').selectOption('zip');
@@ -78,7 +78,7 @@ try {
   await check('보고서 HTML 저장과 백업 복원',async()=>{
     await nav('report');
     const [report]=await Promise.all([page.waitForEvent('download'),click('save-report')]);
-    const html=await fs.readFile(await report.path(),'utf8');assert.match(html,/회귀 검증 시험/);assert.match(html,/회귀 테스트/);
+    const html=await fs.readFile(await report.path(),'utf8');assert.match(html,/회귀 검증 시험/);assert.match(html,/기존 기능 작동 확인/);
     const [backup]=await Promise.all([page.waitForEvent('download'),click('export-project')]);
     const buf=await fs.readFile(await backup.path());
     await click('projects');await dialog().locator('[data-action="restore-project"]').click();
