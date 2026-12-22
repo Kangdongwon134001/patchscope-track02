@@ -127,7 +127,7 @@ try {
     const {ctx,page:p}=await fresh();
     try {
       await load(p);await dbRows(p,true);await p.reload({waitUntil:'networkidle'});
-      await act(p,'go-home').click();await load(p);
+      await act(p,'go-home').first().click();await load(p);
       const rows=await dbRows(p);assert.ok(rows.some(r=>r.name==='이전 이름'));
       assert.ok(rows.some(r=>r.name==='사용자가 수정한 예시'));assert.ok(rows.some(r=>r.name==='Memora'));
       await nav(p,'issues');await p.locator('[data-action="request-issue"][data-key="test:q-stop"]').click();
