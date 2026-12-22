@@ -32,7 +32,12 @@ try {
         await f.locator('#calc button').click();return f.locator('#result').innerText();
       }
       const before=await operate(frame(0)),fault=await operate(frame(1));assert.notEqual(before,fault);
-      await dialog.locator('[data-preview-version="1"]').selectOption('fixed');
+      const right=await (await page.locator('[data-preview-frame="1"]').elementHandle()).contentFrame();
+      await Promise.all([
+        page.waitForEvent('framenavigated',{predicate:f=>f===right}),
+        dialog.locator('[data-preview-version="1"]').selectOption('fixed')
+      ]);
+      await frame(1).locator('main').waitFor();
       const fixed=await operate(frame(1));assert.equal(fixed,before);
       checks.push({id,status:'pass',before,fault,fixed});
     } finally {await ctx.close();}
