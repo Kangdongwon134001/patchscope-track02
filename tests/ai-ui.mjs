@@ -32,6 +32,7 @@ const send=async(_url,o)=>{
 const bridge=await createAiBridge({origin:new URL(url).origin,port:0,send});
 const browser=await chromium.launch({headless:true,...(process.env.PATCHSCOPE_BROWSER?{executablePath:process.env.PATCHSCOPE_BROWSER}:{})});
 const ctx=await browser.newContext({viewport:{width:1440,height:1000},acceptDownloads:true});
+if(url.startsWith('https://'))await ctx.grantPermissions(['local-network-access'],{origin:new URL(url).origin});
 const p=await ctx.newPage(),errors=[],checks=[],evidence=process.env.PATCHSCOPE_EVIDENCE;
 if(evidence)await mkdir(evidence,{recursive:true});
 p.on('pageerror',e=>errors.push(e.message));

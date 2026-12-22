@@ -35,7 +35,7 @@ function connectionView() {
   return panel('AI 연결 설정',
     '<p>기본 분석은 API 키 없이 이용할 수 있습니다. 심층 분석은 내 PC의 연결 프로그램을 통해 선택한 AI 서비스에 전송합니다.</p>'+
     '<p><a href="'+esc(new URL('runner/patchscope-ai-bridge.zip',document.baseURI).href)+'" download>AI 연결 프로그램 받기</a> · Node.js 22.18 이상</p>'+
-    '<p class="muted">압축을 풀고 AI연결시작.cmd를 실행하세요. 표시된 포트와 연결 코드를 입력합니다. 키는 연결 프로그램 메모리에만 보관됩니다.</p>'+
+    '<p class="muted">압축을 풀고 AI연결시작.cmd를 실행하세요. 표시된 포트와 연결 코드를 입력합니다. 브라우저가 기기 내 연결 권한을 요청하면 허용하세요.</p>'+
     (connected?'<p class="notice good">모델 목록 연결 확인 · '+esc(providers.find(p=>p[0]===provider)?.[1])+' · 생성 요청은 별도 확인이 필요합니다.</p>'+
       field('사용할 모델',select('ai-model',model,models.map(m=>[m,m]),'data-ai-field="model"'))+
       action('연결 해제 및 API 키 삭제','disconnect'):
@@ -110,7 +110,7 @@ async function request(route:string,body:unknown,signal?:AbortSignal,connection=
   let res:Response;
   try{res=await fetch('http://127.0.0.1:'+connection.port+route,{method:'POST',signal,
     headers:{'Content-Type':'application/json','X-PatchScope-Token':connection.token},body:JSON.stringify(body)});}
-  catch{throw Error(signal?.aborted?'답변 생성을 중지했습니다.':'로컬 연결 프로그램에 접속할 수 없습니다. 포트와 연결 코드를 확인하세요.');}
+  catch{throw Error(signal?.aborted?'답변 생성을 중지했습니다.':'로컬 연결 프로그램, 포트와 브라우저의 기기 내 연결 권한을 확인하세요.');}
   const data=await res.json().catch(()=>({}));
   if(!res.ok)throw Error(typeof data.error==='string'?data.error:'연결 요청에 실패했습니다.');
   return data;
