@@ -95,9 +95,11 @@ try {
     await nav('settings');
     const form=page.locator('form[data-form="settings"]'), patterns=form.locator('[name="excludePatterns"]');
     await patterns.fill('tests/fixtures/**');await form.getByRole('button',{name:'설정 저장'}).click();
+    await page.getByText('설정을 저장했습니다.',{exact:true}).waitFor();
     await page.reload();await page.getByRole('heading',{name:'검증 개요'}).waitFor();await waitAnalysis();
     await nav('settings');assert.equal(await patterns.inputValue(),'tests/fixtures/**');
     await patterns.fill('');await form.getByRole('button',{name:'설정 저장'}).click();
+    await page.getByText('설정을 저장했습니다.',{exact:true}).waitFor();
   });
   await check('GitHub 요청 제한 안내',async()=>{
     await page.route('https://api.github.com/**',r=>r.fulfill({status:403,contentType:'application/json',body:'{}',headers:{'access-control-allow-origin':'*'}}));
