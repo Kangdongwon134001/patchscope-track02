@@ -41,6 +41,8 @@ npm run verify:universal은 독립 시험 소스 6종을 실행합니다. Python
 
 시험 결과는 [독립 시험 결과](evidence/universal-results.json)와 [공개 소스 분석 결과](evidence/public-source-results.json)에 있습니다. 공개 소스 결과는 지정 커밋의 정적 분석이며 실제 동작 시험은 포함하지 않습니다.
 
+`npm run test:four`는 Memora의 A·B·C-1·C-2를 Chromium에서 실행합니다. C-1은 되돌리기 버튼을 의도적으로 제거한 시험본입니다. 결과는 [네 버전 검사](evidence/memora-four-versions.json)에 저장됩니다. `npm run test:universal`은 여섯 독립 시험본의 등록과 기능 분리, 수정 요청서 작성을 확인합니다.
+
 npm run package:release는 빌드한 사이트와 소스를 실행 패키지 ZIP으로 묶습니다. GitHub의 소스 ZIP은 빌드된 실행 패키지와 용도가 다릅니다.
 
 ## 선택형 AI 심층 분석

@@ -56,6 +56,18 @@ export function makeFixRequest(b:Bundle, before:string, after:string, issues:Iss
   const chosen=plan?.checks.filter(c=>c.selected)??[];
   const featureKeep=features.filter(f=>f.role==='keep'||f.role==='both').map(f=>featureLabels[f.category]+' · '+f.name+(f.description?' · '+f.description:'')+(f.role==='both'?' · 정상 동작은 유지하고 문제 동작만 수정':''));
   const featureFix=features.filter(f=>f.role==='fix'||f.role==='both').map(f=>f.name+(f.description?' · '+f.description:''));
+  const related=issues.flatMap(i=>{
+    const candidates=i.candidates?.length?i.candidates:i.file?[{path:i.file,line:i.line,reason:i.candidate??'검사 기록에서 연결한 위치',side:'after' as const}]:[];
+    return candidates.map(c=>{
+      const change=analysis?.changes.find(x=>x.path===c.path);
+      const symbols=change?.symbols.filter(s=>s.name===c.symbol||
+        (c.line>0&&Math.abs((c.side==='before'?s.beforeLine:s.afterLine)-c.line)<=8)).slice(0,5)??[];
+      const positions=symbols.map(s=>s.name+' (수정 전 '+(s.beforeLine||'없음')+'행, 수정 후 '+(s.afterLine||'없음')+'행)').join(', ');
+      const kind=change?({added:'파일 추가',removed:'파일 삭제',modified:'파일 수정',renamed:'파일 이름 변경'}[change.kind]):'파일 변경 여부 확인 필요';
+      return c.path+(c.line?':'+c.line:'')+' · '+(c.side==='before'?'수정 전 위치':'수정 후 위치')+
+        '\n'+kind+(positions?' · '+positions:'')+'\n추천 이유 · '+c.reason;
+    });
+  });
   const keep=featureKeep.length?featureKeep.join('\n'):chosen.length?chosen.map(c=>categoryLabels[c.category]+' · '+c.label).join('\n'):
     maintained.length?maintained.join(', '):'기존 기능 중 아직 확인하지 않은 항목은 추가로 검사해 주세요.';
   const language=analysis?.universal?.after.languages.join(', ')||([...new Set((av?.files??[]).flatMap(f=>{
@@ -82,8 +94,13 @@ export function makeFixRequest(b:Bundle, before:string, after:string, issues:Iss
     (featureFix.length?'\n\n[수정할 기능]\n'+featureFix.join('\n'):'')+
     '\n프로그램 A는 기존 동작의 참고 자료입니다. 프로그램 B를 기준으로 수정하고 A로 전체를 되돌리지 마세요.'+
     (analysis?'\n\n[수정 전후 비교 결과]\n'+(changes||'변경 파일이 없습니다.'):'')+
-    '\n\n'+parts.join('\n\n')+'\n\n[유지할 기능]\n'+keep+
+    '\n\n'+parts.join('\n\n')+
+    '\n\n[관련 코드 분석]\n'+(related.join('\n\n')||'관련 위치가 확인되지 않았습니다. 원인을 직접 조사해 주세요.')+
+    '\n위치는 원인 후보입니다. 변경 전후 코드와 실제 동작을 함께 확인해 주세요.'+
+    '\n\n[수정 목표]\n입력한 기대 동작을 복구하고 수정한 버전에서 같은 순서로 확인해 주세요.'+
+    '\n\n[유지할 기능]\n'+keep+
     '\n확인된 기능은 같은 조건으로 다시 검사하고, 미검사 항목은 직접 확인해 주세요.'+scope+
+    '\n\n[수정 후 검사]\n최초 문제 해결 여부, 기존 기능과 추가 기능의 유지 여부, 새 문제 발생 여부를 확인해 주세요. 변경한 파일과 이유, 검사하지 못한 항목을 알려 주세요.'+
     '\n\n[작업 완료 후]\n실제 원인, 변경 파일과 이유, 유지 조건 확인 결과, 새 문제와 추가 확인 사항을 알려 주세요.'+
     '\n\n확인된 사실과 원인 가설을 구분해 주세요.');
 }

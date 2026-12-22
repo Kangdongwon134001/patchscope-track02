@@ -56,10 +56,11 @@ export function reviewRows(b:Bundle,aId:string,bId:string,cId:string):ReviewRow[
     if(f.excluded||(f.role==='none'&&!b.featureChecks.some(x=>x.pair===pairKey(aId,bId)&&x.featureId===f.id)))continue;
     const get=(v:string):TestState=>b.featureChecks.filter(x=>x.pair===pairKey(aId,bId)&&x.featureId===f.id&&x.versionId===v).at(-1)?.result??'missing';
     const x=get(aId),y=get(bId),z=get(cId);
-    const result=z==='fail'?'수정본에서 문제 확인':y==='fail'&&z==='pass'?'문제 해결 확인':
+    const missingRequired=z==='absent'&&(y==='pass'||f.role==='keep'||f.role==='both'||f.category==='added');
+    const result=missingRequired?'유지할 기능이 수정본에 없음':z==='fail'?'수정본에서 문제 확인':y==='fail'&&z==='pass'?'문제 해결 확인':
       y==='pass'&&z==='pass'?'수정 후 유지 확인':'직접 확인 필요';
     rows.push({id:f.id,name:f.name,category:f.category==='added'?'added':'existing',a:x,b:y,c:z,result,source:'manual',
-      tone:z==='fail'?'danger':z==='pass'&&(y==='pass'||y==='fail')?'good':'warn'});
+      tone:missingRequired||z==='fail'?'danger':z==='pass'&&(y==='pass'||y==='fail')?'good':'warn'});
   }
   return rows;
 }

@@ -20,7 +20,7 @@ const check=async(name,fn)=>{await fn();results.push({name,pass:true});console.l
 p.on('pageerror',e=>errors.push(e.message));
 try {
   await p.goto(url,{waitUntil:'networkidle'});
-  for(const f of [fixtures[0],fixtures[3]]) {
+  for(const f of fixtures) {
     if(f!==fixtures[0])await act('go-home').first().click();
     await check(f.id+' 등록과 실제 소스 분석',async()=>{
       await act('new-project').first().click();await dlg().locator('[name="name"]').fill('독립 검증 '+f.id);
@@ -70,6 +70,24 @@ try {
       await nav('recheck');await p.getByText('정상 작동 확인',{exact:true}).first().waitFor();
     });
   }
+  await check('프로젝트 전환과 새로고침 후 기능·문제 분리',async()=>{
+    const selectProject=async name=>{
+      await act('projects').first().click();
+      await dlg().locator('[data-action="select-project"]').filter({hasText:name}).click();
+      await p.getByRole('heading',{name:'프로젝트 구조 분석'}).waitFor({timeout:60000});
+      await nav('plan');await p.locator('[data-feature-row]').first().waitFor();
+    };
+    await selectProject('독립 검증 '+fixtures[0].id);
+    const first=await p.locator('[data-feature-row]').allTextContents();
+    assert.ok(first.join(' ').includes(fixtures[0].labels[0]));
+    await p.reload({waitUntil:'networkidle'});
+    await selectProject('독립 검증 '+fixtures[3].id);
+    const other=await p.locator('[data-feature-row]').allTextContents();
+    assert.ok(other.join(' ').includes(fixtures[3].names[0]));
+    assert.doesNotMatch(other.join(' '),/결제 금액 계산|쿠폰 적용/);
+    await selectProject('독립 검증 '+fixtures[0].id);
+    assert.ok((await p.locator('[data-feature-row]').allTextContents()).join(' ').includes(fixtures[0].labels[0]));
+  });
   await check('소스 직접 붙여넣기 등록',async()=>{
     await act('go-home').first().click();await act('new-project').first().click();
     await dlg().locator('[name="name"]').fill('붙여넣기 계산 시험');

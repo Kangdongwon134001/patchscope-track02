@@ -18,7 +18,8 @@ export function describeStep(step:Step):string {
   if(step.action==='goto')return '프로그램 시작 화면 열기';
   const label=readableTarget(step);
   if(!label)return actions[step.action];
-  if(step.action==='click')return label+(step.target.includes('data-action="mode"')?' 선택하기':' 누르기');
+  if(step.action==='click')return /(?:누르기|선택하기)$/.test(label)?label:
+    label+(step.target.includes('data-action="mode"')?' 선택하기':' 누르기');
   if(step.action==='fill')return label+'에 입력하기';
   if(step.action==='select')return label+'에서 선택하기';
   return label+' '+actions[step.action];

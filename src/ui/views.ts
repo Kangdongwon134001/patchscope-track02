@@ -39,7 +39,7 @@ export function shell(s:ViewState) {
   return '<div class="app-shell"><aside class="sidebar"><div class="brand">'+mark+'<div><strong>PatchScope</strong><small>업데이트 검증실</small></div></div>'+
     '<div class="side-group"><div class="side-label">작업 공간</div><button class="project-switch" type="button" data-action="projects">'+icon('folder')+'<span><small>프로젝트</small><strong>'+esc(b?.project.name ?? '선택하기')+'</strong></span>'+icon('chevron',15)+'</button></div>'+
     '<nav class="side-group" aria-label="주요 메뉴"><div class="side-label">검증 도구</div>'+nav+'</nav>'+
-    '<div class="side-bottom"><div class="local-indicator"><i></i> 로컬 작업 공간</div><span>PatchScope 3.1.1</span></div></aside>'+
+    '<div class="side-bottom"><div class="local-indicator"><i></i> 로컬 작업 공간</div><span>PatchScope 3.1.2</span></div></aside>'+
     '<div class="workspace"><header class="topbar"><div class="crumb"><span>작업 공간</span><b>/</b><span>'+esc(b?.project.name ?? '프로젝트 없음')+'</span><b>/</b><strong>'+esc(pageName)+'</strong></div>'+
     '<div class="top-actions">'+action('간편 모드','toggle-mode','sliders','quiet')+'<button type="button" class="icon-btn" data-action="theme" aria-label="'+(s.settings.theme==='light'?'다크 모드':'라이트 모드')+'">'+icon(s.settings.theme==='light'?'moon':'sun')+'</button>'+
     action('프로젝트','projects','folder','secondary')+'</div></header><main id="main" tabindex="-1">'+versionBar(s)+

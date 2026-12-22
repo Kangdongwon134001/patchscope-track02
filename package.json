@@ -1,6 +1,6 @@
 {
   "name": "patchscope",
-  "version": "3.1.1",
+  "version": "3.1.2",
   "private": true,
   "type": "module",
   "description": "Local-first web update verification and regression workspace",
@@ -33,6 +33,7 @@
     "test:universal": "node --experimental-strip-types tests/universal-ui.mjs",
     "verify:universal": "node --experimental-strip-types scripts/verify-universal.mjs",
     "test:ai": "node tests/ai-bridge.mjs && node tests/ai-ui.mjs",
+    "test:four": "node --experimental-strip-types tests/memora-four-versions.mjs",
     "verify:report-cases": "node --experimental-strip-types scripts/verify-report-cases.mjs",
     "package:ai-bridge": "node scripts/package-ai-bridge.mjs",
     "package:release": "node scripts/package-release.mjs"

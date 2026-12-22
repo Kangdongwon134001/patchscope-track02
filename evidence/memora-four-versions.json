@@ -1,0 +1,352 @@
+{
+  "at": "2026-12-22T14:43:50.075Z",
+  "method": "실제 Chromium 실행, C1에서 되돌리기 버튼을 의도적으로 제거",
+  "results": [
+    {
+      "version": "A",
+      "cases": [
+        {
+          "id": "q-stop",
+          "status": "pass",
+          "failedStep": null,
+          "steps": [
+            {
+              "id": "q-stop-1",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-mode",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-2",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-3",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-4",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "id": "q-move-count",
+          "status": "fail",
+          "failedStep": "q-move-4",
+          "steps": [
+            {
+              "id": "q-move-1",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-2",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-3",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-4",
+              "status": "fail"
+            },
+            {
+              "id": "q-move-5",
+              "status": "unrun"
+            },
+            {
+              "id": "q-move-6",
+              "status": "unrun"
+            },
+            {
+              "id": "q-move-7",
+              "status": "unrun"
+            },
+            {
+              "id": "q-move-8",
+              "status": "unrun"
+            },
+            {
+              "id": "q-move-9",
+              "status": "unrun"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "B",
+      "cases": [
+        {
+          "id": "q-stop",
+          "status": "fail",
+          "failedStep": "q-stop-4",
+          "steps": [
+            {
+              "id": "q-stop-1",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-mode",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-2",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-3",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-4",
+              "status": "fail"
+            }
+          ]
+        },
+        {
+          "id": "q-move-count",
+          "status": "pass",
+          "failedStep": null,
+          "steps": [
+            {
+              "id": "q-move-1",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-2",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-3",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-4",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-5",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-6",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-7",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-8",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-9",
+              "status": "pass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "C1",
+      "cases": [
+        {
+          "id": "q-stop",
+          "status": "pass",
+          "failedStep": null,
+          "steps": [
+            {
+              "id": "q-stop-1",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-mode",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-2",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-3",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-4",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "id": "q-move-count",
+          "status": "fail",
+          "failedStep": "q-move-8",
+          "steps": [
+            {
+              "id": "q-move-1",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-2",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-3",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-4",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-5",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-6",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-7",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-8",
+              "status": "fail"
+            },
+            {
+              "id": "q-move-9",
+              "status": "unrun"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "C2",
+      "cases": [
+        {
+          "id": "q-stop",
+          "status": "pass",
+          "failedStep": null,
+          "steps": [
+            {
+              "id": "q-stop-1",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-mode",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-2",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-3",
+              "status": "pass"
+            },
+            {
+              "id": "q-stop-4",
+              "status": "pass"
+            }
+          ]
+        },
+        {
+          "id": "q-move-count",
+          "status": "pass",
+          "failedStep": null,
+          "steps": [
+            {
+              "id": "q-move-1",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-2",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-3",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-4",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-5",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-6",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-7",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-8",
+              "status": "pass"
+            },
+            {
+              "id": "q-move-9",
+              "status": "pass"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "review": {
+    "C1": [
+      {
+        "id": "q-stop",
+        "name": "물병 정렬 그만하기 버튼",
+        "category": "existing",
+        "a": "pass",
+        "b": "fail",
+        "c": "pass",
+        "result": "기존 문제 해결",
+        "tone": "good"
+      },
+      {
+        "id": "q-move-count",
+        "name": "옮긴 횟수 표시와 되돌리기",
+        "category": "added",
+        "a": "fail",
+        "b": "pass",
+        "c": "fail",
+        "result": "수정 후 새 문제",
+        "tone": "danger"
+      }
+    ],
+    "C2": [
+      {
+        "id": "q-stop",
+        "name": "물병 정렬 그만하기 버튼",
+        "category": "existing",
+        "a": "pass",
+        "b": "fail",
+        "c": "pass",
+        "result": "기존 문제 해결",
+        "tone": "good"
+      },
+      {
+        "id": "q-move-count",
+        "name": "옮긴 횟수 표시와 되돌리기",
+        "category": "added",
+        "a": "fail",
+        "b": "pass",
+        "c": "pass",
+        "result": "추가 기능 유지",
+        "tone": "good"
+      }
+    ]
+  }
+}

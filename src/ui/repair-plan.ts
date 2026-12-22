@@ -1,6 +1,6 @@
 import type {Bundle, RepairPlan} from '../core/contracts.ts';
 import type {Analysis} from '../core/compare.ts';
-import {categoryLabels, optionLabels, scopeLabels, suggestedPlan,planFor,featureLabels,scenariosForPair} from '../core/review-plan.ts';
+import {categoryLabels, optionLabels, scopeLabels, suggestedPlan,planFor,featureLabels,scenariosForPair,statusLabel} from '../core/review-plan.ts';
 import {reviewsFor} from '../core/universal.ts';
 import {pairKey} from '../core/contracts.ts';
 import {profileView} from './project-profile.ts';
@@ -11,15 +11,24 @@ export function repairPlanView(b:Bundle|undefined,before:string,after:string,ana
   const suggested=suggestedPlan(b,before,after), plan=planFor(b,before,after);
   const candidates=analysis?.universal?.features??[], reviews=reviewsFor(b,before,after,analysis?.universal);
   const manualIssues=b.manualIssues.filter(x=>x.before===before&&x.after===after);
+  const checks=new Map<string,Map<string,typeof b.featureChecks[number]>>();
+  for(const check of b.featureChecks.filter(x=>x.pair===pairKey(before,after))) {
+    const byVersion=checks.get(check.featureId)??new Map();byVersion.set(check.versionId,check);checks.set(check.featureId,byVersion);
+  }
   const featureRows=reviews.map(f=>{
     const c=candidates.find(x=>x.id===f.id), locations=[...(c?.after??[]),...(c?.before??[])];
     const problem=manualIssues.some(i=>i.featureId===f.id||i.feature===f.name);
+    const places=[...new Set(locations.map(l=>l.path+':'+l.line+(l.symbol?' · '+l.symbol:'')))].slice(0,4);
+    const recorded=[...(checks.get(f.id)?.values()??[])].map(x=>(b.versions.find(v=>v.id===x.versionId)?.label??x.versionId)+' · '+statusLabel[x.result]);
     return '<article class="feature-row" data-feature-row data-search="'+esc(f.name+' '+f.description+' '+locations.map(l=>l.path).join(' '))+'" '+(f.excluded?'hidden':'')+'>'+
       '<input type="hidden" name="feature-id" value="'+esc(f.id)+'"><div class="feature-row-main"><div><strong>'+esc(f.name)+'</strong>'+
       '<small>'+esc(featureLabels[f.category])+' · '+(f.manual?'직접 추가':'분석한 기능 후보')+' · '+esc(c?.confidence??'사용자 입력')+
       (c?.codeChanged&&c.category==='moved'?' · 코드도 변경됨':'')+
-      (problem?' · 문제 입력됨':'')+'</small><p>'+esc(f.description||'설명 없음')+'</p></div>'+
+      (problem?' · 문제 입력됨':'')+'</small><p>'+esc(f.description||'설명을 직접 추가할 수 있습니다.')+'</p></div>'+
       select('feature-role:'+f.id,f.role,[['none','조건 없음'],['keep','유지할 기능'],['fix','수정할 기능'],['both','문제만 수정하고 나머지 유지']],'aria-label="'+esc(f.name)+' 수정 조건"')+'</div>'+
+      '<p class="muted">관련 파일과 함수 · '+esc(places.join(' / ')||'연결 근거를 찾지 못했습니다.')+'</p>'+
+      (c?'<p class="muted">찾은 근거 · '+esc(c.evidence.join(' / '))+'</p>':'')+
+      '<p class="muted">직접 검사 · '+esc(recorded.join(' / ')||'아직 기록 없음')+'</p>'+
       '<div class="inline-actions">'+button('이름·분류 수정','edit-feature','file','quiet','data-id="'+esc(f.id)+'"')+
       button('관련 코드','feature-code','code','quiet','data-id="'+esc(f.id)+'" '+(locations.length?'':'disabled'))+
       button('직접 검사 기록','feature-check','test','quiet','data-id="'+esc(f.id)+'"')+

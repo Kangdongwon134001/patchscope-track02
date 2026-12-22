@@ -34,6 +34,16 @@ describe('수정 조건과 재검사',()=>{
     b.repairPlan!.checks.push({id:'manual',label:'저장 데이터',category:'screen',selected:true});
     expect(reviewRows(b,'A','B','C').find(r=>r.id==='manual')?.result).toBe('직접 확인 필요');
   });
+  test('수정본에서 사라진 유지 기능은 경고하고 미검사는 보류한다',()=>{
+    const {b}=fixture();
+    b.featureReviews['A|B']=[{id:'undo',name:'되돌리기',description:'',category:'added',role:'keep',confirmed:true,excluded:false,manual:true}];
+    const record=(versionId:string,result:'pass'|'absent')=>({id:'check-'+versionId,pair:'A|B',featureId:'undo',versionId,result,note:'직접 확인',at:''});
+    b.featureChecks=[record('B','pass'),record('C','absent')];
+    const row=reviewRows(b,'A','B','C').find(r=>r.id==='undo');
+    expect(row?.result).toBe('유지할 기능이 수정본에 없음');expect(row?.tone).toBe('danger');
+    b.featureChecks=[record('B','pass')];
+    expect(reviewRows(b,'A','B','C').find(r=>r.id==='undo')?.tone).toBe('warn');
+  });
   test('이름이 바뀐 유지 파일과 허용 범위 밖 파일을 찾는다',()=>{
     const plan=repairPlanSchema.parse({scope:'custom',allowedFiles:['index.html'],protectedFiles:['app.js']});
     const change=(path:string,oldPath?:string):FileChange=>({path,oldPath,kind:oldPath?'renamed':'modified',

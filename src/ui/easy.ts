@@ -30,7 +30,8 @@ function landing(s:ViewState) {
   return '<section class="start-hero"><div class="hero-copy"><span class="eyebrow">프로그램 업데이트 검증실</span>'+
     '<h1>하나를 고쳤더니 다른 기능이<br>고장 났나요?</h1><p>수정 전후를 비교하고, 기존 기능을 유지하며 고칠 수 있도록 AI 수정 요청서를 만들어 보세요.</p>'+
     '<div class="hero-actions">'+act('예시로 바로 체험하기','examples-home','primary','play')+act('내 프로그램 비교하기','new-project','secondary','folder')+'</div>'+
-    '<div class="hero-extra">'+act('예시 파일 받기','download-example','quiet','download')+act('사용 방법','help','quiet','file')+'</div></div>'+
+    '<div class="hero-extra">'+act('예시 파일 받기','download-example','quiet','download')+act('사용 방법','help','quiet','file')+
+    (s.projects.length?act('저장된 프로젝트 관리','projects','quiet','folder'):'')+'</div></div>'+
     '<div class="hero-process"><div class="process-title">검사는 이렇게 진행돼요</div>'+[
       ['01','프로그램 등록','수정 전후 파일을 불러와요'],['02','코드와 동작 비교','달라진 내용과 검사 결과를 봐요'],
       ['03','문제 확인','관련 변경 위치를 살펴봐요'],['04','AI 수정 요청서','내용을 검토하고 복사해요'],['05','수정 후 재검사','같은 동작을 다시 확인해요']

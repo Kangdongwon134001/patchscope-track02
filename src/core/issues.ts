@@ -7,7 +7,7 @@ export function issuesFor(b: Bundle, before: string, after: string, analysis?: A
   const issues: Issue[] = [];
   if (analysis) for (const state of ['new','existing','resolved'] as const) for (const f of analysis.findings[state]) {
     issues.push({key:'static:' + f.key,title:f.message,kind:f.kind,priority:'high',file:f.file,line:f.line,
-      evidence:'정적 검사 · ' + f.file + ':' + f.line,state});
+      evidence:'실행 전 코드 확인 · ' + f.file + ':' + f.line,state});
   }
   for (const c of compareRuns(latestRun(b,before),latestRun(b,after))) {
     if (!['regression','existing','resolved'].includes(c.verdict)) continue;
