@@ -74,8 +74,12 @@ export function explainIssue(b:Bundle,before:string,after:string,i:Issue) {
     index>=0?failedStepText(step,message):
     t?.after?.status==='fail'?'실행 중 오류가 기록되었습니다. 어떤 단계에서 문제가 생겼는지 추가 확인이 필요합니다.':
     '수정 후 실행 결과를 확인하지 못했습니다.';
+  const stepIndex=sc?.steps.findIndex(s=>s.id===step?.id)??-1;
+  const previous=stepIndex>0?sc?.steps.slice(0,stepIndex).reverse().find(s=>s.action==='click'&&readableTarget(s)):undefined;
+  const preceding=previous?readableTarget(previous):'';
+  const context=preceding?(preceding.endsWith('버튼')?'“'+preceding+'”을 누른 뒤 ':'“'+preceding+'” 선택 후 '):'';
   const headline=t?.verdict==='resolved'?'“'+name+'” 검사에서 수정이 확인되었습니다.':
-    step?.action==='visible'&&label?'“'+label+'” 표시 여부를 확인하지 못했습니다.':
+    step?.action==='visible'&&label?context+'“'+label+'” 표시 여부를 확인하지 못했습니다.':
     step?.action==='click'&&label?'“'+label+'” 누르기 단계를 완료하지 못했습니다.':
     step?.action==='text'&&label&&message.includes('기대 문구 불일치 · 실제:')?'“'+label+'” 문구가 기대한 내용과 다릅니다.':
     '“'+name+'” 검사에서 기대한 결과를 확인하지 못했습니다.';

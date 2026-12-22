@@ -578,7 +578,9 @@ async function handleAction(el:HTMLElement) {
     case 'request-selected':requestModal(Array.from(app.querySelectorAll<HTMLInputElement>('[data-select-issue]:checked')).map(x=>x.dataset.selectIssue!));break;
     case 'copy-request':await copyRequest();break;
     case 'save-request-txt':case 'save-request-md': {
-      const text=modal?.querySelector<HTMLTextAreaElement>('[name="request-text"]')?.value;if(text)download('patchscope-fix-request.'+(a==='save-request-txt'?'txt':'md'),text,'text/plain;charset=utf-8');break;
+      const text=modal?.querySelector<HTMLTextAreaElement>('[name="request-text"]')?.value;
+      const name=(state.bundle?.project.name??'PatchScope').replace(/[^\p{L}\p{N}_.-]+/gu,'_').slice(0,80);
+      if(text)download(name+'_수정요청서.'+(a==='save-request-txt'?'txt':'md'),text,'text/plain;charset=utf-8');break;
     }
     case 'guided-scenario':if(!state.bundle)pairModal();else guidedModal();break;
     case 'guide-add':case 'guide-remove': {

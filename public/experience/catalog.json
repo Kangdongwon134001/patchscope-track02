@@ -1,7 +1,7 @@
 [
   {
     "id": "onbit",
-    "name": "온빛퀴즈",
+    "name": "Memora",
     "description": "고령층을 위한 물병 정렬과 그림 퀴즈",
     "focus": "그만하기를 누르면 시작 화면으로 돌아오는지 확인합니다.",
     "focusName": "그만하기 버튼",

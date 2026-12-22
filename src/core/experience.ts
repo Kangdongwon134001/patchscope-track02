@@ -6,7 +6,7 @@ export type ExampleId='onbit'|'tasks'|'calculator';
 export type ExampleVersion='before'|'fault'|'fixed';
 export type Experience={id:ExampleId;name:string;description:string;focus:string;focusName:string;minutes:number};
 export const experiences:Experience[]=[
-  {id:'onbit',name:'온빛퀴즈',description:'고령층을 위한 물병 정렬과 그림 퀴즈',focus:'그만하기를 누르면 시작 화면으로 돌아오는지 확인합니다.',focusName:'그만하기 버튼',minutes:3},
+  {id:'onbit',name:'Memora',description:'고령층을 위한 물병 정렬과 그림 퀴즈',focus:'그만하기를 누르면 시작 화면으로 돌아오는지 확인합니다.',focusName:'그만하기 버튼',minutes:3},
   {id:'tasks',name:'일정 메모',description:'할 일을 추가하고 완료 항목을 정리하는 메모',focus:'완료한 항목을 지웠을 때 목록이 갱신되는지 확인합니다.',focusName:'완료 항목 삭제',minutes:2},
   {id:'calculator',name:'간단 계산기',description:'사칙연산과 입력 안내를 확인하는 계산기',focus:'0으로 나눌 때 안내 문구가 표시되는지 확인합니다.',focusName:'0 나눗셈',minutes:2},
 ];

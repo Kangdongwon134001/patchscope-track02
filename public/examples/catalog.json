@@ -1,7 +1,7 @@
 [
   {
     "id": "quiz",
-    "name": "고연령층 퀴즈 시험본",
+    "name": "Memora 시험본",
     "versions": [
       "after",
       "fault"
@@ -323,8 +323,8 @@
       "after": [
         {
           "path": "app.js",
-          "bytes": 23800,
-          "hash": "e1419ad21eef9d5d61f07e372633da596d83d81c"
+          "bytes": 23794,
+          "hash": "8241a8d66ec670c6f87561a4bae30f82a5a7a52c"
         },
         {
           "path": "art.js",
@@ -373,13 +373,13 @@
         },
         {
           "path": "index.html",
-          "bytes": 2013,
-          "hash": "43182e13f7e6839f15638556835fa59d6d44fcb2"
+          "bytes": 2086,
+          "hash": "c04565ad2d3b22e577ca3bef157483ccef5d8dc2"
         },
         {
           "path": "manifest.webmanifest",
-          "bytes": 419,
-          "hash": "e3cc16083911b93c58da9255412ca46d629a99db"
+          "bytes": 407,
+          "hash": "9e3f0834b7ae58fd3c391abc9077dc91aab6afb9"
         },
         {
           "path": "patchscope-bridge.js",
@@ -393,13 +393,13 @@
         },
         {
           "path": "styles.css",
-          "bytes": 13615,
-          "hash": "f687e8952df6d9b4a5ee49ea34276c31bad87164"
+          "bytes": 13722,
+          "hash": "490b8f902688781a9ff10faea3232cf23b0cbf7a"
         },
         {
           "path": "sw.js",
           "bytes": 1088,
-          "hash": "1cb6ff0bc3d8ac8a3787d58ea6c8456498b1915b"
+          "hash": "76009aa90f4b47310f72ea9eaaa0b1c4bfb1860f"
         },
         {
           "path": "telemetry.js",
@@ -415,8 +415,8 @@
       "fault": [
         {
           "path": "app.js",
-          "bytes": 23800,
-          "hash": "e1419ad21eef9d5d61f07e372633da596d83d81c"
+          "bytes": 23794,
+          "hash": "8241a8d66ec670c6f87561a4bae30f82a5a7a52c"
         },
         {
           "path": "art.js",
@@ -470,13 +470,13 @@
         },
         {
           "path": "index.html",
-          "bytes": 2047,
-          "hash": "625c9bb662ea6d1514939fe13b21748e57403c75"
+          "bytes": 2120,
+          "hash": "11165262d34863b5041d556dad2c3e67571adde0"
         },
         {
           "path": "manifest.webmanifest",
-          "bytes": 419,
-          "hash": "e3cc16083911b93c58da9255412ca46d629a99db"
+          "bytes": 407,
+          "hash": "9e3f0834b7ae58fd3c391abc9077dc91aab6afb9"
         },
         {
           "path": "patchscope-bridge.js",
@@ -490,13 +490,13 @@
         },
         {
           "path": "styles.css",
-          "bytes": 13677,
-          "hash": "de824658339ceac6508c97783dd5f98d91ec02fc"
+          "bytes": 13784,
+          "hash": "1a4a3590df4bcf2f8c11de2d5f09b0e1ed193f71"
         },
         {
           "path": "sw.js",
           "bytes": 1088,
-          "hash": "1cb6ff0bc3d8ac8a3787d58ea6c8456498b1915b"
+          "hash": "76009aa90f4b47310f72ea9eaaa0b1c4bfb1860f"
         },
         {
           "path": "telemetry.js",

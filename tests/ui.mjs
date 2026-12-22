@@ -110,8 +110,8 @@ try {
   });
   await check('실제 퀴즈 시험본 불러오기',async()=>{
     await click('projects');await dialog().locator('[data-action="examples"]').click();
-    await dialog().getByRole('button',{name:/고연령층 퀴즈 시험본/}).click();
-    await page.waitForFunction(()=>document.querySelector('.project-switch strong')?.textContent==='고연령층 퀴즈 시험본',{timeout:60000});
+    await dialog().getByRole('button',{name:/Memora 시험본/}).click();
+    await page.waitForFunction(()=>document.querySelector('.project-switch strong')?.textContent==='Memora 시험본',{timeout:60000});
     await page.locator('.notice[role="status"]').waitFor({state:'hidden',timeout:60000});await waitAnalysis();
     await page.getByText('우선 점검 항목',{exact:true}).waitFor();
   });

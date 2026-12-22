@@ -276,3 +276,5 @@ td:first-child,th:first-child { padding-left:0 }
 @keyframes pour-target { 45% { transform:scale(1.04); filter:brightness(1.08) } }
 
 @media(max-width:420px){.bottles{min-width:780px!important}}
+
+.brand-tagline { display:block; font-size:0.625rem; font-weight:600; letter-spacing:0; line-height:1.2; }

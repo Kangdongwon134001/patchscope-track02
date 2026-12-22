@@ -223,7 +223,7 @@ function render(){
 async function importFile(e){
   const f=e.target.files[0];if(!f)return;
   try{if(f.size>5*1024*1024) throw Error('5 MiB 이하 파일을 선택하세요.');
-    const doc=JSON.parse(await f.text());if(doc.schema!==1)throw Error('한판씩 기록 형식(schema 1)이 아닙니다.');
+    const doc=JSON.parse(await f.text());if(doc.schema!==1)throw Error('Memora 기록 형식(schema 1)이 아닙니다.');
     imported=Hanpan.cleanRecords(doc.records);importOrigin=doc.source==='demo'?'demo':'import';dataset='import';render();$('importMessage').textContent=`${imported.length}개 기록을 가져왔습니다. 현재 화면에서만 분석합니다.`;
   }catch(err){$('importMessage').textContent='가져오지 못했습니다. '+err.message;}
 }

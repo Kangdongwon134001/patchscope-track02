@@ -43,7 +43,7 @@ try {
       await page.screenshot({path:path.join(out,'01-home.png')});
       assert.equal(await page.locator('.experience-card').count(),3);
       await action(page,'examples-home').click();
-      await dialog(page).getByRole('button',{name:'온빛퀴즈'}).click();
+      await dialog(page).getByRole('button',{name:'Memora'}).click();
       const left=page.frameLocator('[data-preview-frame="0"]'),right=page.frameLocator('[data-preview-frame="1"]');
       await left.locator('[data-action="start"]').click();await left.locator('[data-action="stop"]').click();
       await left.locator('[data-action="start"]').waitFor();
@@ -74,7 +74,7 @@ try {
       await nav(page,'recheck');await page.getByText('수정된 문제',{exact:true}).first().waitFor();
       await nav(page,'report');
       const [d]=await Promise.all([page.waitForEvent('download'),action(page,'save-report').click()]);
-      assert.match(await fs.readFile(await d.path(),'utf8'),/온빛퀴즈/);
+      assert.match(await fs.readFile(await d.path(),'utf8'),/Memora/);
     } finally {await ctx.close();}
   });
   await check('B · 예시 ZIP 다운로드 및 직접 등록',async()=>{

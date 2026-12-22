@@ -25,11 +25,19 @@ export function makeFixRequest(b:Bundle, before:string, after:string, issues:Iss
     const steps=explanation.steps.map((s,n)=>`${n+1}. ${s}`).join('\n')||'검사 동작 순서를 추가로 확인해 주세요.';
     const source=includeCode&&i.file&&i.line?av?.files.find(f=>f.path===i.file)?.text:undefined;
     const snippet=source?.split('\n').slice(Math.max(0,i.line-3),i.line+2).join('\n');
-    return `${index+1}. ${explanation.headline}\n확인한 내용: ${explanation.summary}\n기대 동작: ${explanation.expected}\n`+
-      `관찰된 결과: ${failure>=0||t?.after?.status==='pass'?explanation.actual:t?.after?.status==='fail'?'수정 후 검사 실패':'코드 검사에서 확인, 실행 확인 필요'}\n`+
-      `재현 순서\n${steps}\n관련 파일: ${i.file?i.file+(i.line?':'+i.line:''):'확인되지 않음'}\n`+
-      `원인 후보: ${i.candidate??'확인되지 않음. 관련 코드를 직접 조사해 주세요.'}`+(snippet?'\n코드 발췌(선택 포함)\n'+snippet:'');
+    const observed=failure>=0||t?.after?.status==='pass'?explanation.actual:
+      t?.after?.status==='fail'?'수정 후 검사에서 기대한 결과를 확인하지 못했습니다.':'코드 검사에서 확인했습니다. 화면 동작은 추가 확인이 필요합니다.';
+    return `${index+1}. ${explanation.headline}\n문제가 발생한 기능: ${b.scenarios.find(s=>s.id===i.scenario)?.name??i.title}\n`+
+      `수정 전 확인: ${explanation.before}\n기대한 동작: ${explanation.expected}\n현재 확인된 결과: ${observed}\n`+
+      `문제 재현 순서\n${steps}\n관련 파일: ${i.file?i.file+(i.line?':'+i.line:''):'확인되지 않음'}\n`+
+      `원인 후보: ${i.candidate??'확인되지 않음. 관련 코드를 직접 조사해 주세요.'}\n`+
+      `수정 요구사항: 관련 코드를 확인하고 기대한 동작을 회복해 주세요.\n`+
+      `재검사 조건: 위 순서와 같은 조건으로 검사하여 기대한 결과가 확인되는지 살펴봐 주세요.`+
+      (snippet?'\n코드 발췌(선택 포함)\n'+snippet:'');
   });
-  return redact('프로그램 업데이트 이후 발견된 문제를 조사하고 수정해 주세요.\n\n'+parts.join('\n\n')+
-    '\n\n수정 요청\n- 확인된 사실과 원인 가설을 구분해 주세요.\n- 관련 부분을 수정하고 기존 정상 기능을 유지해 주세요.\n- 같은 검사 순서와 조건으로 다시 확인해 주세요.\n- 수정 내용과 재검사 결과를 알려 주세요.');
+  const bv=b.versions.find(v=>v.id===before);
+  return redact('프로그램 업데이트 이후 발견된 문제를 조사하고 수정해 주세요.\n'+
+    '프로그램명: '+b.project.name+'\n비교 버전: '+(bv?.label??'수정 전')+' → '+(av?.label??'수정 후')+'\n\n'+parts.join('\n\n')+
+    '\n\n유지할 기능\n- 기존 검사에서 통과한 기능이 계속 작동하도록 해 주세요.'+
+    '\n\n수정 완료 확인\n- 확인된 사실과 원인 가설을 구분해 주세요.\n- 같은 검사 순서와 조건으로 다시 확인해 주세요.\n- 수정 내용과 재검사 결과를 알려 주세요.');
 }
