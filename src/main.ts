@@ -14,6 +14,7 @@ import { shell, blankScenario } from './ui/views.ts';
 import { currentVersions, activeVisual, pages, type ViewState, type Page, type Example } from './ui/state.ts';
 import { esc, icon, button, field, input, select, number, date } from './ui/components.ts';
 import {experiences, exampleInfo, experienceUrl, exampleVersions, versionLabels, loadExperience, previewHtml, type ExampleId, type ExampleVersion} from './core/experience.ts';
+import {EXAMPLE_REVISION, isCurrentExample} from './core/example-version.ts';
 import {makeFixRequest,explainIssue} from './core/requests.ts';
 import {userError} from './core/messages.ts';
 
@@ -119,7 +120,8 @@ function renameVersion(id:string) {
 function bridgeModal() {
   showModal('로컬 실행기 연결',form('bridge',field('실행기 포트 번호',input('port',String(bridge?.port??4178),'type="number" min="1024" max="65535" required'))+
     field('연결 코드',input('token','','type="password" required autocomplete="off" placeholder="로컬 실행기에 표시된 코드"'))+
-    '<p class="muted">아래 명령의 폴더와 버전 이름을 확인한 뒤 컴퓨터에서 실행하세요. 실행기에 표시된 포트 번호와 연결 코드를 입력하면 연결됩니다. 연결 코드는 이 화면에서만 유지됩니다.</p>'+
+    '<p><a href="'+esc(new URL('runner/patchscope-local-runner.zip',document.baseURI).href)+'" download>로컬 실행기 받기</a> · Node.js 22.18 이상이 필요합니다.</p>'+
+    '<p class="muted">실행기를 내려받아 압축을 푼 폴더에서 npm ci를 실행하세요. 이어서 npx playwright install chromium으로 검사 브라우저를 준비합니다. 신뢰할 수 있는 정적 웹 프로그램에만 실행하세요. 아래 명령의 폴더를 바꿔 실행한 뒤 포트 번호와 연결 코드를 입력하세요. 연결 코드는 이 화면에서만 유지됩니다.</p>'+
     '<pre>'+esc('npm run bridge -- --trust --before-root "이전폴더" --after-root "이후폴더" --before-id '+(state.settings.before||'이전ID')+
       ' --after-id '+(state.settings.after||'이후ID')+' --origin '+location.origin)+'</pre>'+messageBox,
     (bridge?button('연결 해제','disconnect-bridge','close','quiet'):'')+cancel()+submit('연결 확인')));
@@ -315,15 +317,33 @@ async function loadExample(id:string) {
 }
 async function openExperience(id:ExampleId) {
   exampleInfo(id);
-  if(state.bundle?.project.exampleId===id){closeModal();state.page='overview';render();return;}
-  const saved=(await db.projects.toArray()).filter(b=>b.project.exampleId===id).sort((a,b)=>b.project.updatedAt.localeCompare(a.project.updatedAt))[0];
-  if(saved){await loadProject(saved.project.id);return;}
+  const savedExamples=(await db.projects.toArray()).filter(b=>b.project.exampleId===id).sort((a,b)=>b.project.updatedAt.localeCompare(a.project.updatedAt));
+  const saved=savedExamples[0];
+  const candidates=savedExamples.filter(b=>b.project.exampleRevision===EXAMPLE_REVISION)
+    .sort((a,b)=>b.project.updatedAt.localeCompare(a.project.updatedAt));
+  for(const candidate of candidates) {
+    if(!await isCurrentExample(candidate))continue;
+    if(state.bundle?.project.id===candidate.project.id){closeModal();state.page='overview';render();return;}
+    await loadProject(candidate.project.id);return;
+  }
   closeModal();state.busy='예시 파일과 검사 결과를 불러오는 중';render();
   try {
     const b=await loadExperience(id);await saveProject(b);await listProjects();state.bundle=b;state.settings.selected=b.project.id;
     state.settings.before=b.versions[0].id;state.settings.after=b.versions[1].id;state.recheck=undefined;state.page='overview';
-    await saveSettings(state.settings);await analyze();tell('예시와 저장된 검사 결과를 불러왔습니다.');
+    await saveSettings(state.settings);await analyze();tell(saved?'기존 작업을 보존하고 최신 예시를 새로 열었습니다.':'예시와 저장된 검사 결과를 불러왔습니다.');
   } finally {state.busy='';render();}
+}
+function manualIssueModal() {
+  const b=state.bundle,{before,after}=currentVersions(state);
+  if(!b||!before||!after){tell('수정 전후 버전을 먼저 등록하세요.',true);return;}
+  showModal('문제 직접 입력',form('manual-issue',
+    '<p>직접 확인한 현상을 기록합니다. 코드에서 관련 변경 줄을 찾아 보여 주며 실제 동작은 자동으로 검증하지 않습니다.</p>'+
+    field('문제가 발생한 기능',input('feature','','required maxlength="120" placeholder="예: 그만하기 버튼"'))+
+    field('정상적으로 기대하는 동작','<textarea name="expected" required maxlength="500" placeholder="예: 시작 화면으로 돌아갑니다."></textarea>')+
+    field('실제로 확인한 현상','<textarea name="actual" required maxlength="500" placeholder="예: 버튼을 눌러도 게임 화면에 남습니다."></textarea>')+
+    field('문제 재현 순서','<textarea name="steps" required maxlength="4000" placeholder="한 줄에 한 단계씩 적어 주세요."></textarea>')+
+    '<p class="muted">비교 버전 · '+esc(before.label)+' → '+esc(after.label)+'</p>'+messageBox,
+    cancel()+submit('관련 변경 코드 찾기')),true);
 }
 function experienceChooser(downloads=false) {
   showModal(downloads?'예시 파일 받기':'예시로 체험하기',modalBody('<div class="download-list">'+experiences.map(x=>
@@ -498,14 +518,36 @@ function issueModal(key:string) {
     '<p><strong>확인할 부분</strong> '+esc(explanation.check)+'</p>'+
     '<details><summary>문제가 발생했을 가능성이 있는 부분</summary><p>파일 위치 '+esc(i.file||'확인되지 않음')+(i.line?':'+i.line:'')+'</p>'+
     (i.candidate?'<p>관련 변경 위치 '+esc(i.candidate)+'. 원인은 추가로 확인해야 합니다.</p>':'')+
+    (i.candidates&&i.candidates.length>1?'<ul>'+i.candidates.slice(1).map(c=>'<li>'+esc(c.path+':'+c.line+' · '+c.reason)+'</li>').join('')+'</ul>':'')+
     '<p>검사 기록 '+esc(i.evidence)+'</p>'+(snippet?'<pre>'+esc(snippet)+'</pre>':'')+'</details>'+
     (ai?'<p class="notice warn">AI 검토 제안 · 미확인</p><p>'+esc(ai.hypothesis)+'</p><p>재시험 · '+esc(ai.test)+'</p>':'')+
     button('AI 수정 요청서 만들기','request-issue','copy','primary','data-key="'+esc(key)+'"')+
     button('AI 검토 결과 추가','ai-review','issue','secondary','data-key="'+esc(key)+'"')+
     (i.file?button('변경된 코드 보기','issue-code','code','secondary','data-path="'+esc(i.file)+'" data-line="'+i.line+'"'):'')+
     (i.scenario?button('검사할 동작 보기','issue-test','test','secondary','data-id="'+esc(i.scenario)+'"'):'')+
+    (i.manual?button('입력한 문제 삭제','delete-manual-issue','trash','quiet','data-id="'+esc(i.manual.id)+'"'):'')+
     field('검토 상태',select('status',saved?.status??'open',[['open','미검토'],['review','검토 중'],['fixed','수정 확인']]))+
     field('메모','<textarea name="note" maxlength="1000">'+esc(saved?.note??'')+'</textarea>'),cancel()+submit('검토 저장')),true);
+}
+function codeComparisonModal(path:string,line=0) {
+  const {before,after}=currentVersions(state);
+  const change=state.analysis?.changes.find(c=>c.path===path);
+  if(!before||!after||!change)return;
+  const old=before.files.find(f=>f.path===(change.oldPath??path))?.text??'';
+  const next=after.files.find(f=>f.path===path)?.text??'';
+  const diff=lineDiff(old,next);
+  const rows=alignDiff(diff.parts);
+  const index=line?rows.findIndex(r=>r.next?.line===line):rows.findIndex(r=>r.old?.kind==='removed'||r.next?.kind==='added');
+  const start=Math.max(0,index-4), visible=rows.slice(start,start+16);
+  const cell=(c:typeof visible[number]['next'])=>'<div class="code-evidence-cell '+(c?.kind??'blank')+(c&&c.line===line?' focus-line':'')+'">'+
+    '<small>'+ (c?.line??'')+'</small><code>'+esc(c?.text.slice(0,220)??'')+'</code></div>';
+  showModal('변경된 코드 비교',modalBody('<p><strong>'+esc(path)+'</strong>'+(line?' · 우선 확인할 위치 '+line+'행':'')+'</p>'+
+    '<p class="muted">'+(change.kind==='added'?'수정 후에 추가된 파일입니다. ':'')+'왼쪽은 수정 전, 오른쪽은 수정 후입니다. 강조한 줄의 역할과 주변 코드를 함께 확인하세요.</p>'+
+    (diff.limited?'<p>파일이 커서 줄 비교를 생략했습니다.</p>':
+      '<div class="code-evidence-grid"><div class="code-evidence-head">수정 전</div><div class="code-evidence-head">수정 후</div>'+
+      visible.map(r=>cell(r.old)+cell(r.next)).join('')+'</div>'),
+    button('상세 코드 화면','detail-file','code','secondary','data-path="'+esc(path)+'"')+button('닫기','close-modal',undefined,'primary')),true);
+  modal?.classList.add('code-comparison-modal');
 }
 function aiReviewModal(key:string,includeCode=false) {
   if(!state.bundle)return;
@@ -554,6 +596,8 @@ async function handleAction(el:HTMLElement) {
     case 'theme':state.settings.theme=state.settings.theme==='light'?'dark':'light';await saveSettings(state.settings);render();break;
     case 'projects':await listProjects();projectModal();break;
     case 'new-project':if(state.settings.mode==='simple')pairModal();else newProjectModal();break;
+    case 'manual-issue':manualIssueModal();break;
+    case 'delete-manual-issue':confirmDelete('manual',id);break;
     case 'examples-home':experienceChooser();break;
     case 'preview-example':await previewExample(id);break;
     case 'download-example':downloadExample(id);break;
@@ -592,8 +636,18 @@ async function handleAction(el:HTMLElement) {
     case 'toggle-mode':state.settings.mode=state.settings.mode==='simple'?'detail':'simple';
       if(state.page==='home'&&state.settings.mode==='detail')state.page='overview';await saveSettings(state.settings);render();break;
     case 'detail-code':case 'detail-file':state.settings.mode='detail';state.page='code';
-      if(a==='detail-file'){state.selectedFile=el.dataset.path??'';state.diffPage=0;}await saveSettings(state.settings);render();break;
-    case 'help':showModal('사용 방법',modalBody('<ol class="help-steps"><li>예시로 바로 체험하기에서 프로그램을 고르고 두 화면에서 같은 버튼을 눌러 봅니다.</li><li>저장된 검사 결과 보기에서 수정 전후의 결과를 확인합니다.</li><li>AI 수정 요청서 만들기에서 초안을 검토하고 복사합니다. 요청서는 자동 전송되지 않습니다.</li><li>수정 완료 버전을 등록하고 같은 순서로 검사한 결과를 불러옵니다.</li><li>수정한 프로그램 다시 확인하기에서 세 버전을 비교하고 보고서를 저장합니다.</li></ol><p class="muted">직접 올린 프로그램은 이 사이트에서 실행하지 않습니다. 새 자동 검사는 로컬 실행기를 이용하세요.</p>',button('확인','close-modal','check','primary')));break;
+      if(a==='detail-file'){state.selectedFile=el.dataset.path??'';state.diffPage=0;closeModal();}await saveSettings(state.settings);render();break;
+    case 'help':showModal('사용 방법',modalBody(
+      '<h3>예시 프로그램 체험</h3><ol class="help-steps"><li>예시 프로그램으로 체험하기에서 Memora를 고릅니다. 양쪽에서 시작하기와 그만하기를 눌러 봅니다.</li>'+
+      '<li>저장된 검사 결과 보기에서 변경된 내용과 발견된 문제를 확인합니다. 오른쪽을 수정 완료로 바꿔 같은 동작을 확인할 수 있습니다.</li>'+
+      '<li>AI 수정 요청서 만들기에서 내용을 편집하고 복사합니다. 필요하면 관련 코드 발췌 포함을 선택하세요.</li>'+
+      '<li>요청서와 수정 대상 소스를 원하는 AI에 직접 전달합니다. 수정한 버전은 다시 등록해 검사하고 결과를 저장합니다.</li></ol>'+
+      '<h3>내 프로그램 비교</h3><ol class="help-steps"><li>내 프로그램 비교하기에서 수정 전후 폴더나 ZIP을 선택합니다. 예시 파일 받기에서 시험 파일도 받을 수 있습니다.</li>'+
+      '<li>변경된 부분 확인하기를 눌러 파일과 줄을 살펴봅니다. 발견된 문제에서 문제 직접 입력으로 현상과 재현 순서를 기록할 수 있습니다.</li>'+
+      '<li>관련 변경 코드와 근거를 검토한 뒤 수정 요청서를 복사합니다. 직접 입력한 현상은 미검증으로 표시됩니다.</li>'+
+      '<li>검사 결과 보고서에서 HTML을 저장합니다. 새 자동 검사는 로컬 실행기를 연결하거나 실행 결과를 불러와야 합니다.</li></ol>'+
+      '<p class="muted">예시 체험과 코드 비교에는 설치가 필요 없습니다. 업로드한 코드는 사이트에서 실행하지 않으며 요청서도 AI에 자동 전송하지 않습니다.</p>',
+      button('확인','close-modal','check','primary')));break;
     case 'add-version':versionModal();break;
     case 'manage-versions':versionsModal();break;
     case 'rename-version':renameVersion(id);break;
@@ -650,11 +704,8 @@ async function handleAction(el:HTMLElement) {
     case 'ai-review':aiReviewModal(el.dataset.key??'');break;
     case 'ai-toggle-code':aiReviewModal(el.dataset.key??'',el.textContent?.includes('포함')??false);break;
     case 'delete-ai-review':if(state.bundle){delete state.bundle.aiReviews[el.dataset.key??''];await persist();closeModal();render();tell('AI 제안을 삭제했습니다.');}break;
-    case 'issue-code': {
-      const path=el.dataset.path??'';const change=state.analysis?.changes.find(c=>c.path===path);
-      if(!change){tell('해당 파일은 변경 목록에 없습니다. 위 코드 발췌를 확인하세요.');break;}
-      state.selectedFile=path;state.diffPage=0;state.page='code';closeModal();render();scrollToCode(Number(el.dataset.line)||1);break;
-    }
+    case 'issue-code':codeComparisonModal(el.dataset.path??'',Number(el.dataset.line)||0);break;
+    case 'simple-file':codeComparisonModal(el.dataset.path??'');break;
     case 'issue-test':state.scenarioId=id;state.page='tests';closeModal();render();break;
     case 'save-report':download('patchscope-report.html',reportHtml(),'text/html;charset=utf-8');break;
     case 'print-report': {
@@ -767,6 +818,16 @@ document.addEventListener('submit',e=>{
   const file=(key='file')=>{const x=fd.get(key);if(!(x instanceof File)||!x.size)throw Error('파일을 선택하세요.');return x;};
   void (async()=>{
     if(kind==='pair'){await savePair(val('name'));return;}
+    if(kind==='manual-issue'&&state.bundle) {
+      const {before,after}=currentVersions(state);
+      const steps=val('steps').split(/\r?\n/).map(s=>s.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean);
+      if(!before||!after||before.id===after.id||!val('feature')||!val('expected')||!val('actual')||!steps.length||
+        steps.length>20||steps.some(s=>s.length>200))throw Error('버전과 입력 내용을 확인하세요. 재현 순서는 최대 20줄, 줄마다 200자입니다.');
+      if(state.bundle.manualIssues.length>=100)throw Error('직접 입력한 문제는 100개까지 저장합니다.');
+      state.bundle.manualIssues.push({id:uid(),before:before.id,after:after.id,feature:val('feature'),
+        expected:val('expected'),actual:val('actual'),steps,at:now()});
+      await persist();closeModal();state.page='issues';render();tell('직접 입력한 현상과 관련 변경 줄을 정리했습니다.');return;
+    }
     if(kind==='guided'&&state.bundle){saveGuided();await persist();closeModal();render();tell('검사할 동작을 저장했습니다.');return;}
     if(kind==='observation'&&state.bundle){const b=state.bundle;
       if(!b.versions.some(v=>v.id===val('version'))||!b.scenarios.some(s=>s.id===val('scenario')))throw Error('버전과 기능을 선택하세요.');
@@ -861,9 +922,11 @@ document.addEventListener('submit',e=>{
     if(kind==='delete') {
       const id=val('id'),k=val('kind');
       if(k==='project') {await db.projects.delete(id);if(state.bundle?.project.id===id){state.bundle=undefined;state.analysis=undefined;state.settings.selected='';state.settings.before='';state.settings.after='';await saveSettings(state.settings);}await listProjects();closeModal();render();projectModal();}
+      else if(state.bundle && k==='manual') {state.bundle.manualIssues=state.bundle.manualIssues.filter(x=>x.id!==id);delete state.bundle.issues['manual:'+id];await persist();closeModal();render();}
       else if(state.bundle && k==='scenario') {state.bundle.scenarios=state.bundle.scenarios.filter(x=>x.id!==id);state.scenarioId='';await persist();closeModal();render();}
       else if(state.bundle && k==='version') {
         const b=state.bundle;b.versions=b.versions.filter(x=>x.id!==id);b.runs=b.runs.filter(x=>x.versionId!==id);b.events=b.events.filter(x=>x.version!==id);b.observations=b.observations.filter(x=>x.versionId!==id);
+        b.manualIssues=b.manualIssues.filter(x=>x.before!==id&&x.after!==id);
         if(state.settings.before===id)state.settings.before=b.versions[0]?.id??'';
         if(state.settings.after===id)state.settings.after=b.versions.find(v=>v.id!==state.settings.before)?.id??'';
         await persist();closeModal();await analyze();versionsModal();

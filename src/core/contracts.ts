@@ -78,7 +78,8 @@ export const visualSchema = z.object({
 export type VisualPair = z.infer<typeof visualSchema>;
 export const bundleSchema = z.object({
   schema: z.literal(1), project: z.object({id: idSchema, name: labelSchema, createdAt: z.string().max(40), updatedAt: z.string().max(40),
-    exampleId:z.enum(['onbit','tasks','calculator']).optional()}),
+    exampleId:z.enum(['onbit','tasks','calculator']).optional(),
+    exampleRevision:z.string().max(80).optional(), exampleBaseline:z.string().max(100).optional()}),
   versions: z.array(versionSchema).max(30), scenarios: z.array(scenarioSchema).max(200),
   runs: z.array(runResultSchema).max(100), events: z.array(eventSchema).max(100000), visuals: z.array(visualSchema).max(50),
   issues: z.record(z.string(), z.object({status:z.enum(['open','review','fixed']), note:z.string().max(1000)})).default({}),
@@ -86,7 +87,10 @@ export const bundleSchema = z.object({
     test:z.string().trim().min(1).max(1000), at:z.string().max(40)})).default({}),
   measurements: z.array(z.object({id:idSchema, method:z.enum(['manual','automated']), seconds:z.number().positive().max(86400),
     actions:z.number().int().nonnegative().max(10000), scope:labelSchema, at:z.string().max(40)})).max(500).default([]),
-  observations:z.array(z.object({id:idSchema,versionId:idSchema,scenarioId:idSchema,
+    manualIssues:z.array(z.object({id:idSchema,before:idSchema,after:idSchema,feature:labelSchema,
+      expected:z.string().trim().min(1).max(500),actual:z.string().trim().min(1).max(500),
+      steps:z.array(z.string().trim().min(1).max(200)).min(1).max(20),at:z.string().max(40)})).max(100).default([]),
+    observations:z.array(z.object({id:idSchema,versionId:idSchema,scenarioId:idSchema,
     result:z.enum(['pass','fail','unknown']),note:z.string().max(1000),at:z.string().max(40)})).max(1000).default([]),
 });
 export type Bundle = z.infer<typeof bundleSchema>;
@@ -102,5 +106,5 @@ export function scenarioSignature(s: Scenario): string {
 export function newBundle(name: string): Bundle {
   const date = now();
   return {schema: 1, project: {id: uid(), name: labelSchema.parse(name), createdAt: date, updatedAt: date},
-    versions: [], scenarios: [], runs: [], events: [], visuals: [], issues: {}, aiReviews: {}, measurements: [],observations:[]};
+    versions: [], scenarios: [], runs: [], events: [], visuals: [], issues: {}, aiReviews: {}, measurements: [],observations:[],manualIssues:[]};
 }

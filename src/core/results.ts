@@ -1,6 +1,7 @@
 import { eventSchema, traceSchema, uid, type Bundle, type CaseResult, type RunResult, type TraceEvent, type RecordSource, type Version, type Scenario } from './contracts.ts';
 import type { Analysis } from './compare.ts';
 import { lineDiff } from './diff.ts';
+import {describeCandidate} from './code-evidence.ts';
 
 export type Verdict = 'regression' | 'existing' | 'resolved' | 'pass' | 'blocked' | 'incomparable';
 export const verdictNames: Record<Verdict, string> = {
@@ -34,7 +35,10 @@ export function relatedCandidates(result: CaseResult | undefined, analysis?: Ana
     const incident = result.incidents.find(i => i.file === change.path || i.file.endsWith('/' + change.path));
     if (!incident) return [];
     const symbol = change.symbols.filter(s => s.afterLine > 0 && s.afterLine <= incident.line).sort((a,b) => b.afterLine - a.afterLine)[0];
-    return [{path: change.path, line: incident.line, symbol: symbol?.name, reason: '실행 기록과 변경 파일의 경로 일치'}];
+      const text=after?.files.find(f=>f.path===change.path)?.text;
+      return [{path: change.path, line: incident.line, symbol: symbol?.name, reason: text
+        ? '실행 기록에 이 파일과 줄이 표시됐습니다. '+describeCandidate(text,incident.line,'')
+        : '실행 기록에 표시된 파일이 변경 목록에도 있습니다.'}];
   });
   if(exact.length || !after || !scenario) return exact;
   // Layout findings have no JavaScript stack. Look for changed CSS rules
@@ -75,12 +79,31 @@ export function relatedCandidates(result: CaseResult | undefined, analysis?: Ana
   const needles=[...requests,...selectors.flatMap(target=>[
     ...target.matchAll(/["']([^"']+)["']|([#.][\w-]+)/g)
   ].flatMap(m=>m[1]?[String.fromCharCode(39)+m[1]+String.fromCharCode(39),'"'+m[1]+'"']:[m[2]]))].filter(t=>t.length>=3);
-  return analysis.changes.flatMap(change=>{
-    const text=files.get(change.path);if(!text)return [];
-    const term=needles.find(t=>text.includes(t));if(!term)return [];
-    const line=text.slice(0,text.indexOf(term)).split('\n').length;
-    return [{path:change.path,line,symbol:undefined,reason:'실패 단계 또는 요청 경로와 변경 파일의 문자열 일치'}];
-  }).slice(0,5);
+  const previous=new Map(before?.files.map(f=>[f.path,f.text])??[]);
+  const matches:{path:string;line:number;label:string;text:string;score:number}[]=[];
+  for(const change of analysis.changes) {
+    const text=files.get(change.path);if(text===undefined||change.kind==='removed')continue;
+    const d=lineDiff(previous.get(change.oldPath??change.path)??'',text);if(d.limited)continue;
+    let line=1;
+    for(const part of d.parts) {
+      if(part.removed)continue;
+      for(const raw of part.value.match(/[^\n]*\n|[^\n]+$/g)??[]) {
+        if(part.added) {
+          const term=needles.find(t=>raw.includes(t));
+          if(term) {
+            const step=scenario.steps.slice(0,last+1).reverse().find(s=>s.label&&s.action==='click'&&
+              s.target.includes(term.replace(/^['"]|['"]$/g,'')));
+            matches.push({path:change.path,line,label:step?.label??'',text,score:(change.kind==='added'?2:0)+(step?1:0)});
+          }
+        }
+        line++;
+      }
+    }
+  }
+  const seen=new Set<string>();
+  return matches.sort((a,b)=>b.score-a.score||a.line-b.line).filter(x=>{
+    if(seen.has(x.path))return false;seen.add(x.path);return true;
+  }).slice(0,5).map(x=>({path:x.path,line:x.line,symbol:undefined,reason:describeCandidate(x.text,x.line,x.label)}));
 }
 export type Thresholds = {minSamples: number; ratePp: number; timePct: number};
 export const defaultThresholds: Thresholds = {minSamples: 5, ratePp: 10, timePct: 20};

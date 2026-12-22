@@ -1,12 +1,13 @@
-# 제공 파일과 배포
+# 공개 사이트와 제공 자료
 
-## 공개 사이트
+[PatchScope 공개 사이트](https://kangdongwon134001.github.io/patchscope-track02/)에서 로그인이나 설치 없이 예시 프로그램을 직접 조작할 수 있습니다. 예시 파일 받기에서 A·B·C 프로그램, 검사 동작, 기대 결과, 실제 검사 결과와 안내를 내려받습니다.
 
-[PatchScope](https://kangdongwon134001.github.io/patchscope-track02/)는 GitHub Pages에 정적 파일을 배포한다. `main`에 변경을 반영하면 `Publish PatchScope to Pages`가 단위 시험, 빌드, 배포를 실행한다. Actions에서 수동 실행도 가능하다.
+내 프로그램 비교하기는 폴더·ZIP·개별 파일과 공개 GitHub 저장소를 읽습니다. 파일 및 코드 비교와 직접 확인한 문제 입력은 브라우저에서 수행합니다. 업로드한 코드를 사이트에서 실행하지 않습니다.
 
-## 파일 구분
+새 기능 자동 검사는 기능 검사 화면의 자동 검사 실행기 연결에서 선택적으로 실행합니다. 해당 화면에서 실행기 ZIP과 설치 방법을 제공합니다. 신뢰할 수 있는 정적 웹 폴더만 지정하세요.
 
-- GitHub 저장소의 **Code → Download ZIP**은 소스 열람용이다. 실행 빌드와 설치된 의존성을 보장하지 않는다.
-- 별도 `PatchScope.zip`은 `dist/`, `실행하기.cmd`, `serve.mjs`, `source/`, 사용 안내를 담는다. Node.js 22.18 이상을 설치하고 압축을 푼 후 실행한다. 기본 포트가 사용 중이면 실행기가 다음 빈 포트를 선택한다.
-- 새 자동 검사를 위한 의존성과 Chromium은 `로컬검사준비.cmd`로 설치한다. 실행기 사용법은 [runner/README.md](runner/README.md)에 있다.
-- Pages 빌드는 `npm run build`로 만든 `dist/`다. 이 폴더는 다른 웹 서버의 하위 경로에도 배치할 수 있다.
+생성한 AI 수정 요청서는 사용자가 검토하고 직접 AI에 전달합니다. 보고서는 검사 결과 보고서에서 HTML로 저장하거나 인쇄할 수 있습니다. GitHub의 Code 다운로드는 전체 소스 열람용입니다.
+
+## 배포
+
+main에 반영하면 GitHub Actions의 Publish PatchScope to Pages가 시험과 빌드를 수행한 뒤 Pages에 배포합니다. 배포 후에는 공개 사이트에서 별도로 기능을 확인합니다.

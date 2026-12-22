@@ -1,7 +1,8 @@
 import type { Bundle } from './contracts.ts';
 import type { Analysis } from './compare.ts';
 import { compareRuns, latestRun, relatedCandidates } from './results.ts';
-export type Issue = {key:string; title:string; kind:string; priority:'high'|'medium'; file:string; line:number; evidence:string; state:'new'|'existing'|'resolved'; scenario?:string; candidate?:string};
+import {manualCandidates, type ManualIssue, type CodeCandidate} from './code-evidence.ts';
+export type Issue = {key:string; title:string; kind:string; priority:'high'|'medium'; file:string; line:number; evidence:string; state:'new'|'existing'|'resolved'; scenario?:string; candidate?:string; manual?:ManualIssue; candidates?:CodeCandidate[]};
 export function issuesFor(b: Bundle, before: string, after: string, analysis?: Analysis): Issue[] {
   const issues: Issue[] = [];
   if (analysis) for (const state of ['new','existing','resolved'] as const) for (const f of analysis.findings[state]) {
@@ -19,6 +20,14 @@ export function issuesFor(b: Bundle, before: string, after: string, analysis?: A
         '같은 순서에서 두 버전 모두 기대한 결과를 확인하지 못했습니다.',
       state:c.verdict==='regression'?'new':c.verdict==='resolved'?'resolved':'existing',scenario:c.id,
       ...(candidate ? {candidate:candidate.path + ':' + candidate.line + (candidate.symbol?' · ' + candidate.symbol:'')+' · '+candidate.reason} : {})});
+  }
+  for(const m of b.manualIssues??[]) {
+    if(m.before!==before||m.after!==after)continue;
+    const candidates=manualCandidates(m,analysis,b.versions.find(v=>v.id===after),b.versions.find(v=>v.id===before));
+    const first=candidates[0];
+    issues.push({key:'manual:'+m.id,title:m.feature,kind:'manual',priority:'medium',file:first?.path??'',
+      line:first?.line??0,evidence:'사용자가 직접 입력한 현상 · 자동 검사 미확인',state:'new',
+      manual:m,candidates,...(first?{candidate:first.path+':'+first.line+' · '+first.reason}:{})});
   }
   return issues.sort((a,b) => (a.state==='new'?0:a.state==='existing'?1:2)-(b.state==='new'?0:b.state==='existing'?1:2));
 }

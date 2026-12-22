@@ -335,3 +335,20 @@ pre {font:12px/1.6 Consolas,"Cascadia Code",monospace;background:var(--sub);bord
 .issue-compare p {font-size:14px;line-height:1.55;margin:3px 0 0}
 .issue-card .inline-actions {margin-top:12px}
 @media(max-width:580px){.issue-compare {grid-template-columns:1fr}.issue-card {padding:12px}}
+.hero-extra {display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.code-evidence-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:12px 0}
+.code-evidence-head {font-weight:700;padding:8px 12px;background:var(--sub);border-bottom:1px solid var(--line)}
+.code-evidence-cell {display:flex;gap:8px;min-height:24px;padding:3px 7px;overflow:auto;border-bottom:1px solid var(--line)}
+.code-evidence-cell small {min-width:24px;text-align:right;color:var(--muted);user-select:none}
+.modal.code-comparison-modal {width:min(1050px,calc(100vw - 24px))}
+.code-evidence-cell code {white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.code-evidence-cell.added {background:#e0f1e5;color:#183824}
+.code-evidence-cell.removed {background:#f9e4e0;color:#55251e}
+.code-evidence-cell.focus-line {box-shadow:inset 3px 0 #278452;font-weight:700}
+.code-evidence-cell.blank {background:var(--sub)}
+@media(max-width:580px){
+  .hero-process {display:grid;grid-template-columns:1fr;gap:0;padding:12px 15px}
+  .process-title {margin-bottom:4px}
+  .process-row {padding:5px 0}
+  .process-row small {display:none}
+}

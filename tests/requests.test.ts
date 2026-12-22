@@ -18,8 +18,8 @@ describe('수정 요청서',()=>{
     const issue:Issue={key:'test:stop',title:'그만하기 버튼',kind:'test',priority:'high',file:'app.js',line:1,
       evidence:'시험 결과',state:'new',scenario:'stop'};
     const text=makeFixRequest(b,'old','new',[issue]);
-    for(const phrase of ['프로그램명: Memora','그만하기 버튼','수정 전 확인','시작 화면이 표시됩니다.',
-      '표시 여부를 확인하지 못했습니다','문제 재현 순서','app.js:1','수정 요구사항','재검사 조건','유지할 기능'])expect(text).toContain(phrase);
+    for(const phrase of ['프로그램명: Memora','그만하기 버튼','[기존 정상 동작]','시작 화면이 표시됩니다.',
+      '표시 여부를 확인하지 못했습니다','[문제 재현 방법]','app.js:1','[수정 요구사항]','[수정 완료 조건]','[유지할 기능]'])expect(text).toContain(phrase);
     expect(text).not.toContain('function stop');
     expect(makeFixRequest(b,'old','new',[issue],true)).toContain('function stop');
   });

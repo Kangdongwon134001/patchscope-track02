@@ -1,6 +1,7 @@
 import {unzipSync} from 'fflate';
 import {importZip} from './import.ts';
 import {newBundle, now, uid, scenarioSchema, runResultSchema, type Bundle} from './contracts.ts';
+import {EXAMPLE_REVISION, markExample} from './example-version.ts';
 
 export type ExampleId='onbit'|'tasks'|'calculator';
 export type ExampleVersion='before'|'fault'|'fixed';
@@ -18,7 +19,9 @@ export function exampleInfo(id:string):Experience {
 export function experienceUrl(id:string,file:string) {
   const item=exampleInfo(id);
   if(!/^(?:(?:before|fault|fixed)(?:-result\.json|\.zip)|scenarios\.json|expected\.json|guide\.md|cover\.png)$/.test(file))throw Error('지원하지 않는 파일입니다.');
-  return new URL('experience/'+item.id+'/'+file,document.baseURI).href;
+  const url=new URL('experience/'+item.id+'/'+file,document.baseURI);
+  url.searchParams.set('v',EXAMPLE_REVISION);
+  return url.href;
 }
 const files=new Map<string,Promise<ArrayBuffer>>();
 async function fetchBytes(id:ExampleId,file:string) {
@@ -38,6 +41,7 @@ export async function loadExperience(id:ExampleId):Promise<Bundle> {
     const result=runResultSchema.parse(JSON.parse(new TextDecoder().decode(await fetchBytes(id,v+'-result.json'))));
     result.versionId=version.id;b.runs.push(result);
   }
+  await markExample(b);
   return b;
 }
 function base64(bytes:Uint8Array) {

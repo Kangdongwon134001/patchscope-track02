@@ -23,10 +23,12 @@ function landing(s:ViewState) {
     '<div class="focus-note">확인할 기능 · '+esc(x.focusName)+'</div><p class="card-focus">'+esc(x.focus)+'</p>'+
     '<div class="card-actions">'+act('바로 체험하기','preview-example','primary','play',idAttr(x.id))+act('예시 파일 받기','download-example','quiet','download',idAttr(x.id))+'</div></div></article>').join('');
   return '<section class="start-hero"><div class="hero-copy"><span class="eyebrow">프로그램 업데이트 검증실</span>'+
-    '<h1>업데이트한 프로그램,<br>이전처럼 잘 작동할까요?</h1><p>수정 전과 수정 후의 프로그램을 비교하여 달라진 부분과 새롭게 발생한 문제를 확인해 보세요.</p>'+
-    '<div class="hero-actions">'+act('예시로 바로 체험하기','examples-home','primary','play')+act('내 프로그램 검사하기','new-project','secondary','folder')+'</div></div>'+
+    '<h1>업데이트 후 잘되던 기능이<br>고장 났나요?</h1><p>수정 전후 프로그램을 비교해 문제가 생긴 부분을 찾고, AI에 전달할 수정 요청서를 만들어 보세요.</p>'+
+    '<div class="hero-actions">'+act('예시 프로그램으로 체험하기','examples-home','primary','play')+act('내 프로그램 비교하기','new-project','secondary','folder')+'</div>'+
+    '<div class="hero-extra">'+act('예시 파일 받기','download-example','quiet','download')+act('사용 방법','help','quiet','file')+'</div></div>'+
     '<div class="hero-process"><div class="process-title">검사는 이렇게 진행돼요</div>'+[
-      ['01','프로그램 불러오기','수정 전후 파일을 등록해요'],['02','달라진 부분 확인','같은 동작을 비교해요'],['03','수정하고 다시 검사','AI 요청을 만들고 결과를 확인해요']
+      ['01','프로그램 등록','수정 전후 파일을 불러와요'],['02','코드와 동작 비교','달라진 내용과 검사 결과를 봐요'],
+      ['03','문제 확인','관련 변경 위치를 살펴봐요'],['04','AI 수정 요청서','내용을 검토하고 복사해요'],['05','수정 후 재검사','같은 동작을 다시 확인해요']
     ].map(([n,t,d])=>'<div class="process-row"><span>'+n+'</span><div><strong>'+t+'</strong><small>'+d+'</small></div></div>').join('')+'</div></section>'+
     (s.bundle?'<div class="resume-bar"><span>최근 작업 · <strong>'+esc(s.bundle.project.name)+'</strong></span>'+nav('작업 계속하기','overview','secondary')+'</div>':'')+
     '<section id="examples-section" class="examples-section"><div class="section-title"><div><span class="eyebrow">파일 준비 없이 시작</span><h2>준비된 프로그램으로 체험하기</h2><p>수정 전후를 직접 눌러 보고, 저장된 검사 결과와 비교해 보세요.</p></div>'+
@@ -44,7 +46,7 @@ function results(s:ViewState) {
   if(!before||!after||!s.analysis)return pageHead('전체 검사 결과','수정 전과 수정 후 파일을 등록하면 변경 내용을 비교할 수 있습니다.')+
     versionPicker(s)+card('다음에 할 일','<p>두 버전을 등록한 뒤 변경된 내용을 확인하세요.</p>'+act('버전 등록','add-version','primary','plus'));
   const tests=compareRuns(latestRun(b,before.id),latestRun(b,after.id));
-  const issues=issuesFor(b,before.id,after.id,s.analysis), newly=issues.filter(i=>i.state==='new');
+  const issues=issuesFor(b,before.id,after.id,s.analysis), newly=issues.filter(i=>i.state==='new'&&i.kind!=='manual');
   const normal=tests.filter(t=>t.verdict==='pass'||t.verdict==='resolved').length, untested=Math.max(0,b.scenarios.length-tests.length)+tests.filter(t=>['blocked','incomparable'].includes(t.verdict)).length;
   const hasResults=!!latestRun(b,before.id)&&!!latestRun(b,after.id);
   return pageHead('전체 검사 결과','선택한 두 버전의 변경과 확인된 결과를 살펴보세요.',act('검사 결과 보고서','go-report','secondary','report'))+
@@ -62,7 +64,7 @@ function results(s:ViewState) {
 function issues(s:ViewState) {
   const b=s.bundle;if(!b||!s.analysis)return results(s);
   const all=issuesFor(b,s.settings.before,s.settings.after,s.analysis);
-  return pageHead('발견된 문제','수정 전후에 무엇을 확인했는지 살펴보고, 필요한 문제의 수정 요청서를 만들 수 있습니다.',act('선택한 문제의 요청서 만들기','request-selected','primary','copy'))+
+  return pageHead('발견된 문제','검사에서 발견한 문제와 직접 입력한 현상을 구분해 살펴봅니다.',act('문제 직접 입력','manual-issue','secondary','plus')+act('선택한 문제의 요청서 만들기','request-selected','primary','copy'))+
     card('문제 목록',all.length?'<div class="issue-cards">'+all.map(i=>issueCard(b,s.settings.before,s.settings.after,i)).join('')+'</div>':
       '<p>현재 비교에서 표시할 문제가 없습니다. 기능을 아직 검사하지 않았다면 검사 결과를 먼저 불러오세요.</p>'+go('기능 검사','tests'));
 }
@@ -70,7 +72,7 @@ function code(s:ViewState) {
   const a=s.analysis;if(!a)return results(s);
   return pageHead('변경된 내용','파일별로 달라진 부분을 확인합니다. 코드 원문은 상세 모드에서 볼 수 있습니다.',act('코드 상세 보기','detail-code','secondary','code'))+
     versionPicker(s)+card('변경 파일 '+a.changes.length+'개',a.changes.length?'<div class="easy-file-list">'+a.changes.map(c=>'<div><span>'+icon('file')+' <strong>'+esc(c.path)+'</strong></span>'+
-      badge(c.kind==='added'?'추가':c.kind==='removed'?'삭제':c.kind==='renamed'?'이름 변경':'수정')+act('변경 줄 보기','detail-file','quiet','arrow','data-path="'+esc(c.path)+'"')+'</div>').join('')+'</div>':'<p>두 버전에서 변경된 파일이 없습니다.</p>');
+      badge(c.kind==='added'?'추가':c.kind==='removed'?'삭제':c.kind==='renamed'?'이름 변경':'수정')+act('변경 줄 보기','simple-file','quiet','arrow','data-path="'+esc(c.path)+'"')+'</div>').join('')+'</div>':'<p>두 버전에서 변경된 파일이 없습니다.</p>');
 }
 function tests(s:ViewState) {
   const b=s.bundle;if(!b)return results(s);

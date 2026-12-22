@@ -18,7 +18,7 @@ export function describeStep(step:Step):string {
   if(step.action==='goto')return '프로그램 시작 화면 열기';
   const label=readableTarget(step);
   if(!label)return actions[step.action];
-  if(step.action==='click')return label+' 누르기';
+  if(step.action==='click')return label+(step.target.includes('data-action="mode"')?' 선택하기':' 누르기');
   if(step.action==='fill')return label+'에 입력하기';
   if(step.action==='select')return label+'에서 선택하기';
   return label+' '+actions[step.action];
@@ -48,6 +48,15 @@ const staticNames:Record<string,string>={
 
 // Explanations describe only the evidence recorded by the checks. They do not infer a cause.
 export function explainIssue(b:Bundle,before:string,after:string,i:Issue) {
+  if(i.manual) {
+    const m=i.manual;
+    return {headline:m.feature+' · '+m.actual,summary:'사용자가 직접 입력한 현상입니다. 자동 검사로 확인하지 않았습니다.',
+      before:'사용자가 설명한 기대 동작은 “'+m.expected+'”입니다.',after:'사용자 입력 · '+m.actual,
+      expected:m.expected,actual:'사용자 입력 · '+m.actual,steps:m.steps,
+      check:i.candidates?.length?'입력한 현상과 관련될 수 있는 변경 줄을 찾았습니다. 각 근거를 확인해 주세요.':
+        '변경된 줄에서 입력한 기능과 일치하는 표현을 찾지 못했습니다. 관련 파일을 직접 확인해 주세요.',
+      reason:'사용자 입력과 코드 변경을 비교했습니다. 실제 동작은 별도 확인이 필요합니다.'};
+  }
   const sc=b.scenarios.find(s=>s.id===i.scenario);
   const t=compareRuns(latestRun(b,before),latestRun(b,after)).find(x=>x.id===i.scenario);
   const index=t?.after?.steps.findIndex(s=>s.status==='fail')??-1;
@@ -67,24 +76,24 @@ export function explainIssue(b:Bundle,before:string,after:string,i:Issue) {
   const label=step?readableTarget(step):'';
   const checked=label&&step?.action==='visible'?'“'+label+'” 표시 확인':label&&step?.action==='text'?'“'+label+'” 문구 확인':'';
   const beforeText=!comparable?'수정 전 결과와 같은 조건으로 비교하지 못했습니다.':
-    t.before?.status==='pass'?'수정 전에는 '+(checked?checked+'을 포함한 ':'“'+name+'” ')+'검사를 통과했습니다.':
+    t.before?.status==='pass'?(sc?.expectation?'수정 전에는 '+sc.expectation+' 해당 검사를 통과했습니다.':
+      '수정 전에는 '+(checked?checked+'을 포함한 ':'“'+name+'” ')+'검사를 통과했습니다.'):
     t.before?.status==='fail'?'수정 전에도 “'+name+'” 검사에서 기대한 결과를 확인하지 못했습니다.':
     '수정 전 결과를 확인하지 못했습니다.';
-  const actual=t?.after?.status==='pass'?'수정 후에는 기대한 결과를 확인했습니다.':
-    index>=0?failedStepText(step,message):
-    t?.after?.status==='fail'?'실행 중 오류가 기록되었습니다. 어떤 단계에서 문제가 생겼는지 추가 확인이 필요합니다.':
-    '수정 후 실행 결과를 확인하지 못했습니다.';
   const stepIndex=sc?.steps.findIndex(s=>s.id===step?.id)??-1;
   const previous=stepIndex>0?sc?.steps.slice(0,stepIndex).reverse().find(s=>s.action==='click'&&readableTarget(s)):undefined;
   const preceding=previous?readableTarget(previous):'';
   const context=preceding?(preceding.endsWith('버튼')?'“'+preceding+'”을 누른 뒤 ':'“'+preceding+'” 선택 후 '):'';
+  const actual=t?.after?.status==='pass'?'수정 후에는 기대한 결과를 확인했습니다.':
+    index>=0?(step?.action==='visible'&&context?context+failedStepText(step,message):failedStepText(step,message)):
+    t?.after?.status==='fail'?'실행 중 오류가 기록되었습니다. 어떤 단계에서 문제가 생겼는지 추가 확인이 필요합니다.':
+    '수정 후 실행 결과를 확인하지 못했습니다.';
   const headline=t?.verdict==='resolved'?'“'+name+'” 검사에서 수정이 확인되었습니다.':
     step?.action==='visible'&&label?context+'“'+label+'” 표시 여부를 확인하지 못했습니다.':
     step?.action==='click'&&label?'“'+label+'” 누르기 단계를 완료하지 못했습니다.':
     step?.action==='text'&&label&&message.includes('기대 문구 불일치 · 실제:')?'“'+label+'” 문구가 기대한 내용과 다릅니다.':
     '“'+name+'” 검사에서 기대한 결과를 확인하지 못했습니다.';
-  const expected=sc?.expectation??(sc?.steps.at(-1)?
-    '마지막 단계에서 '+describeStep(sc.steps.at(-1)!)+' 조건을 확인합니다.':'기대 동작을 추가로 확인해 주세요.');
+  const expected=sc?.expectation??'기대 동작이 기록되지 않았습니다. 검사할 동작의 기대 결과를 추가해 주세요.';
   const check=i.file?'“'+i.file+'”의 관련 변경 부분을 확인하고 같은 순서로 다시 검사해 주세요.':
     '문제 발생 과정을 확인한 뒤 같은 순서로 다시 검사해 주세요.';
   const reason=comparable?beforeText+' '+actual:'두 버전의 검사 조건과 실행 결과를 먼저 확인해 주세요.';

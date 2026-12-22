@@ -3,7 +3,7 @@
   "scenarios": [
     {
       "id": "q-stop",
-      "name": "그만하기 버튼",
+      "name": "물병 정렬 그만하기 버튼",
       "viewport": {
         "width": 1366,
         "height": 768
@@ -15,6 +15,14 @@
           "target": "/",
           "value": "",
           "timeoutMs": 2500
+        },
+        {
+          "id": "q-stop-mode",
+          "action": "click",
+          "target": "[data-action=\"mode\"][data-mode=\"water\"]",
+          "value": "",
+          "timeoutMs": 2500,
+          "label": "물병 정렬"
         },
         {
           "id": "q-stop-2",

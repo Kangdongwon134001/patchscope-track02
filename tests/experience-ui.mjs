@@ -25,7 +25,7 @@ async function check(name,fn) {
 }
 async function fresh(viewport={width:1440,height:960}) {
   const ctx=await browser.newContext({viewport,acceptDownloads:true,permissions:['clipboard-read','clipboard-write']});
-  const page=await ctx.newPage();await page.goto(origin);await page.getByRole('heading',{name:/업데이트한 프로그램/}).waitFor();
+  const page=await ctx.newPage();await page.goto(origin);await page.getByRole('heading',{name:/업데이트 후 잘되던 기능이/}).waitFor();
   await page.locator('.cover-button img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));return {ctx,page};
 }
 async function load(page,id='onbit') {
@@ -83,7 +83,7 @@ try {
       await page.locator('[data-action="download-example"][data-id="onbit"]').click();
       const zipPaths=[];
       for(const v of ['before','fault']) {
-        const [d]=await Promise.all([page.waitForEvent('download'),dialog(page).locator('a[href$="/'+v+'.zip"]').click()]);
+        const [d]=await Promise.all([page.waitForEvent('download'),dialog(page).locator('a[href*="/'+v+'.zip?"]').click()]);
         const dest=path.join(scratch,v+'.zip');await d.saveAs(dest);zipPaths.push(dest);
       }
       await dialog(page).locator('[data-action="close-modal"]').click();await action(page,'new-project').click();
