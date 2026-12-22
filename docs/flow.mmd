@@ -1,0 +1,12 @@
+flowchart TB
+  subgraph FIRST[" "]
+    direction LR
+    A["프로그램 등록"] --> B["변경 사항 확인"] --> C["기능 검사"]
+  end
+  subgraph NEXT[" "]
+    direction LR
+    D["문제 확인"] --> E["AI 수정 요청 작성"] --> F["프로그램 수정"] --> G["같은 조건으로 재검사"]
+  end
+  FIRST --> NEXT
+  style FIRST fill:none,stroke:none
+  style NEXT fill:none,stroke:none
