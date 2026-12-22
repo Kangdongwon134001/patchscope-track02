@@ -1,0 +1,2 @@
+# Example files are checked against Git blob hashes in the catalog.
+public/examples/** -text
