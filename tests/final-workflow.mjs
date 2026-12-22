@@ -120,7 +120,7 @@ try {
       assert.match(await dlg(p).innerText(),/test-fault.js/);
       await dlg(p).locator('[data-action="request-issue"]').click();
       const text=await dlg(p).locator('[name="request-text"]').inputValue();
-      assert.match(text,/사용자가 입력한 현상/);assert.match(text,/test-fault.js/);
+      assert.match(text,/확인한 현상: 눌러도 게임 화면에 남습니다/);assert.match(text,/test-fault.js/);
       await p.reload({waitUntil:'networkidle'});assert.ok((await dbRows(p)).some(r=>r.name==='직접 등록한 시험'));
     } finally {await ctx.close();}
   });
