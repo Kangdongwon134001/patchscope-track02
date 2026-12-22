@@ -69,7 +69,11 @@ try {
       await dlg(p).locator('[data-preview-version="1"]').selectOption('fixed');
       await b.locator('[data-action="start"]').click();await b.locator('[data-action="stop"]').click();await b.locator('[data-action="start"]').waitFor();
       await dlg(p).locator('[data-action="load-experience"]').click();
-      await p.getByRole('heading',{name:'전체 검사 결과'}).waitFor({timeout:60000});await nav(p,'issues');await shot(p,'04a-issues');
+      await p.getByRole('heading',{name:'전체 검사 결과'}).waitFor({timeout:60000});
+      await p.waitForFunction(()=>document.querySelector('[data-change="after"] option:checked')?.textContent?.includes('C-2'));
+      await preview(p);await dlg(p).locator('[data-action="load-example-default"]').click();
+      await p.waitForFunction(()=>document.querySelector('[data-change="after"] option:checked')?.textContent?.includes('B ·'));
+      await nav(p,'issues');await shot(p,'04a-issues');
       await p.locator('[data-action="open-issue"][data-key="test:q-stop"]').click();
       assert.match(await dlg(p).innerText(),/그만하기/);await shot(p,'04-issue');
       await dlg(p).locator('summary').click();assert.match(await dlg(p).innerText(),/test-fault.js:2/);
@@ -119,6 +123,7 @@ try {
       await p.locator('[data-action="open-issue"][data-key^="manual:"]').click();await dlg(p).locator('summary').click();
       assert.match(await dlg(p).innerText(),/test-fault.js/);
       await dlg(p).locator('[data-action="request-issue"]').click();
+      if(await dlg(p).locator('[data-action="confirm-no-keep"]').isVisible())await dlg(p).locator('[data-action="confirm-no-keep"]').click();
       const text=await dlg(p).locator('[name="request-text"]').inputValue();
       assert.match(text,/확인한 현상: 눌러도 게임 화면에 남습니다/);assert.match(text,/test-fault.js/);
       await p.reload({waitUntil:'networkidle'});assert.ok((await dbRows(p)).some(r=>r.name==='직접 등록한 시험'));

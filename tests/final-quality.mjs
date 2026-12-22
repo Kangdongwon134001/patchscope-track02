@@ -26,6 +26,11 @@ async function shot(screen){
 }
 try {
   await p.goto(url,{waitUntil:'networkidle'});await shot('01-home');
+  await p.setViewportSize({width:768,height:1024});
+  const menu=p.locator('.mobile-menu');await menu.click();
+  assert.equal(await menu.getAttribute('aria-expanded'),'true');
+  await p.keyboard.press('Escape');assert.equal(await menu.getAttribute('aria-expanded'),'false');
+  await p.setViewportSize({width:1440,height:900});checks.push({tabletMenu:'pass'});
   await act('new-project').click();await shot('02-register');await dlg().locator('[data-action="close-modal"]').first().click();
   await p.locator('[data-action="preview-example"][data-id="onbit"]').last().click();
   await dlg().locator('[data-preview-version="1"]').selectOption('partial');

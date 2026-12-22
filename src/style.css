@@ -457,7 +457,7 @@ pre {font:12px/1.6 Consolas,"Cascadia Code",monospace;background:var(--sub);bord
   .product-topbar,.project-context {padding-left:22px;padding-right:22px}.plan-workbench {grid-template-columns:minmax(0,1fr) 200px;gap:10px}
   .product-main .experience-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(max-width:760px) {
+@media(max-width:900px) {
   .product-shell {display:block}.workspace-sidebar {position:fixed;left:0;top:0;bottom:0;width:min(270px,85vw);height:100dvh;transform:translateX(-105%);visibility:hidden;z-index:31}
   .nav-open .workspace-sidebar {transform:none;visibility:visible}.nav-open .nav-backdrop {display:block;position:fixed;inset:0;background:#10182780;border:0;z-index:30}
   .sidebar-close {display:flex;align-items:center;justify-content:center;align-self:flex-end;background:transparent;border:1px solid #516074;color:#fff;border-radius:6px;padding:6px;margin-bottom:8px}
