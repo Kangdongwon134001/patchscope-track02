@@ -115,7 +115,7 @@ try {
       await dlg(p).locator('[name="steps"]').fill('물병 정렬 선택\n시작하기 버튼 누르기\n그만하기 버튼 누르기');
       await dlg(p).getByRole('button',{name:'관련 변경 코드 찾기'}).click();
       await p.getByText('직접 입력 · 미검증',{exact:true}).waitFor();
-      await act(p,'open-issue').click();await dlg(p).locator('summary').click();
+      await p.locator('[data-action="open-issue"][data-key^="manual:"]').click();await dlg(p).locator('summary').click();
       assert.match(await dlg(p).innerText(),/test-fault.js/);
       await dlg(p).locator('[data-action="request-issue"]').click();
       const text=await dlg(p).locator('[name="request-text"]').inputValue();

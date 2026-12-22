@@ -135,9 +135,10 @@ export function analyze(before: Version, after: Version, progress: (n: number) =
   const a = new Map(before.files.map(f => [f.path, f])), b = new Map(after.files.map(f => [f.path, f]));
   const ai = new Map<string, Inspection>(), bi = new Map<string, Inspection>();
   const af: Finding[] = [], bf: Finding[] = [];
-  const aset = new Set(a.keys());
+  // Excluded binary assets still exist in the imported project and can be valid references.
+  const aset = new Set([...a.keys(),...(before.inventory?.excluded.map(f=>f.path)??[])]);
   for (const [i,f] of before.files.entries()) { const v = inspect(f); ai.set(f.path, v); af.push(...v.findings, ...resolveRefs(f.path, v.refs, aset)); if (i % 50 === 0) progress(Math.round(i / Math.max(1, before.files.length + after.files.length) * 100)); }
-  const bset = new Set(b.keys());
+  const bset = new Set([...b.keys(),...(after.inventory?.excluded.map(f=>f.path)??[])]);
   for (const [i,f] of after.files.entries()) { const v = inspect(f); bi.set(f.path, v); bf.push(...v.findings, ...resolveRefs(f.path, v.refs, bset)); if (i % 50 === 0) progress(50 + Math.round(i / Math.max(1, after.files.length) * 50)); }
   const changes: FileChange[] = [], paired = new Set<string>();
   function add(path: string, kind: FileChange['kind'], oldPath?: string) {
