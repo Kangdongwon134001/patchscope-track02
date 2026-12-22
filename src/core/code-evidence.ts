@@ -39,11 +39,13 @@ export function manualCandidates(m:ManualIssue,analysis:Analysis|undefined,after
   const oldLocations=linked.flatMap(f=>f.before);
   const oldFiles=new Map(before.files.map(f=>[f.path,f.text]));
   const newFiles=new Map(after.files.map(f=>[f.path,f.text]));
+  const stopProblem=terms.some(t=>['stop','quit','exit','close'].includes(t.toLowerCase()));
   for(const c of analysis.changes) {
     const text=newFiles.get(c.path);
     const old=oldFiles.get(c.oldPath??c.path)??'';
     if(text===undefined&&c.kind!=='removed')continue;
     const diff=lineDiff(old,text??'');if(diff.limited)continue;
+    const oldLines=stopProblem?old.split('\n'):[],newLines=stopProblem?(text??'').split('\n'):[];
     let line=1,oldLine=1;
     for(const part of diff.parts) {
       const lines=part.value.match(/[^\n]*\n|[^\n]+$/g)??[];
@@ -56,7 +58,9 @@ export function manualCandidates(m:ManualIssue,analysis:Analysis|undefined,after
           const location=(part.removed?oldLocations:locations).find(l=>
             l.path===(part.removed?(c.oldPath??c.path):c.path)&&at>=l.line&&at<=l.endLine);
           if(specific.length||location) {
-            const label=specific[0]??m.feature,score=specific.length*4+(location?30:0)+(side==='after'?1:0)+(lower.includes('data-action')?2:0);
+            const blocksEvent=stopProblem&&specific.length>0&&/\b(?:stopImmediatePropagation|stopPropagation)\s*\(/.test(
+              (side==='before'?oldLines:newLines).slice(Math.max(0,at-4),at+3).join('\n'));
+            const label=specific[0]??m.feature,score=specific.length*4+(location?30:0)+(blocksEvent?70:0)+(side==='after'?1:0)+(lower.includes('data-action')?2:0);
             found.push({path:c.path,line:at,label,text:(part.removed?old:text)??'',score,symbol:location?.symbol,linked:!!location,side});
           }
         }

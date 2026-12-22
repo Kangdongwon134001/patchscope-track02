@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-22T14:36:42.921Z",
+  "at": "2026-12-22T17:05:15.301Z",
   "results": [
     {
       "name": "Memora",
@@ -26,12 +26,48 @@
           "category": "review"
         },
         {
+          "name": "일시정지 시간",
+          "category": "review"
+        },
+        {
+          "name": "다시 시작 시간",
+          "category": "review"
+        },
+        {
+          "name": "선택 모드",
+          "category": "changed"
+        },
+        {
           "name": "시작",
           "category": "changed"
         },
         {
+          "name": "표시 완료",
+          "category": "changed"
+        },
+        {
+          "name": "play action",
+          "category": "changed"
+        },
+        {
+          "name": "active 행",
+          "category": "review"
+        },
+        {
+          "name": "오류 내역",
+          "category": "review"
+        },
+        {
           "name": "파일 가져오기",
           "category": "changed"
+        },
+        {
+          "name": "onbit art",
+          "category": "review"
+        },
+        {
+          "name": "onbit bottle",
+          "category": "review"
         }
       ],
       "changedFiles": 4,
@@ -50,6 +86,10 @@
         {
           "name": "완료 항목 지우기",
           "category": "changed"
+        },
+        {
+          "name": "clear completed",
+          "category": "added"
         }
       ],
       "changedFiles": 2,

@@ -41,6 +41,7 @@ for(const item of [
     description:'',category:'added',role:'keep',confirmed:true,excluded:false,manual:true}];
   const issues=issuesFor(bundle,'A','B',analysis).filter(i=>i.kind==='manual');
   assert.equal(issues.length,1);
+  if(item.id==='onbit')assert.equal(issues[0].file,'test-fault.js','그만하기 동작을 막는 변경 코드 우선 확인');
   const request=makeFixRequest(bundle,'A','B',issues,false,analysis);
   assert.ok(request.includes(item.name)&&request.includes(item.problem)&&request.includes('[유지할 기능]'));
   if(item.id==='onbit')await writeFile('evidence/report-request-example.txt',request);
