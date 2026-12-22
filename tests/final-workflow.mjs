@@ -24,7 +24,7 @@ const shot=async(p,n)=>{if(process.env.PATCHSCOPE_EVIDENCE)await p.screenshot({p
 async function fresh() {
   const ctx=await browser.newContext({viewport:{width:1440,height:960},acceptDownloads:true});
   const page=await ctx.newPage();await page.goto(origin,{waitUntil:'networkidle'});
-  await page.getByRole('heading',{name:/업데이트 후 잘되던 기능이/}).waitFor();return {ctx,page};
+  await page.getByRole('heading',{name:/하나를 고쳤더니 다른 기능이/}).waitFor();return {ctx,page};
 }
 async function preview(p) {
   await p.locator('[data-action="preview-example"][data-id="onbit"]').last().click();
@@ -61,13 +61,11 @@ try {
       await shot(p,'01-home');
       const [a,b]=await preview(p);await shot(p,'02-preview');
       for(const frame of [a,b]) {
-        await frame.locator('[data-action="mode"][data-mode="water"]').click();
         await frame.locator('[data-action="start"]').click();await frame.locator('[data-action="stop"]').click();
       }
       await a.locator('[data-action="start"]').waitFor();await b.locator('[data-action="stop"]').waitFor();
       await shot(p,'03-difference');
       await dlg(p).locator('[data-preview-version="1"]').selectOption('fixed');
-      await b.locator('[data-action="mode"][data-mode="water"]').click();
       await b.locator('[data-action="start"]').click();await b.locator('[data-action="stop"]').click();await b.locator('[data-action="start"]').waitFor();
       await dlg(p).locator('[data-action="load-experience"]').click();
       await p.getByRole('heading',{name:'전체 검사 결과'}).waitFor({timeout:60000});await nav(p,'issues');await shot(p,'04a-issues');
@@ -88,7 +86,7 @@ try {
       const [download]=await Promise.all([p.waitForEvent('download'),dlg(p).locator('[data-action="save-request-txt"]').click()]);
       assert.match(await fs.readFile(await download.path(),'utf8'),/직접 검토했습니다/);
       await dlg(p).locator('[data-action="close-modal"]').click();await nav(p,'recheck');
-      await p.getByText('수정된 문제',{exact:true}).first().waitFor();await shot(p,'07-recheck');
+      await p.getByText('기존 문제 해결',{exact:true}).first().waitFor();await shot(p,'07-recheck');
       await nav(p,'report');const [report]=await Promise.all([p.waitForEvent('download'),act(p,'save-report').click()]);
       assert.match(await fs.readFile(await report.path(),'utf8'),/Memora/);
     } finally {await ctx.close();}
@@ -111,8 +109,10 @@ try {
       await dlg(p).getByRole('button',{name:'변경된 부분 확인하기'}).click();
       await p.getByRole('heading',{name:'전체 검사 결과'}).waitFor();await nav(p,'issues');
       await act(p,'manual-issue').click();
-      for(const [name,value] of Object.entries({feature:'그만하기 버튼',expected:'시작 화면으로 돌아갑니다.',actual:'눌러도 게임 화면에 남습니다.',steps:'물병 정렬 선택\n시작하기 버튼 누르기\n그만하기 버튼 누르기'}))
+      for(const [name,value] of Object.entries({feature:'물병 정렬',part:'그만하기 버튼',expected:'시작 화면으로 돌아갑니다.',actual:'눌러도 게임 화면에 남습니다.'}))
         await dlg(p).locator('[name="'+name+'"]').fill(value);
+      await dlg(p).getByText('추가로 적을 내용',{exact:true}).click();
+      await dlg(p).locator('[name="steps"]').fill('물병 정렬 선택\n시작하기 버튼 누르기\n그만하기 버튼 누르기');
       await dlg(p).getByRole('button',{name:'관련 변경 코드 찾기'}).click();
       await p.getByText('직접 입력 · 미검증',{exact:true}).waitFor();
       await act(p,'open-issue').click();await dlg(p).locator('summary').click();

@@ -1,0 +1,21 @@
+{
+  "plain": {
+    "changedFiles": [
+      "index.html",
+      "sw.js"
+    ],
+    "addedLines": 1,
+    "removedLines": 2,
+    "initialRequests": 1,
+    "followUpRequests": 0
+  },
+  "structured": {
+    "changedFiles": [
+      "index.html"
+    ],
+    "addedLines": 0,
+    "removedLines": 1,
+    "initialRequests": 1,
+    "followUpRequests": 0
+  }
+}

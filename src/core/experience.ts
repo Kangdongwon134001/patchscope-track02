@@ -2,6 +2,7 @@ import {unzipSync} from 'fflate';
 import {importZip} from './import.ts';
 import {newBundle, now, uid, scenarioSchema, runResultSchema, type Bundle} from './contracts.ts';
 import {EXAMPLE_REVISION, markExample} from './example-version.ts';
+import {suggestedPlan} from './review-plan.ts';
 
 export type ExampleId='onbit'|'tasks'|'calculator';
 export type ExampleVersion='before'|'fault'|'fixed';
@@ -41,6 +42,8 @@ export async function loadExperience(id:ExampleId):Promise<Bundle> {
     const result=runResultSchema.parse(JSON.parse(new TextDecoder().decode(await fetchBytes(id,v+'-result.json'))));
     result.versionId=version.id;b.runs.push(result);
   }
+  b.scenarios=b.scenarios.map(s=>({...s,...(s.introducedIn==='fault'?{introducedIn:b.versions[1].id}:{})}));
+  b.repairPlan=suggestedPlan(b,b.versions[0].id,b.versions[1].id);
   await markExample(b);
   return b;
 }

@@ -25,7 +25,7 @@ async function check(name,fn) {
 }
 async function fresh(viewport={width:1440,height:960}) {
   const ctx=await browser.newContext({viewport,acceptDownloads:true,permissions:['clipboard-read','clipboard-write']});
-  const page=await ctx.newPage();await page.goto(origin);await page.getByRole('heading',{name:/업데이트 후 잘되던 기능이/}).waitFor();
+  const page=await ctx.newPage();await page.goto(origin);await page.getByRole('heading',{name:/하나를 고쳤더니 다른 기능이/}).waitFor();
   await page.locator('.cover-button img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));return {ctx,page};
 }
 async function load(page,id='onbit') {
@@ -71,7 +71,7 @@ try {
       await page.locator('[data-select-issue]').first().check();await action(page,'request-selected').click();
       assert.ok((await dialog(page).locator('[name="request-text"]').inputValue()).length>40);
       await dialog(page).locator('[data-action="close-modal"]').click();
-      await nav(page,'recheck');await page.getByText('수정된 문제',{exact:true}).first().waitFor();
+      await nav(page,'recheck');await page.getByText('기존 문제 해결',{exact:true}).first().waitFor();
       await nav(page,'report');
       const [d]=await Promise.all([page.waitForEvent('download'),action(page,'save-report').click()]);
       assert.match(await fs.readFile(await d.path(),'utf8'),/Memora/);
@@ -135,7 +135,7 @@ try {
       await nav(page,'issues');await page.locator('[data-action="request-issue"][data-key="test:c-zero"]').click();
       assert.match(await dialog(page).locator('[name="request-text"]').inputValue(),/0/);
       await dialog(page).locator('[data-action="close-modal"]').click();await nav(page,'recheck');
-      await page.getByText('수정된 문제',{exact:true}).first().waitFor();
+      await page.getByText('기존 문제 해결',{exact:true}).first().waitFor();
       // Edit the downloaded faulty source, register it as a third version, then run it in the local bridge.
       const base=path.resolve('public/experience/calculator'), roots={};
       for(const v of ['before','fault']){
@@ -164,7 +164,9 @@ try {
       await dialog(page).locator('[name="port"]').fill(String(bridge.port));await dialog(page).locator('[name="token"]').fill(bridge.token);
       await dialog(page).getByRole('button',{name:'연결 확인'}).click();await dialog(page).waitFor({state:'hidden'});
       await action(page,'run-bridge').click();await page.getByText('두 버전의 테스트 결과를 저장했습니다.').waitFor({timeout:90000});
-      await page.getByText('수정된 문제',{exact:true}).first().waitFor();
+      await nav(page,'recheck');
+      await page.locator('[data-change="recheck-fixed"]').selectOption(fixedId);
+      await page.getByText('기존 문제 해결',{exact:true}).first().waitFor();
       await bridge.close();bridge=undefined;
     } finally {await ctx.close();}
   });

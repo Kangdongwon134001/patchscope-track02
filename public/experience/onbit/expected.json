@@ -6,21 +6,24 @@
       "q-start": "pass",
       "q-bottle": "pass",
       "q-match": "pass",
-      "q-sequence": "pass"
+      "q-sequence": "pass",
+      "q-move-count": "not-applicable"
     },
     "fault": {
       "q-stop": "fail",
       "q-start": "pass",
       "q-bottle": "pass",
       "q-match": "pass",
-      "q-sequence": "pass"
+      "q-sequence": "pass",
+      "q-move-count": "pass"
     },
     "fixed": {
       "q-stop": "pass",
       "q-start": "pass",
       "q-bottle": "pass",
       "q-match": "pass",
-      "q-sequence": "pass"
+      "q-sequence": "pass",
+      "q-move-count": "pass"
     }
   }
 }

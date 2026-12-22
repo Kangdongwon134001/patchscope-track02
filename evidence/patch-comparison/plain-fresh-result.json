@@ -1,0 +1,725 @@
+{
+  "schema": 1,
+  "kind": "patchscope-run",
+  "versionId": "plain",
+  "createdAt": "2026-12-22T08:57:27.317Z",
+  "environment": "Chromium 159.0.4402.72 · local static server",
+  "durationMs": 3567.7557,
+  "cases": [
+    {
+      "id": "q-stop",
+      "name": "물병 정렬 그만하기 버튼",
+      "signature": "dcf10079",
+      "status": "pass",
+      "durationMs": 605.6832,
+      "steps": [
+        {
+          "id": "q-stop-1",
+          "status": "pass",
+          "durationMs": 280.08849999999995,
+          "message": ""
+        },
+        {
+          "id": "q-stop-mode",
+          "status": "pass",
+          "durationMs": 178.09649999999988,
+          "message": ""
+        },
+        {
+          "id": "q-stop-2",
+          "status": "pass",
+          "durationMs": 16.795200000000023,
+          "message": ""
+        },
+        {
+          "id": "q-stop-3",
+          "status": "pass",
+          "durationMs": 19.075599999999895,
+          "message": ""
+        },
+        {
+          "id": "q-stop-4",
+          "status": "pass",
+          "durationMs": 18.357999999999947,
+          "message": ""
+        }
+      ],
+      "incidents": [],
+      "elements": [
+        {
+          "key": "a",
+          "x": 123,
+          "y": -70.7,
+          "width": 162.7,
+          "height": 50.4
+        },
+        {
+          "key": "button",
+          "x": 867.7,
+          "y": -69,
+          "width": 121.8,
+          "height": 47
+        },
+        {
+          "key": "button~2",
+          "x": 994.5,
+          "y": -69,
+          "width": 107.1,
+          "height": 47
+        },
+        {
+          "key": "button~3",
+          "x": 1106.5,
+          "y": -69,
+          "width": 136.5,
+          "height": 47
+        },
+        {
+          "key": "select#level",
+          "x": 240,
+          "y": 346.6,
+          "width": 91,
+          "height": 45
+        },
+        {
+          "key": "button[data-action=start]",
+          "x": 347,
+          "y": 345.5,
+          "width": 115,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=mode]",
+          "x": 123,
+          "y": 534.7,
+          "width": 364,
+          "height": 124
+        },
+        {
+          "key": "button[data-action=mode]~2",
+          "x": 501,
+          "y": 534.7,
+          "width": 364,
+          "height": 124
+        },
+        {
+          "key": "button[data-action=mode]~3",
+          "x": 879,
+          "y": 534.7,
+          "width": 364,
+          "height": 124
+        },
+        {
+          "key": "input#remember",
+          "x": 127,
+          "y": 715.7,
+          "width": 21,
+          "height": 21
+        }
+      ]
+    },
+    {
+      "id": "q-start",
+      "name": "물병 정렬 시작",
+      "signature": "13530358",
+      "status": "pass",
+      "durationMs": 215.8040000000001,
+      "steps": [
+        {
+          "id": "q-start-1",
+          "status": "pass",
+          "durationMs": 137.90170000000012,
+          "message": ""
+        },
+        {
+          "id": "q-start-2",
+          "status": "pass",
+          "durationMs": 34.50839999999994,
+          "message": ""
+        },
+        {
+          "id": "q-start-3",
+          "status": "pass",
+          "durationMs": 13.547800000000052,
+          "message": ""
+        }
+      ],
+      "incidents": [],
+      "elements": [
+        {
+          "key": "a",
+          "x": 123,
+          "y": 13.3,
+          "width": 162.7,
+          "height": 50.4
+        },
+        {
+          "key": "button",
+          "x": 867.7,
+          "y": 15,
+          "width": 121.8,
+          "height": 47
+        },
+        {
+          "key": "button~2",
+          "x": 994.5,
+          "y": 15,
+          "width": 107.1,
+          "height": 47
+        },
+        {
+          "key": "button~3",
+          "x": 1106.5,
+          "y": 15,
+          "width": 136.5,
+          "height": 47
+        },
+        {
+          "key": "button[data-action=bottle]",
+          "x": 495,
+          "y": 473.7,
+          "width": 112,
+          "height": 263.5
+        },
+        {
+          "key": "button[data-action=bottle]~2",
+          "x": 627,
+          "y": 473.7,
+          "width": 112,
+          "height": 263.5
+        },
+        {
+          "key": "button[data-action=bottle]~3",
+          "x": 759,
+          "y": 473.7,
+          "width": 112,
+          "height": 263.5
+        },
+        {
+          "key": "button[data-action=undo]",
+          "x": 158,
+          "y": 775.3,
+          "width": 136.1,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=hint]",
+          "x": 306.1,
+          "y": 775.3,
+          "width": 69.4,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=restart]",
+          "x": 387.5,
+          "y": 775.3,
+          "width": 102.7,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=stop]",
+          "x": 1109.2,
+          "y": 775.3,
+          "width": 98.8,
+          "height": 47.2
+        },
+        {
+          "key": "input#remember",
+          "x": 127,
+          "y": 914.4,
+          "width": 21,
+          "height": 21
+        }
+      ]
+    },
+    {
+      "id": "q-bottle",
+      "name": "물병 선택",
+      "signature": "e5c5bd22",
+      "status": "pass",
+      "durationMs": 310.3478,
+      "steps": [
+        {
+          "id": "q-bottle-1",
+          "status": "pass",
+          "durationMs": 196.3386999999998,
+          "message": ""
+        },
+        {
+          "id": "q-bottle-2",
+          "status": "pass",
+          "durationMs": 40.93060000000014,
+          "message": ""
+        },
+        {
+          "id": "q-bottle-3",
+          "status": "pass",
+          "durationMs": 25.321899999999914,
+          "message": ""
+        },
+        {
+          "id": "q-bottle-4",
+          "status": "pass",
+          "durationMs": 16.457300000000032,
+          "message": ""
+        }
+      ],
+      "incidents": [],
+      "elements": [
+        {
+          "key": "a",
+          "x": 123,
+          "y": 13.3,
+          "width": 162.7,
+          "height": 50.4
+        },
+        {
+          "key": "button",
+          "x": 867.7,
+          "y": 15,
+          "width": 121.8,
+          "height": 47
+        },
+        {
+          "key": "button~2",
+          "x": 994.5,
+          "y": 15,
+          "width": 107.1,
+          "height": 47
+        },
+        {
+          "key": "button~3",
+          "x": 1106.5,
+          "y": 15,
+          "width": 136.5,
+          "height": 47
+        },
+        {
+          "key": "button[data-action=bottle]",
+          "x": 495,
+          "y": 473.7,
+          "width": 112,
+          "height": 263.5
+        },
+        {
+          "key": "button[data-action=bottle]~2",
+          "x": 627,
+          "y": 473.7,
+          "width": 112,
+          "height": 263.5
+        },
+        {
+          "key": "button[data-action=bottle]~3",
+          "x": 759,
+          "y": 473.7,
+          "width": 112,
+          "height": 263.5
+        },
+        {
+          "key": "button[data-action=undo]",
+          "x": 158,
+          "y": 775.3,
+          "width": 136.1,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=hint]",
+          "x": 306.1,
+          "y": 775.3,
+          "width": 69.4,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=restart]",
+          "x": 387.5,
+          "y": 775.3,
+          "width": 102.7,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=stop]",
+          "x": 1109.2,
+          "y": 775.3,
+          "width": 98.8,
+          "height": 47.2
+        },
+        {
+          "key": "input#remember",
+          "x": 127,
+          "y": 953.2,
+          "width": 21,
+          "height": 21
+        }
+      ]
+    },
+    {
+      "id": "q-match",
+      "name": "그림 짝 맞추기 시작",
+      "signature": "bc8ce566",
+      "status": "pass",
+      "durationMs": 264.58629999999994,
+      "steps": [
+        {
+          "id": "q-match-1",
+          "status": "pass",
+          "durationMs": 159.8726999999999,
+          "message": ""
+        },
+        {
+          "id": "q-match-2",
+          "status": "pass",
+          "durationMs": 34.227499999999964,
+          "message": ""
+        },
+        {
+          "id": "q-match-3",
+          "status": "pass",
+          "durationMs": 27.568899999999758,
+          "message": ""
+        },
+        {
+          "id": "q-match-4",
+          "status": "pass",
+          "durationMs": 14.976000000000113,
+          "message": ""
+        }
+      ],
+      "incidents": [],
+      "elements": [
+        {
+          "key": "a",
+          "x": 123,
+          "y": 13.3,
+          "width": 162.7,
+          "height": 50.4
+        },
+        {
+          "key": "button",
+          "x": 867.7,
+          "y": 15,
+          "width": 121.8,
+          "height": 47
+        },
+        {
+          "key": "button~2",
+          "x": 994.5,
+          "y": 15,
+          "width": 107.1,
+          "height": 47
+        },
+        {
+          "key": "button~3",
+          "x": 1106.5,
+          "y": 15,
+          "width": 136.5,
+          "height": 47
+        },
+        {
+          "key": "button[data-action=card]",
+          "x": 448,
+          "y": 487.6,
+          "width": 109.3,
+          "height": 72
+        },
+        {
+          "key": "button[data-action=card]~2",
+          "x": 568.3,
+          "y": 487.6,
+          "width": 109.3,
+          "height": 72
+        },
+        {
+          "key": "button[data-action=card]~3",
+          "x": 688.5,
+          "y": 487.6,
+          "width": 109.3,
+          "height": 72
+        },
+        {
+          "key": "button[data-action=card]~4",
+          "x": 808.8,
+          "y": 487.6,
+          "width": 109.3,
+          "height": 72
+        },
+        {
+          "key": "button[data-action=hint]",
+          "x": 158,
+          "y": 727.9,
+          "width": 69.4,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=restart]",
+          "x": 239.4,
+          "y": 727.9,
+          "width": 102.7,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=stop]",
+          "x": 1109.2,
+          "y": 727.9,
+          "width": 98.8,
+          "height": 47.2
+        },
+        {
+          "key": "input#remember",
+          "x": 127,
+          "y": 867.1,
+          "width": 21,
+          "height": 21
+        }
+      ]
+    },
+    {
+      "id": "q-sequence",
+      "name": "순서 기억 시작",
+      "signature": "5f4fc40b",
+      "status": "pass",
+      "durationMs": 339.8569000000002,
+      "steps": [
+        {
+          "id": "q-sequence-1",
+          "status": "pass",
+          "durationMs": 219.66830000000027,
+          "message": ""
+        },
+        {
+          "id": "q-sequence-2",
+          "status": "pass",
+          "durationMs": 42.92579999999998,
+          "message": ""
+        },
+        {
+          "id": "q-sequence-3",
+          "status": "pass",
+          "durationMs": 23.140800000000127,
+          "message": ""
+        },
+        {
+          "id": "q-sequence-4",
+          "status": "pass",
+          "durationMs": 19.07029999999986,
+          "message": ""
+        }
+      ],
+      "incidents": [],
+      "elements": [
+        {
+          "key": "a",
+          "x": 123,
+          "y": 13.3,
+          "width": 162.7,
+          "height": 50.4
+        },
+        {
+          "key": "button",
+          "x": 867.7,
+          "y": 15,
+          "width": 121.8,
+          "height": 47
+        },
+        {
+          "key": "button~2",
+          "x": 994.5,
+          "y": 15,
+          "width": 107.1,
+          "height": 47
+        },
+        {
+          "key": "button~3",
+          "x": 1106.5,
+          "y": 15,
+          "width": 136.5,
+          "height": 47
+        },
+        {
+          "key": "button[data-action=ready]",
+          "x": 599.8,
+          "y": 567.1,
+          "width": 115,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=hint]",
+          "x": 158,
+          "y": 686.1,
+          "width": 69.4,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=restart]",
+          "x": 239.4,
+          "y": 686.1,
+          "width": 102.7,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=stop]",
+          "x": 1109.2,
+          "y": 686.1,
+          "width": 98.8,
+          "height": 47.2
+        },
+        {
+          "key": "input#remember",
+          "x": 127,
+          "y": 825.3,
+          "width": 21,
+          "height": 21
+        }
+      ]
+    },
+    {
+      "id": "q-move-count",
+      "name": "옮긴 횟수 표시와 되돌리기",
+      "signature": "2539cd4f",
+      "status": "pass",
+      "durationMs": 345.3816999999999,
+      "steps": [
+        {
+          "id": "q-move-1",
+          "status": "pass",
+          "durationMs": 172.69870000000037,
+          "message": ""
+        },
+        {
+          "id": "q-move-2",
+          "status": "pass",
+          "durationMs": 35.81840000000011,
+          "message": ""
+        },
+        {
+          "id": "q-move-3",
+          "status": "pass",
+          "durationMs": 24.923999999999978,
+          "message": ""
+        },
+        {
+          "id": "q-move-4",
+          "status": "pass",
+          "durationMs": 2.779899999999998,
+          "message": ""
+        },
+        {
+          "id": "q-move-5",
+          "status": "pass",
+          "durationMs": 16.231100000000424,
+          "message": ""
+        },
+        {
+          "id": "q-move-6",
+          "status": "pass",
+          "durationMs": 16.532900000000154,
+          "message": ""
+        },
+        {
+          "id": "q-move-7",
+          "status": "pass",
+          "durationMs": 5.859100000000126,
+          "message": ""
+        },
+        {
+          "id": "q-move-8",
+          "status": "pass",
+          "durationMs": 31.68159999999989,
+          "message": ""
+        },
+        {
+          "id": "q-move-9",
+          "status": "pass",
+          "durationMs": 6.250700000000052,
+          "message": ""
+        }
+      ],
+      "incidents": [],
+      "elements": [
+        {
+          "key": "a",
+          "x": 123,
+          "y": -223.7,
+          "width": 162.7,
+          "height": 50.4
+        },
+        {
+          "key": "button",
+          "x": 867.7,
+          "y": -222,
+          "width": 121.8,
+          "height": 47
+        },
+        {
+          "key": "button~2",
+          "x": 994.5,
+          "y": -222,
+          "width": 107.1,
+          "height": 47
+        },
+        {
+          "key": "button~3",
+          "x": 1106.5,
+          "y": -222,
+          "width": 136.5,
+          "height": 47
+        },
+        {
+          "key": "button[data-action=bottle]",
+          "x": 495,
+          "y": 236.7,
+          "width": 112,
+          "height": 263.5
+        },
+        {
+          "key": "button[data-action=bottle]~2",
+          "x": 627,
+          "y": 236.7,
+          "width": 112,
+          "height": 263.5
+        },
+        {
+          "key": "button[data-action=bottle]~3",
+          "x": 759,
+          "y": 236.7,
+          "width": 112,
+          "height": 263.5
+        },
+        {
+          "key": "button[data-action=undo]",
+          "x": 158,
+          "y": 538.3,
+          "width": 136.1,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=hint]",
+          "x": 306.1,
+          "y": 538.3,
+          "width": 69.4,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=restart]",
+          "x": 387.5,
+          "y": 538.3,
+          "width": 102.7,
+          "height": 47.2
+        },
+        {
+          "key": "button[data-action=stop]",
+          "x": 1109.2,
+          "y": 538.3,
+          "width": 98.8,
+          "height": 47.2
+        },
+        {
+          "key": "input#remember",
+          "x": 127,
+          "y": 716.2,
+          "width": 21,
+          "height": 21
+        }
+      ]
+    }
+  ]
+}

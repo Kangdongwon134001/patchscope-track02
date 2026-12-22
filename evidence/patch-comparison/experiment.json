@@ -1,0 +1,16 @@
+{
+  "model": "gpt-6-luna",
+  "method": "동일 소스 텍스트와 바이너리 해시 제공, 읽기 전용 독립 세션에서 패치만 생성",
+  "runs": {
+    "plain": {
+      "exitCode": 0,
+      "seconds": 9.7,
+      "inputSha256": "53ef5d547ffe0ebe8cac12a12d79c099290269a7b1292ce55e2d63b4afa4f81f"
+    },
+    "structured": {
+      "exitCode": 0,
+      "seconds": 6.6,
+      "inputSha256": "c7b2b246c8efada6058da8c516cccf4822e5af87ef7787ec66a1228d3dcc8c9c"
+    }
+  }
+}

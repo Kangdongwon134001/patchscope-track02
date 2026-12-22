@@ -9,6 +9,7 @@ import { compareElements } from '../core/visual.ts';
 import { activeVisual, currentVersions, pages, type ViewState } from './state.ts';
 import { esc, icon, mark, button, pill, empty, heading, number, date, select, field } from './components.ts';
 import {easyShell,recheckView} from './easy.ts';
+import {repairPlanView} from './repair-plan.ts';
 
 const action = (label:string, a:string, i?:string, cls='secondary', attrs='') => button(label,a,i,cls,attrs);
 const data = (key:string,value:string) => 'data-' + key + '="' + esc(value) + '"';
@@ -264,6 +265,7 @@ function view(s:ViewState):string {
     case 'visual':return visualView(s); case 'behavior':return behaviorView(s); case 'issues':return issuesView(s);
     case 'report':return reportView(s); case 'settings':return settingsView(s);
     case 'recheck':return recheckView(s);
+    case 'plan':return repairPlanView(s.bundle,s.settings.before,s.settings.after,s.analysis);
     case 'home':return '';
   }
 }

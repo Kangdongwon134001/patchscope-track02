@@ -1,0 +1,11 @@
+{
+  "status": "pass",
+  "beforeCaches": [
+    "onbit-static-%2F-v6"
+  ],
+  "afterCaches": [
+    "onbit-static-%2F-v7"
+  ],
+  "stop": true,
+  "moveCountAndUndo": true
+}

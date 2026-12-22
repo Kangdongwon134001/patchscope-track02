@@ -1,0 +1,76 @@
+{
+  "plain": {
+    "cases": [
+      {
+        "id": "q-stop",
+        "status": "pass"
+      },
+      {
+        "id": "q-start",
+        "status": "pass"
+      },
+      {
+        "id": "q-bottle",
+        "status": "pass"
+      },
+      {
+        "id": "q-match",
+        "status": "pass"
+      },
+      {
+        "id": "q-sequence",
+        "status": "pass"
+      },
+      {
+        "id": "q-move-count",
+        "status": "pass"
+      }
+    ],
+    "warm": {
+      "returnedToStart": true,
+      "beforeCaches": [
+        "onbit-static-%2F-v6"
+      ],
+      "afterCaches": [
+        "onbit-static-%2F-v7"
+      ]
+    }
+  },
+  "structured": {
+    "cases": [
+      {
+        "id": "q-stop",
+        "status": "pass"
+      },
+      {
+        "id": "q-start",
+        "status": "pass"
+      },
+      {
+        "id": "q-bottle",
+        "status": "pass"
+      },
+      {
+        "id": "q-match",
+        "status": "pass"
+      },
+      {
+        "id": "q-sequence",
+        "status": "pass"
+      },
+      {
+        "id": "q-move-count",
+        "status": "pass"
+      }
+    ],
+    "warm": {
+      "returnedToStart": false,
+      "beforeCaches": [
+        "onbit-static-%2F-v6"
+      ],
+      "afterCaches": [
+        "onbit-static-%2F-v6"
+      ]
+    }
+  }
+}

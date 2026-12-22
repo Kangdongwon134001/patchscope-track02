@@ -33,6 +33,7 @@ export const viewportSchema = z.object({width: z.number().int().min(320).max(384
 export const scenarioSchema = z.object({
   id: idSchema, name: labelSchema, steps: z.array(stepSchema).min(1).max(100), viewport: viewportSchema,
   expectation: z.string().trim().min(1).max(300).optional(),
+  introducedIn: idSchema.optional(),
 });
 export type Scenario = z.infer<typeof scenarioSchema>;
 export const incidentSchema = z.object({
@@ -70,6 +71,18 @@ export const eventSchema = z.object({
 export type TraceEvent = z.infer<typeof eventSchema>;
 export const traceSchema = z.object({schema: z.literal(1), kind: z.literal('patchscope-events'), events: z.array(eventSchema).max(100000)});
 const imageData = z.string().max(12_000_000).regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/);
+export const conditionCategories = ['existing','added','screen','custom'] as const;
+export const repairOptions = ['design','existing','added','data','unrelated','libraries','plan','retest','explain'] as const;
+export const repairPlanSchema = z.object({
+  scope:z.enum(['focused','related','custom']).default('focused'),
+  options:z.array(z.enum(repairOptions)).default([...repairOptions]),
+  checks:z.array(z.object({id:idSchema,label:labelSchema,category:z.enum(conditionCategories),
+    scenarioId:idSchema.optional(),selected:z.boolean()})).max(300).default([]),
+  allowedFiles:z.array(pathSchema).max(2500).default([]),
+  protectedFiles:z.array(pathSchema).max(2500).default([]),
+  notes:z.string().max(2000).default(''),
+});
+export type RepairPlan = z.infer<typeof repairPlanSchema>;
 export const visualSchema = z.object({
   id: idSchema, name: labelSchema, before: imageData, after: imageData,
   decision: z.enum(['pending', 'approved', 'review']), createdAt: z.string().max(40),
@@ -89,7 +102,10 @@ export const bundleSchema = z.object({
     actions:z.number().int().nonnegative().max(10000), scope:labelSchema, at:z.string().max(40)})).max(500).default([]),
     manualIssues:z.array(z.object({id:idSchema,before:idSchema,after:idSchema,feature:labelSchema,
       expected:z.string().trim().min(1).max(500),actual:z.string().trim().min(1).max(500),
-      steps:z.array(z.string().trim().min(1).max(200)).min(1).max(20),at:z.string().max(40)})).max(100).default([]),
+    steps:z.array(z.string().trim().min(1).max(200)).max(20),at:z.string().max(40),
+    part:z.string().max(120).optional(),afterWork:z.string().max(500).optional(),
+    unchanged:z.string().max(500).optional(),screenshot:imageData.optional()})).max(100).default([]),
+  repairPlan:repairPlanSchema.optional(),
     observations:z.array(z.object({id:idSchema,versionId:idSchema,scenarioId:idSchema,
     result:z.enum(['pass','fail','unknown']),note:z.string().max(1000),at:z.string().max(40)})).max(1000).default([]),
 });

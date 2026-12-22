@@ -5,7 +5,9 @@ import { issuesFor } from './issues.ts';
 import {explainIssue} from './explanations.ts';
 import { esc, date, number } from '../ui/components.ts';
 import { compareElements } from './visual.ts';
-export function makeReport(b: Bundle, before: string, after: string, a?: Analysis) {
+import {categoryLabels, optionLabels, scopeLabels, reviewRows, scopeReview, statusLabel} from './review-plan.ts';
+export function makeReport(b: Bundle, before: string, after: string, a?: Analysis,
+  review?:{normal:string;fault:string;fixed:string;bc?:Analysis}) {
   const names={regression:'업데이트 후 발생한 오류',existing:'이전부터 있던 오류',resolved:'수정된 문제',pass:'정상 작동',blocked:'추가 확인 필요',incomparable:'추가 확인 필요'};
   const bv=b.versions.find(v=>v.id===before), av=b.versions.find(v=>v.id===after);
   const tests=compareRuns(latestRun(b,before),latestRun(b,after));
@@ -16,6 +18,18 @@ export function makeReport(b: Bundle, before: string, after: string, a?: Analysi
   const changeNames={added:'추가',removed:'삭제',modified:'수정',renamed:'이름 변경'};
   const sources={user:'실제 이용',automated:'자동 시험',manual:'수동 재현',synthetic:'가상 자료'};
   const decisions={pending:'검토 대기',approved:'승인',review:'검토 대상'};
+  const ids:{normal:string;fault:string;fixed:string;bc?:Analysis}=review??{normal:b.versions[0]?.id??'',fault:b.versions[1]?.id??'',fixed:b.versions[2]?.id??''};
+  const plan=b.repairPlan, scope=scopeReview(plan,ids.bc);
+  const reviewBody=new Set([ids.normal,ids.fault,ids.fixed]).size===3&&!!ids.fixed?
+    '<h2>A·B·C 수정 완료 확인</h2>'+table(['기능','구분','A','B','C','확인 결과'],
+      reviewRows(b,ids.normal,ids.fault,ids.fixed).map(r=>[r.name,categoryLabels[r.category],
+        r.category==='added'&&r.a==='missing'?'추가 전':statusLabel[r.a],statusLabel[r.b],statusLabel[r.c],r.result]))+
+      (ids.bc?'<p>파일 조건 확인 · 허용 범위 밖 '+esc(scope.outside.join(', '))+' · 유지 파일 변경 '+esc(scope.protected.join(', '))+
+        ' · 의존성 파일 변경 '+esc(scope.libraries.join(', '))+'</p>':'<p>파일 범위 변경은 수정 완료 확인 화면에서 별도로 검사할 수 있습니다.</p>'):'';
+  const planBody=plan?'<h2>수정 범위와 유지 조건</h2><p>'+esc(scopeLabels[plan.scope])+'</p>'+
+    table(['구분','유지할 항목'],plan.checks.filter(x=>x.selected).map(x=>[categoryLabels[x.category],x.label]))+
+    '<p>'+esc(plan.options.map(k=>optionLabels[k]).join(' · '))+'</p><p>수정 허용 파일 · '+esc(plan.allowedFiles.join(', ')||'별도 지정 없음')+
+    '</p><p>유지할 파일 · '+esc(plan.protectedFiles.join(', ')||'별도 지정 없음')+'</p><p>'+esc(plan.notes)+'</p>':'';
   const body='<h1>검사 결과 보고서</h1><p>'+esc(b.project.name)+' · '+esc(bv?.label ?? '미선택')+' → '+esc(av?.label ?? '미선택')+
     ' · '+esc(date(new Date().toISOString()))+'</p><h2>검증 환경</h2><p>'+esc(latestRun(b,after)?.environment ?? '브라우저 정적 분석 · 실행 결과 없음')+'</p>'+
     '<h2>변경 파일</h2>'+table(['파일','변경','추가 줄','삭제 줄'],(a?.changes ?? []).map(c=>[c.oldPath?c.oldPath+' → '+c.path:c.path,changeNames[c.kind],String(c.added),String(c.removed)]))+
@@ -25,6 +39,7 @@ export function makeReport(b: Bundle, before: string, after: string, a?: Analysi
       const x=explainIssue(b,before,after,i);
       return [x.headline,x.summary,x.check,({open:'미검토',review:'검토 중',fixed:'수정 확인'} as const)[b.issues[i.key]?.status??'open']];
     }))+
+    planBody+reviewBody+
     '<h2>직접 확인한 기록</h2><p>자동 검사와 구분하여 사용자가 입력한 기록입니다.</p>'+table(['버전','기능','결과','메모'],b.observations.map(o=>[
       b.versions.find(v=>v.id===o.versionId)?.label??'버전 없음',b.scenarios.find(s=>s.id===o.scenarioId)?.name??'기능 없음',
       o.result==='pass'?'정상 작동':o.result==='fail'?'작동하지 않음':'판단하지 못함',o.note]))+

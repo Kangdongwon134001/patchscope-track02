@@ -1,0 +1,9 @@
+diff --git a/index.html b/index.html
+--- a/index.html
++++ b/index.html
+@@ -29,6 +29,5 @@
+   <p id="live" class="sr-only" role="status" aria-live="polite"></p>
+   <script src="core.js"></script><script src="art.js"></script><script src="app.js"></script>
+-<script src="test-fault.js"></script>
+ </body>
+ </html>

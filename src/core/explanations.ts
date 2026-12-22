@@ -50,7 +50,7 @@ const staticNames:Record<string,string>={
 export function explainIssue(b:Bundle,before:string,after:string,i:Issue) {
   if(i.manual) {
     const m=i.manual;
-    return {headline:m.feature+' · '+m.actual,summary:'사용자가 직접 입력한 현상입니다. 자동 검사로 확인하지 않았습니다.',
+    return {headline:m.feature+(m.part?' · '+m.part:'')+' · '+m.actual,summary:'사용자가 직접 입력한 현상입니다. 자동 검사로 확인하지 않았습니다.',
       before:'사용자가 설명한 기대 동작은 “'+m.expected+'”입니다.',after:'사용자 입력 · '+m.actual,
       expected:m.expected,actual:'사용자 입력 · '+m.actual,steps:m.steps,
       check:i.candidates?.length?'입력한 현상과 관련될 수 있는 변경 줄을 찾았습니다. 각 근거를 확인해 주세요.':

@@ -20,10 +20,13 @@ try {
         const target=path.resolve(root,name);if(!target.startsWith(root+path.sep))throw Error('잘못된 예시 경로');
         await fs.mkdir(path.dirname(target),{recursive:true});await fs.writeFile(target,bytes);
       }
-      const result=await runProject({root,scenarios,versionId:version,browserPath:executablePath});
+      const applicable=scenarios.filter(s=>!(s.introducedIn==='fault'&&version==='before'));
+      const result=await runProject({root,scenarios:applicable,versionId:version,browserPath:executablePath});
       for(const c of result.cases)delete c.screenshot;
       await fs.writeFile(path.join(folder,version+'-result.json'),JSON.stringify(result));
       for(const c of result.cases)if(c.status!==expected[version]?.[c.id])throw Error(item.id+'/'+version+'/'+c.id+' 기대와 실제 결과가 다릅니다.');
+      for(const s of scenarios.filter(s=>!applicable.includes(s)))if(expected[version]?.[s.id]!=='not-applicable')
+        throw Error(item.id+'/'+version+'/'+s.id+' 추가 전 조건이 다릅니다.');
       console.log(item.id,version,result.cases.map(c=>c.id+':'+c.status).join(' '));
       if(version==='before') {
         const server=await staticServer(root), browser=await chromium.launch({headless:true,chromiumSandbox:true,...(executablePath?{executablePath}:{})});

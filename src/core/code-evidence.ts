@@ -20,7 +20,7 @@ export function describeCandidate(text:string,line:number,label:string):string {
     ' 변경 내용과 실제 동작을 함께 확인해 주세요.');
 }
 function termsFor(m:ManualIssue) {
-  const text=[m.feature,m.expected,m.actual,...m.steps].join(' ');
+  const text=[m.feature,m.part??'',m.expected,m.actual,...m.steps].join(' ');
   const words=[...text.matchAll(/[가-힣A-Za-z][가-힣A-Za-z0-9_-]{1,}/g)].map(x=>x[0].replace(/(?:에서는|에서|으로|하면|합니다|하기|버튼|을|를|이|가|는|은)$/,''));
   const ignored=new Set(['버튼','화면','기능','문제','확인','동작','선택','누르','정상','발생','수정','다시','프로그램','표시','않습','없습']);
   const terms=new Set(words.filter(w=>w.length>=2&&!ignored.has(w)));

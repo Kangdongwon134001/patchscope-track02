@@ -1,5 +1,5 @@
 import './style.css';
-import { bundleSchema, newBundle, now, uid, versionSchema, scenarioSchema, runResultSchema, type Bundle, type Version, type Scenario, type Step, type RecordSource, type VisualPair } from './core/contracts.ts';
+import { bundleSchema, newBundle, now, uid, versionSchema, scenarioSchema, runResultSchema, repairPlanSchema, safePath, conditionCategories, repairOptions, type Bundle, type Version, type Scenario, type Step, type RecordSource, type VisualPair } from './core/contracts.ts';
 import { importFiles, importZip, importGithub, githubRefs, makeFile, isText, excluded, parseExcludes, LIMITS } from './core/import.ts';
 import { analyzeAsync } from './core/worker-client.ts';
 import { projectInfo } from './core/project-info.ts';
@@ -25,7 +25,7 @@ let state:ViewState={settings:await settings(),projects:[],page:'home',progress:
   traceProject:'',traceBefore:'',traceAfter:'',traceFrom:'',traceTo:'',
   bridgeConnected:false,
   visualId:'',visualThreshold:0.1,visualMode:'slider',slider:50};
-let analysisToken=0, visualToken=0, toastTimer:ReturnType<typeof setTimeout>, modal:HTMLDialogElement|undefined;
+let analysisToken=0, visualToken=0, recheckToken=0, toastTimer:ReturnType<typeof setTimeout>, modal:HTMLDialogElement|undefined;
 let stagedFiles:Version['files']|undefined, stagedOrigin='', draft:Scenario|undefined, refs:Awaited<ReturnType<typeof githubRefs>>|undefined;
 let catalog:Example[]|undefined;
 let bridge:{port:number;token:string;versions:string[]}|undefined, bridgeRunning=false;
@@ -41,8 +41,23 @@ function tell(message:string, error=false) {
   toastTimer=setTimeout(()=>{toast.textContent='';toast.className='';},4500);
 }
 function render() {
+  // Background analysis can finish while the user is editing the plan.
+  // Preserve the live form across that render so entered conditions are not lost.
+  const previous=state.page==='plan'?app.querySelector<HTMLFormElement>('[data-form="repair-plan"]'):null;
+  const controls=previous?Array.from(previous.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('input,select,textarea'))
+    .map(el=>({name:el.name,value:el.value,checked:el instanceof HTMLInputElement?el.checked:undefined})):[];
+  const open=previous?.querySelector('details')?.open??false;
   document.documentElement.dataset.theme=state.settings.theme;
   app.innerHTML=shell(state);
+  const current=state.page==='plan'?app.querySelector<HTMLFormElement>('[data-form="repair-plan"]'):null;
+  if(current&&previous) {
+    const next=Array.from(current.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('input,select,textarea'));
+    controls.forEach((saved,i)=>{
+      const el=next[i];if(!el||el.name!==saved.name)return;
+      el.value=saved.value;if(el instanceof HTMLInputElement&&saved.checked!==undefined)el.checked=saved.checked;
+    });
+    const details=current.querySelector('details');if(details)details.open=open;
+  }
 }
 async function listProjects() {
   state.projects=(await db.projects.toArray()).map(b=>b.project).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
@@ -92,6 +107,21 @@ async function analyze() {
     state.analysis=result; state.selectedFile=result.changes[0]?.path??'';
   } catch(e) {if(token===analysisToken)state.error=errText(e);}
   finally {if(token===analysisToken){state.progress=null;render();}}
+}
+async function refreshRecheck() {
+  const b=state.bundle;if(!b)return;
+  const v=b.versions;
+  state.recheck??={normal:v[0]?.id??'',fault:v[1]?.id??'',fixed:v[2]?.id??''};
+  const {normal,fault,fixed}=state.recheck, key=[normal,fault,fixed].join('|');
+  const a=v.find(x=>x.id===normal),m=v.find(x=>x.id===fault),c=v.find(x=>x.id===fixed);
+  const token=++recheckToken;state.recheckAnalysis=undefined;render();
+  if(!a||!m||!c||new Set([normal,fault,fixed]).size!==3)return;
+  try {
+    const [bc,ac]=await Promise.all([analyzeAsync(m,c,()=>{}),analyzeAsync(a,c,()=>{})]);
+    if(token!==recheckToken||state.bundle!==b)return;
+    state.recheckAnalysis={key,bc,ac};
+  } catch(e) {if(token===recheckToken)state.error=errText(e);}
+  if(token===recheckToken)render();
 }
 function projectModal() {
   const rows=state.projects.map(p=>'<div class="project-row"><button class="project-entry" data-action="select-project" data-id="'+esc(p.id)+'">'+icon('folder')+
@@ -333,17 +363,27 @@ async function openExperience(id:ExampleId) {
     await saveSettings(state.settings);await analyze();tell(saved?'기존 작업을 보존하고 최신 예시를 새로 열었습니다.':'예시와 저장된 검사 결과를 불러왔습니다.');
   } finally {state.busy='';render();}
 }
-function manualIssueModal() {
+function manualIssueModal(id='') {
   const b=state.bundle,{before,after}=currentVersions(state);
   if(!b||!before||!after){tell('수정 전후 버전을 먼저 등록하세요.',true);return;}
-  showModal('문제 직접 입력',form('manual-issue',
+  const saved=b.manualIssues.find(x=>x.id===id);
+  const area=(name:string,value:string|undefined,placeholder:string,max=500,required=false)=>'<textarea name="'+name+'" maxlength="'+max+'" '+(required?'required ':'')+
+    'placeholder="'+esc(placeholder)+'">'+esc(value??'')+'</textarea>';
+  showModal('어떤 문제가 발생했나요?',form('manual-issue',
     '<p>직접 확인한 현상을 기록합니다. 코드에서 관련 변경 줄을 찾아 보여 주며 실제 동작은 자동으로 검증하지 않습니다.</p>'+
-    field('문제가 발생한 기능',input('feature','','required maxlength="120" placeholder="예: 그만하기 버튼"'))+
-    field('정상적으로 기대하는 동작','<textarea name="expected" required maxlength="500" placeholder="예: 시작 화면으로 돌아갑니다."></textarea>')+
-    field('실제로 확인한 현상','<textarea name="actual" required maxlength="500" placeholder="예: 버튼을 눌러도 게임 화면에 남습니다."></textarea>')+
-    field('문제 재현 순서','<textarea name="steps" required maxlength="4000" placeholder="한 줄에 한 단계씩 적어 주세요."></textarea>')+
+    '<input type="hidden" name="id" value="'+esc(saved?.id??'')+'">'+
+    field('문제가 발생한 기능',input('feature',saved?.feature??'','required maxlength="120" placeholder="예: 물병 정렬 게임"'))+
+    field('어떤 부분에서 문제가 발생했나요?',input('part',saved?.part??'','required maxlength="120" placeholder="예: 그만하기 버튼"'))+
+    field('이전에는 어떻게 작동했나요?',area('expected',saved?.expected,'예: 시작 화면으로 돌아갑니다.',500,true))+
+    field('지금은 어떻게 작동하나요?',area('actual',saved?.actual,'예: 버튼을 눌러도 게임 화면에 남습니다.',500,true))+
+    '<details><summary>추가로 적을 내용</summary>'+
+    field('문제가 생기기 전 작업',area('afterWork',saved?.afterWork,'예: 이동 횟수 표시를 추가한 뒤부터 발생했습니다.'))+
+    field('문제 재현 순서',area('steps',saved?.steps.join('\n'),'한 줄에 한 단계씩 적어 주세요.',4000))+
+    field('변경하지 않았으면 하는 부분',area('unchanged',saved?.unchanged,'예: 다른 놀이의 규칙과 화면'))+
+    field('문제 화면 첨부','<input type="file" name="screenshot" accept="image/png,image/jpeg,image/webp">','선택 사항입니다. 화면은 로컬에 저장하며 자동으로 분석하지 않습니다.')+
+    (saved?.screenshot?'<img class="issue-screenshot" alt="저장한 문제 화면" src="'+esc(saved.screenshot)+'"><label class="check-field"><input type="checkbox" name="remove-image"> 저장한 화면 삭제</label>':'')+'</details>'+
     '<p class="muted">비교 버전 · '+esc(before.label)+' → '+esc(after.label)+'</p>'+messageBox,
-    cancel()+submit('관련 변경 코드 찾기')),true);
+    cancel()+submit(saved?'문제 수정 저장':'관련 변경 코드 찾기')),true);
 }
 function experienceChooser(downloads=false) {
   showModal(downloads?'예시 파일 받기':'예시로 체험하기',modalBody('<div class="download-list">'+experiences.map(x=>
@@ -394,6 +434,7 @@ function requestModal(keys:string[],includeCode=false) {
   requestKeys=list.map(i=>i.key);
   const text=makeFixRequest(b,state.settings.before,state.settings.after,list,includeCode);
   showModal('AI 수정 요청서 만들기',modalBody('<p>검사 결과를 바탕으로 수정 요청서 초안을 만들었습니다. 내용을 검토하고 개인정보가 없는지 확인한 뒤, 복사하거나 파일로 저장하세요. AI에 자동으로 전송되지 않습니다.</p>'+
+    button('수정 범위와 유지 조건 조정','open-plan','sliders','secondary')+
     '<label class="check-field"><input type="checkbox" data-change="request-code" '+(includeCode?'checked':'')+'> 관련 코드 발췌 포함</label>'+
     '<p class="muted">코드 포함 여부를 바꾸면 편집한 요청서가 새로 작성됩니다. 인증정보를 일부 가리지만 공유 전 직접 확인해 주세요.</p>'+
     '<textarea class="request-text" name="request-text" aria-label="수정 요청 내용">'+esc(text)+'</textarea><div data-modal-message role="status"></div>',
@@ -526,6 +567,8 @@ function issueModal(key:string) {
     (i.file?button('변경된 코드 보기','issue-code','code','secondary','data-path="'+esc(i.file)+'" data-line="'+i.line+'"'):'')+
     (i.scenario?button('검사할 동작 보기','issue-test','test','secondary','data-id="'+esc(i.scenario)+'"'):'')+
     (i.manual?button('입력한 문제 삭제','delete-manual-issue','trash','quiet','data-id="'+esc(i.manual.id)+'"'):'')+
+    (i.manual?button('입력한 문제 수정','edit-manual-issue','file','secondary','data-id="'+esc(i.manual.id)+'"'):'')+
+    (i.manual?.screenshot?'<details><summary>사용자가 첨부한 화면</summary><img class="issue-screenshot" alt="사용자 첨부 화면" src="'+esc(i.manual.screenshot)+'"></details>':'')+
     field('검토 상태',select('status',saved?.status??'open',[['open','미검토'],['review','검토 중'],['fixed','수정 확인']]))+
     field('메모','<textarea name="note" maxlength="1000">'+esc(saved?.note??'')+'</textarea>'),cancel()+submit('검토 저장')),true);
 }
@@ -581,11 +624,12 @@ async function exportById(id?:string) {
 }
 function reportHtml() {
   if(!state.bundle)throw Error('프로젝트가 없습니다.');
-  return makeReport(state.bundle,state.settings.before,state.settings.after,state.analysis);
+  return makeReport(state.bundle,state.settings.before,state.settings.after,state.analysis,
+    state.recheck?{...state.recheck,bc:state.recheckAnalysis?.bc}:undefined);
 }
 async function handleAction(el:HTMLElement) {
   const a=el.dataset.action, id=el.dataset.id??'';
-  if(a==='navigate') {const p=el.dataset.page as Page;if(pages.some(x=>x[0]===p)){state.page=p;render();}return;}
+  if(a==='navigate') {const p=el.dataset.page as Page;if(pages.some(x=>x[0]===p)){state.page=p;render();if(p==='recheck')await refreshRecheck();}return;}
   if(a?.startsWith('go-')) {
     const map:Record<string,Page>={'go-report':'report','go-code':'code','go-tests':'tests','go-issues':'issues','go-home':'home','go-settings':'settings'};
     if(map[a]) {state.page=map[a];render();}return;
@@ -597,6 +641,8 @@ async function handleAction(el:HTMLElement) {
     case 'projects':await listProjects();projectModal();break;
     case 'new-project':if(state.settings.mode==='simple')pairModal();else newProjectModal();break;
     case 'manual-issue':manualIssueModal();break;
+    case 'edit-manual-issue':manualIssueModal(id);break;
+    case 'open-plan':closeModal();state.page='plan';render();break;
     case 'delete-manual-issue':confirmDelete('manual',id);break;
     case 'examples-home':experienceChooser();break;
     case 'preview-example':await previewExample(id);break;
@@ -763,7 +809,7 @@ document.addEventListener('change',e=>{
       const text=modal?.querySelector<HTMLTextAreaElement>('[name="request-text"]');if(text)text.value=makeFixRequest(b,state.settings.before,state.settings.after,list,(el as HTMLInputElement).checked);return;}
     if(change==='recheck-normal'||change==='recheck-fault'||change==='recheck-fixed'){
       const v=state.bundle?.versions??[];state.recheck??={normal:v[0]?.id??'',fault:v[1]?.id??'',fixed:v[2]?.id??''};
-      state.recheck[change.slice(8) as 'normal'|'fault'|'fixed']=el.value;render();return;}
+      state.recheck[change.slice(8) as 'normal'|'fault'|'fixed']=el.value;await refreshRecheck();return;}
     if(change==='import-method'){importArea(el.value);return;}
     if(change==='before'||change==='after') {
       state.settings[change]=el.value;state.selectedFile='';await saveSettings(state.settings);await analyze();return;
@@ -818,14 +864,36 @@ document.addEventListener('submit',e=>{
   const file=(key='file')=>{const x=fd.get(key);if(!(x instanceof File)||!x.size)throw Error('파일을 선택하세요.');return x;};
   void (async()=>{
     if(kind==='pair'){await savePair(val('name'));return;}
+    if(kind==='repair-plan'&&state.bundle) {
+      const b=state.bundle, {before,after}=currentVersions(state);
+      const picked=new Set(fd.getAll('scenario-check').map(String));
+      const checks=b.scenarios.map(s=>({id:'s:'+s.id.slice(0,118),label:s.name,
+        category:val('category:'+s.id),scenarioId:s.id,selected:picked.has(s.id)}));
+      const lines=(key:string)=>val(key).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+      for(const cat of conditionCategories)for(const label of lines('extra:'+cat))checks.push({
+        id:uid(),label,category:cat,scenarioId:undefined as unknown as string,selected:true});
+      const paths=fd.getAll('file-path').map(String), rules=fd.getAll('file-rule').map(String);
+      const allowed=[...new Set([...paths.filter((_,i)=>rules[i]==='allow'),...lines('allow-extra')])];
+      const protectedFiles=[...new Set([...paths.filter((_,i)=>rules[i]==='protect'),...lines('protect-extra')])];
+      if([...allowed,...protectedFiles].some(p=>!safePath(p)))throw Error('파일은 src/app.js처럼 올바른 상대 경로로 입력하세요.');
+      if(val('scope')==='custom'&&!allowed.length)throw Error('파일 직접 지정에서는 수정 허용 파일을 하나 이상 선택하세요.');
+      const plan=repairPlanSchema.parse({scope:val('scope'),options:fd.getAll('option').map(String)
+        .filter(x=>(repairOptions as readonly string[]).includes(x)),checks,allowedFiles:allowed,protectedFiles,notes:val('notes')});
+      b.repairPlan=plan;await persist();render();
+      tell(allowed.some(p=>protectedFiles.includes(p))?'같은 파일에 허용과 유지 조건이 있습니다. 범위를 확인하세요.':'수정 조건을 저장했습니다.');return;
+    }
     if(kind==='manual-issue'&&state.bundle) {
       const {before,after}=currentVersions(state);
       const steps=val('steps').split(/\r?\n/).map(s=>s.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean);
-      if(!before||!after||before.id===after.id||!val('feature')||!val('expected')||!val('actual')||!steps.length||
+      if(!before||!after||before.id===after.id||!val('feature')||!val('part')||!val('expected')||!val('actual')||
         steps.length>20||steps.some(s=>s.length>200))throw Error('버전과 입력 내용을 확인하세요. 재현 순서는 최대 20줄, 줄마다 200자입니다.');
-      if(state.bundle.manualIssues.length>=100)throw Error('직접 입력한 문제는 100개까지 저장합니다.');
-      state.bundle.manualIssues.push({id:uid(),before:before.id,after:after.id,feature:val('feature'),
-        expected:val('expected'),actual:val('actual'),steps,at:now()});
+      const existing=state.bundle.manualIssues.find(x=>x.id===val('id'));
+      if(!existing&&state.bundle.manualIssues.length>=100)throw Error('직접 입력한 문제는 100개까지 저장합니다.');
+      const image=fd.get('screenshot');
+      const screenshot=image instanceof File&&image.size?await readImage(image):fd.get('remove-image')==='on'?undefined:existing?.screenshot;
+      const entry={id:existing?.id??uid(),before:before.id,after:after.id,feature:val('feature'),part:val('part'),
+        expected:val('expected'),actual:val('actual'),steps,afterWork:val('afterWork'),unchanged:val('unchanged'),screenshot,at:now()};
+      if(existing)Object.assign(existing,entry);else state.bundle.manualIssues.push(entry);
       await persist();closeModal();state.page='issues';render();tell('직접 입력한 현상과 관련 변경 줄을 정리했습니다.');return;
     }
     if(kind==='guided'&&state.bundle){saveGuided();await persist();closeModal();render();tell('검사할 동작을 저장했습니다.');return;}
@@ -842,8 +910,11 @@ document.addEventListener('submit',e=>{
       if(!state.bundle||!stagedFiles?.length)throw Error('버전 소스 파일을 먼저 선택하세요.');
       const v=versionSchema.parse({id:uid(),label:val('label'),createdAt:now(),origin:stagedOrigin,files:stagedFiles});
       state.bundle.versions.push(v);
-      if(!state.settings.before)state.settings.before=v.id;else state.settings.after=v.id;
-      await persist();closeModal();render();await analyze();tell('버전을 저장했습니다.');return;
+      if(state.page==='recheck'&&state.bundle.versions.length>=3) {
+        const versions=state.bundle.versions;state.recheck={normal:state.recheck?.normal??versions[0].id,
+          fault:state.recheck?.fault??versions[1].id,fixed:v.id};
+      } else if(!state.settings.before)state.settings.before=v.id;else state.settings.after=v.id;
+      await persist();closeModal();render();await analyze();if(state.page==='recheck')await refreshRecheck();tell('버전을 저장했습니다.');return;
     }
     if(kind==='rename-version'&&state.bundle) {
       const v=state.bundle.versions.find(x=>x.id===val('id'));if(!v)throw Error('버전이 없습니다.');
