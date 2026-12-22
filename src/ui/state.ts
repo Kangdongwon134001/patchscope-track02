@@ -2,8 +2,8 @@ import type { Bundle, Scenario, VisualPair } from '../core/contracts.ts';
 import type { Analysis } from '../core/compare.ts';
 import type { Settings } from '../core/store.ts';
 export const pages = [
-  ['overview','검증 개요','grid'],['code','코드 비교','code'],['tests','테스트 센터','test'],
-  ['visual','화면 비교','image'],['behavior','행동 분석','chart'],['issues','문제 관리','issue'],['report','검증 보고서','report'],['recheck','수정 후 재검사','refresh'],['settings','설정','settings']
+  ['overview','전체 검사 결과','grid'],['code','변경된 내용','code'],['tests','기능 검사','test'],
+  ['visual','화면 변화 확인','image'],['behavior','사용자 이용 기록','chart'],['issues','발견된 문제','issue'],['report','검사 결과 보고서','report'],['recheck','수정한 프로그램 다시 확인하기','refresh'],['settings','설정','settings']
 ] as const;
 export type Page = typeof pages[number][0] | 'home';
 export type ViewState = {

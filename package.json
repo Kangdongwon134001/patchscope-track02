@@ -1,6 +1,6 @@
 {
   "name": "patchscope",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "private": true,
   "type": "module",
   "description": "Local-first web update verification and regression workspace",
@@ -26,6 +26,7 @@
     "test:record": "node --experimental-strip-types tests/record.mjs",
     "test:experience": "node --experimental-strip-types tests/experience-ui.mjs",
     "test:experience-workflow": "node --experimental-strip-types tests/experience-efficiency.mjs",
+    "test:usability": "node --experimental-strip-types tests/usability.mjs",
     "examples:verify-experience": "node --experimental-strip-types scripts/verify-experience.mjs"
   },
   "dependencies": {

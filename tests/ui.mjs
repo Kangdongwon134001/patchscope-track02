@@ -45,7 +45,7 @@ try {
     await setZip('function go(){return 1;} document.querySelector("#go").onclick=go;');
     await click('add-version');await dialog().locator('[name="label"]').fill('v2');await dialog().locator('[name="method"]').selectOption('zip');
     await setZip('function go(){return 2;} document.querySelector("#go").onclick=go;');await waitAnalysis();
-    await page.getByRole('heading',{name:'검증 개요'}).waitFor();await nav('code');
+    await page.getByRole('heading',{name:'전체 검사 결과'}).waitFor();await nav('code');
     await page.getByText('app.js',{exact:true}).first().click();await click('unified');
     assert.match(await page.locator('.unified').innerText(),/return 2/);
     await click('split');await page.locator('[data-change="whitespace"]').check();
@@ -55,7 +55,7 @@ try {
     await dialog().locator('[name="name"]').fill('버튼 확인');
     await dialog().locator('[data-action="step-add"]').click();
     await dialog().locator('[name="action-1"]').selectOption('visible');await dialog().locator('[name="target-1"]').fill('#go');
-    await dialog().getByRole('button',{name:'시나리오 저장'}).click();await dialog().waitFor({state:'hidden'});
+    await dialog().getByRole('button',{name:'동작 저장'}).click();await dialog().waitFor({state:'hidden'});
     await page.getByRole('button',{name:'버튼 확인'}).waitFor();
       await click('import-scenarios');
       await dialog().locator('[name="file"]').setInputFiles({name:'recorded.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({schema:1,scenarios:[{id:'recorded-test',name:'기록 가져오기 확인',viewport:{width:1366,height:768},steps:[{id:'start',action:'goto',target:'/',value:'',timeoutMs:3000}]}]}))});
@@ -88,7 +88,7 @@ try {
   });
   await check('새로고침과 테마 유지',async()=>{
     await click('theme');await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
-    await page.reload();await page.getByRole('heading',{name:'검증 개요'}).waitFor();await waitAnalysis();
+    await page.reload();await page.getByRole('heading',{name:'전체 검사 결과'}).waitFor();await waitAnalysis();
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await click('theme');
   });
   await check('사용자 제외 설정 저장과 복원',async()=>{
@@ -96,7 +96,7 @@ try {
     const form=page.locator('form[data-form="settings"]'), patterns=form.locator('[name="excludePatterns"]');
     await patterns.fill('tests/fixtures/**');await form.getByRole('button',{name:'설정 저장'}).click();
     await page.getByText('설정을 저장했습니다.',{exact:true}).waitFor();
-    await page.reload();await page.getByRole('heading',{name:'검증 개요'}).waitFor();await waitAnalysis();
+    await page.reload();await page.getByRole('heading',{name:'전체 검사 결과'}).waitFor();await waitAnalysis();
     await nav('settings');assert.equal(await patterns.inputValue(),'tests/fixtures/**');
     await patterns.fill('');await form.getByRole('button',{name:'설정 저장'}).click();
     await page.getByText('설정을 저장했습니다.',{exact:true}).waitFor();
@@ -155,7 +155,7 @@ try {
   });
   await check('문제에서 코드 위치로 이동',async()=>{
     await nav('issues');await action('open-issue').first().click();
-    await dialog().getByRole('heading',{name:'문제 상세'}).waitFor();
+    await dialog().getByRole('heading',{name:'문제 발생 과정'}).waitFor();
       await dialog().locator('[data-action="ai-review"]').click();
       await dialog().locator('[name="response"]').fill(JSON.stringify({hypothesis:'시험용 가설',test:'같은 동작 재시험'}));
       await dialog().getByRole('button',{name:'제안 저장'}).click();await dialog().waitFor({state:'hidden'});

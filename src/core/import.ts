@@ -83,7 +83,10 @@ export async function importZip(file: File, includeGenerated = false, progress: 
       unzip.push(input.subarray(i, i + 16384), i + 16384 >= input.length);
       if (i % 65536 === 0) { progress(entries.length); await new Promise(r => setTimeout(r, 0)); }
     }
-  } catch (e) { throw Error(`ZIP을 읽지 못했습니다. ${e instanceof Error ? e.message : ''}`); }
+  } catch (e) {
+    if(e instanceof Error&&/[가-힣]/.test(e.message))throw e;
+    throw Error('ZIP을 읽지 못했습니다. 압축이 손상되었는지 확인하고 다시 선택해 주세요.');
+  }
   if (!entries.length) throw Error('ZIP에 분석 가능한 파일이 없습니다.');
   const roots = entries.map(x => x.path.split('/'));
   const strip = roots.every(x => x.length > 1 && x[0] === roots[0][0]);

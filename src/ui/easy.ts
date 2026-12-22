@@ -3,12 +3,13 @@ import {esc, icon, mark, button, select, field} from './components.ts';
 import {experiences, experienceUrl} from '../core/experience.ts';
 import {compareRuns, latestRun, verdictNames} from '../core/results.ts';
 import {issuesFor} from '../core/issues.ts';
+import {issueCard} from './issue-card.ts';
 
 const act=(label:string,action:string,cls='secondary',ico?:string,attrs='')=>button(label,action,ico,cls,attrs);
 const nav=(label:string,page:Page,cls='secondary')=>act(label,'navigate',cls,undefined,'data-page="'+page+'"');
 const go=(label:string,page:Page,cls='secondary')=>nav(label,page,cls);
 const labels:Record<string,string>={overview:'전체 검사 결과',code:'변경된 내용',tests:'기능 검사',visual:'화면 변화 확인',behavior:'사용자 이용 기록',
-  issues:'발견된 문제',report:'검사 결과 보고서',recheck:'수정 후 재검사',settings:'설정',home:'처음 화면'};
+  issues:'발견된 문제',report:'검사 결과 보고서',recheck:'수정한 프로그램 다시 확인하기',settings:'설정',home:'처음 화면'};
 export const friendlyVerdict={regression:'업데이트 후 발생한 오류',existing:'이전부터 있던 오류',resolved:'수정된 문제',pass:'정상 작동',blocked:'추가 확인 필요',incomparable:'추가 확인 필요'};
 const badge=(text:string,kind='neutral')=>'<span class="pill '+kind+'">'+esc(text)+'</span>';
 const pageHead=(title:string,desc:string,actions='')=>'<div class="easy-heading"><div><h1>'+esc(title)+'</h1><p>'+esc(desc)+'</p></div><div class="inline-actions">'+actions+'</div></div>';
@@ -52,21 +53,18 @@ function results(s:ViewState) {
     (hasResults?'저장된 검사 결과와 코드 확인 결과를 구분해 표시합니다.':'코드 변경은 확인할 수 있습니다. 기능 비교에는 두 버전의 검사 결과가 필요합니다.')+'</p></div></div>'+
     '<div class="easy-stats">'+[['정상 작동',normal,'good'],['업데이트 후 문제',newly.length,'danger'],['추가 확인 필요',untested,'warn'],['변경 파일',s.analysis.changes.length,'neutral']].map(([t,n,c])=>
       '<div><span>'+t+'</span><strong class="'+c+'">'+(hasResults||t==='변경 파일'?n:'—')+'</strong></div>').join('')+'</div>'+
-    card('먼저 확인할 문제',newly.length?'<div class="easy-issue-list">'+newly.slice(0,4).map(i=>'<div><span>'+badge('업데이트 후 문제','danger')+' <strong>'+esc(i.title)+'</strong><small>'+esc(i.evidence)+'</small></span>'+
-      act('문제 확인','open-issue','secondary',undefined,'data-key="'+esc(i.key)+'"')+'</div>').join('')+'</div>'+go('발견된 문제 모두 보기','issues'):
+    card('먼저 확인할 문제',newly.length?'<div class="issue-cards">'+newly.slice(0,4).map(i=>issueCard(b,before.id,after.id,i,true)).join('')+'</div>'+go('발견된 문제 모두 보기','issues'):
       '<p>'+ (hasResults?'현재 비교에서 새로 확인된 문제는 없습니다.':'기능 검사 결과를 추가하면 이전과 이후를 비교할 수 있습니다.')+'</p>'+go('기능 검사로 이동','tests'))+
     (b.observations.length?card('직접 확인한 기록','<p class="muted">자동 검사와 별도로 저장한 사용자 확인 기록입니다.</p><div class="easy-file-list">'+b.observations.map(o=>'<div><span><strong>'+esc(b.scenarios.find(x=>x.id===o.scenarioId)?.name??'기능')+'</strong><small>'+esc(b.versions.find(x=>x.id===o.versionId)?.label??'버전')+' · '+esc(o.note)+'</small></span>'+badge(o.result==='pass'?'정상 작동':o.result==='fail'?'작동하지 않음':'판단하지 못함',o.result==='fail'?'danger':'neutral')+'</div>').join('')+'</div>'):'')+
-    '<div class="next-actions">'+go('변경된 내용 보기','code')+go('기능 검사','tests','primary')+(b.versions.length>=3?go('수정 후 재검사','recheck'):'')+
+    '<div class="next-actions">'+go('변경된 내용 보기','code')+go('기능 검사','tests','primary')+(b.versions.length>=3?go('수정한 프로그램 다시 확인하기','recheck'):'')+
     (b.project.exampleId?act('예시 직접 체험','preview-example','secondary','play',idAttr(b.project.exampleId)):'')+'</div>';
 }
 function issues(s:ViewState) {
   const b=s.bundle;if(!b||!s.analysis)return results(s);
   const all=issuesFor(b,s.settings.before,s.settings.after,s.analysis);
-  return pageHead('발견된 문제','확인된 결과와 원인 후보를 구분해 살펴보세요.',act('선택 문제 수정 요청','request-selected','primary','copy'))+
-    card('문제 목록',all.length?'<div class="easy-issue-list">'+all.map(i=>'<div><label class="issue-check"><input type="checkbox" data-select-issue="'+esc(i.key)+'"><span>'+badge(i.state==='new'?'업데이트 후 오류':i.state==='resolved'?'수정된 문제':'이전부터 있던 오류',i.state==='new'?'danger':i.state==='resolved'?'good':'warn')+
-      ' <strong>'+esc(i.title)+'</strong><small>'+esc(i.evidence)+'</small></span></label><div class="inline-actions">'+act('자세히','open-issue','quiet',undefined,'data-key="'+esc(i.key)+'"')+
-      act('AI에게 수정 요청하기','request-issue','secondary','copy','data-key="'+esc(i.key)+'"')+'</div></div>').join('')+'</div>':
-      '<p>표시할 문제가 없습니다. 실행 결과와 코드 비교 상태를 확인하세요.</p>'+go('기능 검사','tests'));
+  return pageHead('발견된 문제','수정 전후에 무엇을 확인했는지 살펴보고, 필요한 문제의 수정 요청서를 만들 수 있습니다.',act('선택한 문제의 요청서 만들기','request-selected','primary','copy'))+
+    card('문제 목록',all.length?'<div class="issue-cards">'+all.map(i=>issueCard(b,s.settings.before,s.settings.after,i)).join('')+'</div>':
+      '<p>현재 비교에서 표시할 문제가 없습니다. 기능을 아직 검사하지 않았다면 검사 결과를 먼저 불러오세요.</p>'+go('기능 검사','tests'));
 }
 function code(s:ViewState) {
   const a=s.analysis;if(!a)return results(s);
@@ -94,7 +92,7 @@ export function recheckView(s:ViewState) {
   const n=latestRun(b,selected.normal),f=latestRun(b,selected.fault),x=latestRun(b,selected.fixed);
   const a=compareRuns(n,f),z=compareRuns(f,x),last=compareRuns(n,x);
   const status=(v?:string)=>v==='pass'?'통과':v==='fail'?'실패':v==='blocked'?'실행 불가':'미검사';
-  return pageHead('수정 후 재검사','정상·오류·수정 완료 버전에서 같은 동작의 결과를 비교합니다.')+
+  return pageHead('수정한 프로그램 다시 확인하기','수정 전, 오류가 포함된 버전, 수정 완료 버전에서 같은 동작을 비교합니다.')+
     '<div class="easy-versions recheck-select">'+(['normal','fault','fixed'] as const).map((k,i)=>field(['정상 버전','오류 발생 버전','수정 완료 버전'][i],select(k,selected[k],options,'data-change="recheck-'+k+'"'))).join('')+'</div>'+
     card('동일한 기능 비교',(new Set([selected.normal,selected.fault,selected.fixed]).size<3?'<p class="notice warn">서로 다른 세 버전을 선택하세요.</p>':!n||!f||!x?'<p class="notice warn">세 버전의 실행 결과가 모두 있어야 해결 여부를 판단할 수 있습니다.</p>':'')+
       '<div class="table-scroll"><table><thead><tr><th>기능</th><th>정상</th><th>오류</th><th>수정</th><th>판정</th></tr></thead><tbody>'+

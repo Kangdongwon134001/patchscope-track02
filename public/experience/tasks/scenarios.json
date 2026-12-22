@@ -21,9 +21,11 @@
           "action": "visible",
           "target": "h1",
           "value": "",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "화면 제목"
         }
-      ]
+      ],
+      "expectation": "일정 메모의 제목이 화면에 표시됩니다."
     },
     {
       "id": "t-add",
@@ -45,23 +47,27 @@
           "action": "fill",
           "target": "#task",
           "value": "보고서 제출",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "할 일 입력란"
         },
         {
           "id": "710ddbdd-ab7b-4c65-be65-aae72d1d2b18",
           "action": "click",
           "target": "form button",
           "value": "",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "추가 버튼"
         },
         {
           "id": "2a00f84b-22f2-4a6b-a5af-51bd167e0128",
           "action": "text",
           "target": "#tasks",
           "value": "보고서 제출",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "할 일 목록"
         }
-      ]
+      ],
+      "expectation": "입력한 할 일이 목록에 표시됩니다."
     },
     {
       "id": "t-check",
@@ -83,16 +89,19 @@
           "action": "click",
           "target": "#tasks li:first-child input",
           "value": "",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "할 일 목록"
         },
         {
           "id": "d310c20a-f018-43c1-8585-781c4fbcb0b3",
           "action": "text",
           "target": "#count",
           "value": "남은 일 0개",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "항목 개수 문구"
         }
-      ]
+      ],
+      "expectation": "할 일을 완료로 표시하면 완료 항목 수가 갱신됩니다."
     },
     {
       "id": "t-clear",
@@ -114,23 +123,27 @@
           "action": "click",
           "target": "#clear",
           "value": "",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "완료 항목 삭제 버튼"
         },
         {
           "id": "f0881bb1-506d-4923-b535-e93afef6a1a1",
           "action": "text",
           "target": "#count",
           "value": "전체 1개",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "항목 개수 문구"
         },
         {
           "id": "2e9a879f-4271-45ca-8857-eb0e979cd5cd",
           "action": "visible",
           "target": "#tasks li:last-child",
           "value": "",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "할 일 목록"
         }
-      ]
+      ],
+      "expectation": "완료한 항목을 지우면 남은 항목과 전체 개수가 갱신됩니다."
     },
     {
       "id": "t-empty",
@@ -152,23 +165,27 @@
           "action": "fill",
           "target": "#task",
           "value": "  ",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "할 일 입력란"
         },
         {
           "id": "bcefffb3-5fe6-4c6f-964f-92be28e468ff",
           "action": "click",
           "target": "form button",
           "value": "",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "추가 버튼"
         },
         {
           "id": "41ed430d-8520-493f-b7a7-60fa0768f45d",
           "action": "text",
           "target": "#count",
           "value": "남은 일 1개",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "항목 개수 문구"
         }
-      ]
+      ],
+      "expectation": "빈 내용을 추가해도 항목 수가 늘어나지 않습니다."
     },
     {
       "id": "t-mobile",
@@ -190,16 +207,19 @@
           "action": "visible",
           "target": "#task",
           "value": "",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "할 일 입력란"
         },
         {
           "id": "660b228a-0951-49bf-8eec-d2e1e60b4a42",
           "action": "visible",
           "target": "#clear",
           "value": "",
-          "timeoutMs": 1500
+          "timeoutMs": 1500,
+          "label": "완료 항목 삭제 버튼"
         }
-      ]
+      ],
+      "expectation": "좁은 화면에서도 입력란과 완료 항목 삭제 버튼이 표시됩니다."
     }
   ]
 }

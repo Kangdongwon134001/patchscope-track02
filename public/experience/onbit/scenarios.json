@@ -21,23 +21,27 @@
           "action": "click",
           "target": "[data-action=\"start\"]",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "시작하기 버튼"
         },
         {
           "id": "q-stop-3",
           "action": "click",
           "target": "[data-action=\"stop\"]",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "그만하기 버튼"
         },
         {
           "id": "q-stop-4",
           "action": "visible",
           "target": "[data-action=\"start\"]",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "시작 화면의 시작하기 버튼"
         }
-      ]
+      ],
+      "expectation": "그만하기를 누르면 시작 화면의 시작하기 버튼이 다시 표시됩니다."
     },
     {
       "id": "q-start",
@@ -59,16 +63,19 @@
           "action": "click",
           "target": "[data-action=\"start\"]",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "시작하기 버튼"
         },
         {
           "id": "q-start-3",
           "action": "visible",
           "target": "[data-action=\"stop\"]",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "그만하기 버튼"
         }
-      ]
+      ],
+      "expectation": "시작하기를 누르면 물병 정렬 게임 화면에 그만하기 버튼이 표시됩니다."
     },
     {
       "id": "q-bottle",
@@ -90,23 +97,27 @@
           "action": "click",
           "target": "[data-action=\"start\"]",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "시작하기 버튼"
         },
         {
           "id": "q-bottle-3",
           "action": "click",
           "target": "[data-action=\"bottle\"][data-index=\"0\"]",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "물병"
         },
         {
           "id": "q-bottle-4",
           "action": "visible",
           "target": ".stage-guide",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "다음 동작 안내"
         }
-      ]
+      ],
+      "expectation": "물병을 선택하면 다음 동작을 안내하는 문구가 표시됩니다."
     },
     {
       "id": "q-match",
@@ -128,23 +139,27 @@
           "action": "click",
           "target": "[data-action=\"mode\"][data-mode=\"match\"]",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "그림 짝 맞추기"
         },
         {
           "id": "q-match-3",
           "action": "click",
           "target": "[data-action=\"start\"]",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "시작하기 버튼"
         },
         {
           "id": "q-match-4",
           "action": "visible",
           "target": "[data-action=\"card\"][data-index=\"0\"]",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "그림 카드"
         }
-      ]
+      ],
+      "expectation": "그림 짝 맞추기를 시작하면 그림 카드가 표시됩니다."
     },
     {
       "id": "q-sequence",
@@ -166,23 +181,27 @@
           "action": "click",
           "target": "[data-action=\"mode\"][data-mode=\"sequence\"]",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "순서 기억"
         },
         {
           "id": "q-sequence-3",
           "action": "click",
           "target": "[data-action=\"start\"]",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "시작하기 버튼"
         },
         {
           "id": "q-sequence-4",
           "action": "visible",
           "target": "[data-action=\"ready\"]",
           "value": "",
-          "timeoutMs": 2500
+          "timeoutMs": 2500,
+          "label": "준비됐어요 버튼"
         }
-      ]
+      ],
+      "expectation": "순서 기억을 시작하면 준비됐어요 버튼이 표시됩니다."
     }
   ]
 }

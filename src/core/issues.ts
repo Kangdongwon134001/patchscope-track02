@@ -14,7 +14,9 @@ export function issuesFor(b: Bundle, before: string, after: string, analysis?: A
     const candidate=relatedCandidates(c.after,analysis,b.versions.find(v=>v.id===after),b.scenarios.find(s=>s.id===c.id),b.versions.find(v=>v.id===before))[0];
     issues.push({key:'test:' + c.id,title:c.name,kind:'test',priority:c.verdict==='regression'?'high':'medium',
       file:candidate?.path || incident?.file || '',line:candidate?.line || incident?.line || 0,
-      evidence:c.verdict==='regression'?'동일 시나리오 이전 통과 · 이후 실패':c.verdict==='resolved'?'이전 실패 · 이후 통과':'동일 시나리오 양쪽 실패',
+      evidence:c.verdict==='regression'?'같은 순서에서 수정 전 검사는 통과했고 수정 후 검사는 실패했습니다.':
+        c.verdict==='resolved'?'같은 순서에서 수정 전 검사는 실패했고 수정 후 검사는 통과했습니다.':
+        '같은 순서에서 두 버전 모두 기대한 결과를 확인하지 못했습니다.',
       state:c.verdict==='regression'?'new':c.verdict==='resolved'?'resolved':'existing',scenario:c.id,
       ...(candidate ? {candidate:candidate.path + ':' + candidate.line + (candidate.symbol?' · ' + candidate.symbol:'')+' · '+candidate.reason} : {})});
   }

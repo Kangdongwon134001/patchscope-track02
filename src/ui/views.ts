@@ -3,6 +3,8 @@ import { sourceNames } from '../core/contracts.ts';
 import { lineDiff, alignDiff } from '../core/diff.ts';
 import { compareRuns, latestRun, metrics, metricDelta, verdictNames, relatedCandidates, wilson95 } from '../core/results.ts';
 import { issuesFor } from '../core/issues.ts';
+import {describeStep, explainIssue} from '../core/explanations.ts';
+import { issueCard } from './issue-card.ts';
 import { compareElements } from '../core/visual.ts';
 import { activeVisual, currentVersions, pages, type ViewState } from './state.ts';
 import { esc, icon, mark, button, pill, empty, heading, number, date, select, field } from './components.ts';
@@ -45,24 +47,24 @@ export function shell(s:ViewState) {
 }
 function overview(s:ViewState) {
   if (!s.bundle) return heading('검증 개요','업데이트 전후의 기능과 코드 변경을 한곳에서 확인합니다.')+
-    '<section class="welcome"><div class="welcome-mark">'+mark+'</div><div><span class="eyebrow">프로젝트 검증</span><h2>첫 비교를 시작하세요</h2><p>프로젝트를 등록하고 이전·이후 버전을 추가하면 코드 변경과 검증 근거를 확인할 수 있습니다.</p>'+
+    '<section class="welcome"><div class="welcome-mark">'+mark+'</div><div><span class="eyebrow">프로젝트 검사</span><h2>첫 비교를 시작하세요</h2><p>프로젝트에 수정 전후 버전을 추가하면 바뀐 코드와 기능 검사 결과를 함께 확인할 수 있습니다.</p>'+
     action('새 프로젝트','new-project','plus','primary')+' '+action('시험 프로젝트 열기','examples','folder','secondary')+'</div></section>'+
-    '<div class="steps">'+[['01','프로젝트 등록','폴더, ZIP, 소스 파일 또는 공개 GitHub 저장소'],['02','두 버전 비교','파일·함수 변경과 정적 검사 결과'],['03','회귀 검증','동일 시나리오 실행 결과와 보고서']].map(([n,t,d])=>'<div><span>'+n+'</span><strong>'+t+'</strong><p>'+d+'</p></div>').join('')+'</div>';
+    '<div class="steps">'+[['01','프로젝트 등록','폴더, ZIP, 개별 파일 또는 공개 GitHub 저장소를 선택합니다.'],['02','두 버전 비교','파일과 코드에서 달라진 부분을 확인합니다.'],['03','기능 확인','같은 순서로 실행한 검사 결과를 비교하고 보고서를 저장합니다.']].map(([n,t,d])=>'<div><span>'+n+'</span><strong>'+t+'</strong><p>'+d+'</p></div>').join('')+'</div>';
   const b=s.bundle, {before,after}=currentVersions(s);
   if (!before || !after || !s.analysis) return heading('검증 개요','비교할 이전 버전과 이후 버전을 선택하세요.',action('버전 등록','add-version','plus','primary'))+
     empty('비교 준비','최소 두 버전을 등록하고 상단에서 비교 대상을 선택하세요.',action('버전 등록','add-version','plus','primary'));
   const a=s.analysis, tests=compareRuns(latestRun(b,before.id),latestRun(b,after.id)), issues=issuesFor(b,before.id,after.id,a);
   const regs=tests.filter(t=>t.verdict==='regression').length, resolved=tests.filter(t=>t.verdict==='resolved').length;
   const failed=tests.filter(t=>t.after?.status==='fail').length;
-  const stats:[string,string,string,string][]=[['신규 회귀',String(regs),'test','danger'],['이후 실패 테스트',String(failed),'issue',failed?'danger':'neutral'],
+  const stats:[string,string,string,string][]=[['수정 후 발견된 문제',String(regs),'test','danger'],['수정 후 확인 못한 기능',String(failed),'issue',failed?'danger':'neutral'],
     ['변경 파일',String(a.changes.length),'code','neutral'],['해결된 문제',String(resolved+a.findings.resolved.length),'check','good']];
   const recent=b.runs.slice().sort((x,y)=>y.createdAt.localeCompare(x.createdAt)).slice(0,5);
-  return heading('검증 개요',before.label+' → '+after.label+' · 정적 분석과 실행 결과를 함께 확인합니다.',action('검증 보고서','go-report','report','secondary'))+
+  return heading('전체 검사 결과','“'+before.label+'”과 “'+after.label+'”의 코드 변경과 실행 결과를 확인합니다.',action('검사 결과 보고서','go-report','report','secondary'))+
     '<div class="stat-grid">'+stats.map(([l,n,i,c])=>'<div class="stat"><div class="stat-label">'+icon(i,17)+esc(l)+'</div><strong class="'+c+'">'+esc(n)+'</strong></div>').join('')+'</div>'+
     '<div class="overview-grid">'+panel('우선 점검 항목',issues.filter(i=>i.state==='new').length?
       '<div class="issue-list">'+issues.filter(i=>i.state==='new').slice(0,8).map(i=>'<button class="issue-row" data-action="open-issue" '+data('key',i.key)+'>'+badge('신규','danger')+
-        '<span><strong>'+esc(i.title)+'</strong><small>'+esc(i.evidence)+'</small></span>'+icon('arrow',16)+'</button>').join('')+'</div>':
-      '<p class="panel-note">확인된 신규 문제 '+(tests.length?'없음':'기록 없음')+'. 실행 결과를 추가하면 회귀를 비교할 수 있습니다.</p>',
+        '<span><strong>'+esc(explainIssue(b,before.id,after.id,i).headline)+'</strong><small>'+esc(explainIssue(b,before.id,after.id,i).summary)+'</small></span>'+icon('arrow',16)+'</button>').join('')+'</div>':
+      '<p class="panel-note">'+(tests.length?'이번 비교에서 새로 확인된 문제는 없습니다.':'아직 실행 결과가 없습니다. 두 버전의 검사 결과를 추가해 주세요.')+'</p>',
       action('전체 보기','go-issues',undefined,'quiet'))+
     panel('변경 구성','<div class="breakdown">'+(['added','modified','removed','renamed'] as const).map(k=>{
       const n=a.changes.filter(c=>c.kind===k).length;
@@ -72,7 +74,7 @@ function overview(s:ViewState) {
 }
 function codeView(s:ViewState) {
   const b=s.bundle, a=s.analysis, {before,after}=currentVersions(s);
-  const h=heading('코드 비교','변경 파일과 함수, 정적 검사 결과를 살펴봅니다.');
+  const h=heading('변경된 내용','파일과 함수에서 달라진 부분을 확인합니다. 코드를 실행하지 않고 찾은 문제는 별도로 검토하세요.');
   if (!b || !a || !before || !after) return h+empty('비교할 버전이 없습니다','두 버전을 등록하고 분석을 실행하세요.',action('프로젝트 관리','projects','folder'));
   const changes=a.changes.filter(c=>(s.changeFilter==='all'||c.kind===s.changeFilter) && (c.path+' '+(c.oldPath??'')).toLowerCase().includes(s.search.toLowerCase()));
   const c=a.changes.find(x=>x.path===s.selectedFile) ?? changes[0];
@@ -107,27 +109,29 @@ function codeView(s:ViewState) {
       empty('변경 파일 없음','두 버전이 동일하거나 현재 필터에 맞는 파일이 없습니다.'))+'</section></div>';
 }
 function testsView(s:ViewState) {
-  const h=heading('테스트 센터','동일한 시나리오를 두 버전에 실행하고 단계별 결과를 비교합니다.',
-    action(s.bridgeConnected?'실행기 연결됨':'실행기 연결','connect-bridge','branch')+action('시나리오 만들기','new-scenario','plus','primary')+action('결과 가져오기','import-run','upload'));
+  const h=heading('기능 검사','같은 순서로 두 버전을 검사하고, 어느 단계에서 결과가 달라졌는지 확인합니다.',
+    action(s.bridgeConnected?'실행기 연결됨':'자동 검사 실행기 연결','connect-bridge','branch')+action('검사할 동작 만들기','new-scenario','plus','primary')+action('저장된 검사 결과 불러오기','import-run','upload'));
   if (!s.bundle) return h+noProject();
   const b=s.bundle, tests=compareRuns(latestRun(b,s.settings.before),latestRun(b,s.settings.after)), results=new Map(tests.map(t=>[t.id,t]));
   const rows=b.scenarios.map(sc=>{
     const r=results.get(sc.id);
+    const failed=r?.after?.steps.findIndex(x=>x.status==='fail')??-1;
+    const raw=r?.after?.steps.find(x=>x.status==='fail')?.message || r?.after?.incidents.find(i=>i.type!=='layout')?.message;
     return tr(['<button class="link-btn" data-action="edit-scenario" '+data('id',sc.id)+'>'+esc(sc.name)+'</button><small>'+sc.viewport.width+' × '+sc.viewport.height+'</small>',
-      String(sc.steps.length),r?badge(r.flaky?'반복 결과 불일치':verdictNames[r.verdict],r.flaky?'warn':statusClass(r.verdict)):badge('미실행'),
-      esc((r?.after?.steps.find(x=>x.status==='fail')?.message || r?.after?.incidents.find(i=>i.type!=='layout')?.message || '—')
-        .replace(/\x1b\[[0-9;]*m/g,'').slice(0,180)),
+      String(sc.steps.length),r?badge(r.flaky?'반복 결과가 다름':verdictNames[r.verdict],r.flaky?'warn':statusClass(r.verdict)):badge('아직 검사하지 않음'),
+      (failed>=0?'수정 후 '+(failed+1)+'단계에서 확인하지 못했습니다.':raw?'실행 중 오류가 기록되었습니다.':'—')+
+        (raw?'<details><summary>실행 기록 보기</summary><pre>'+esc(raw.replace(/\x1b\[[0-9;]*m/g,''))+'</pre></details>':''),
       action('편집','edit-scenario',undefined,'quiet',data('id',sc.id))]);
   });
   const selected=b.scenarios.find(x=>x.id===s.scenarioId), result=tests.find(x=>x.id===s.scenarioId);
-  return h+panel('시나리오',table(['이름 / 해상도','단계','비교 판정','실패 단계',''],rows,'시나리오를 추가하거나 시험 프로젝트를 불러오세요.'),
-    action('시나리오 가져오기','import-scenarios','upload','quiet')+action('시나리오 저장','export-scenarios','download','quiet'))+
+  return h+panel('검사할 동작',table(['이름 / 화면 크기','단계 수','확인 결과','추가 확인',''],rows,'검사할 동작을 추가하거나 예시를 불러오세요.'),
+    action('검사할 동작 불러오기','import-scenarios','upload','quiet')+action('검사할 동작 저장','export-scenarios','download','quiet'))+
     panel('일괄 실행','<div class="panel-note"><div class="inline-actions">'+action('두 버전 실행','run-bridge','play','primary')+
-      action('각 2회 반복','repeat-bridge','refresh')+'</div><p>연결한 로컬 실행기가 지정한 폴더에서 시나리오를 실행합니다.</p></div>')+
+      action('각 2회 반복','repeat-bridge','refresh')+'</div><p>연결한 로컬 실행기가 두 폴더에서 같은 동작을 확인합니다. 반복 실행하면 결과가 달라지는지도 살펴봅니다.</p></div>')+
     (selected&&result?.after?panel('실행 상세 · '+selected.name,
-      table(['단계','상태','시간','내용'],result.after.steps.map((v,i)=>tr([esc(selected.steps[i]?.action ?? v.id),badge(v.status,v.status==='fail'?'danger':v.status==='pass'?'good':'neutral'),number(v.durationMs,0)+' ms',esc(v.message||'—')])))):
+      table(['단계','상태','시간','내용'],result.after.steps.map((v,i)=>tr([esc(selected.steps[i]?describeStep(selected.steps[i]):'확인 단계'),badge(v.status==='pass'?'통과':v.status==='fail'?'확인 못함':'아직 검사하지 않음',v.status==='fail'?'danger':v.status==='pass'?'good':'neutral'),number(v.durationMs,0)+' ms',v.message?'<details><summary>실행 기록 보기</summary><pre>'+esc(v.message)+'</pre></details>':'—'])))):
       '')+
-    panel('파일로 실행','<div class="panel-note"><p>시나리오를 저장한 뒤 신뢰하는 정적 웹 프로젝트에서 로컬 실행기를 사용하세요. 두 버전에 같은 파일을 적용하고 결과 JSON을 각각 가져옵니다.</p>'+
+    panel('파일로 실행','<div class="panel-note"><p>검사할 동작을 파일로 저장한 뒤, 신뢰할 수 있는 웹 프로그램에서 로컬 실행기를 사용하세요. 두 버전에 같은 파일을 적용하고 결과 파일을 각각 불러옵니다.</p>'+
       '<pre>npm run runner -- --trust --root &quot;프로젝트폴더&quot; --scenarios &quot;tests.json&quot; --version 버전ID --out result.json</pre>'+
       '<p>브라우저에서 업로드한 코드는 실행하지 않습니다. 실행기 설치와 격리 방법은 README를 참고하세요.</p></div>');
 }
@@ -214,24 +218,19 @@ function behaviorView(s:ViewState) {
     '<p class="footnote">서로 다른 조건과 반복 세션은 결과에 영향을 줄 수 있습니다. 경고 기준은 통계적 유의성을 뜻하지 않습니다. 가상 자료는 별도 출처로 구분합니다.</p>';
 }
 function issuesView(s:ViewState) {
-  const h=heading('문제 관리','검사와 실행에서 확인된 문제를 근거별로 검토합니다.');
+  const h=heading('발견된 문제','수정 전후의 결과를 비교하고 필요한 문제의 수정 요청서를 만듭니다.',
+    action('선택한 문제의 요청서 만들기','request-selected','copy','primary'));
   if (!s.bundle || !s.analysis) return h+empty('분석 결과가 없습니다','프로젝트와 두 버전을 먼저 등록하세요.',action('프로젝트 관리','projects','folder'));
   const b=s.bundle, all=issuesFor(b,s.settings.before,s.settings.after,s.analysis), list=all.filter(i=>s.issueFilter==='all'||i.state===s.issueFilter);
-  const rows=list.map(i=>{
-    const status=b.issues[i.key]?.status ?? 'open';
-    return tr([badge(i.state==='new'?'신규':i.state==='resolved'?'해결':'기존',i.state==='new'?'danger':i.state==='resolved'?'good':'warn'),
-      '<button class="link-btn" data-action="open-issue" '+data('key',i.key)+'>'+esc(i.title)+'</button><small>'+esc(i.evidence)+'</small>',
-      esc(i.file ? i.file+(i.line?':'+i.line:''):'위치 미확인'),badge(i.priority==='high'?'우선':'검토',i.priority==='high'?'danger':'warn'),
-      esc(status==='open'?'미검토':status==='review'?'검토 중':'수정 확인')]);
-  });
-  return h+panel('문제 목록',table(['분류','문제 / 근거','위치','우선순위','검토 상태'],rows),
-    select('issue-filter',s.issueFilter,[['all','전체'],['new','신규'],['existing','기존'],['resolved','해결']],'aria-label="문제 분류" data-change="issue-filter"'));
+  return h+panel('문제 목록',list.length?'<div class="issue-cards">'+list.map(i=>issueCard(b,s.settings.before,s.settings.after,i)).join('')+'</div>':
+    '<p>선택한 분류에 표시할 문제가 없습니다.</p>',
+    select('issue-filter',s.issueFilter,[['all','전체'],['new','수정 후 발견된 문제'],['existing','이전부터 확인된 문제'],['resolved','수정된 문제']],'aria-label="문제 분류" data-change="issue-filter"'));
 }
 function reportView(s:ViewState) {
   const h=heading('검증 보고서','현재 선택한 버전과 검증 결과를 내보냅니다.',
     action('HTML 저장','save-report','download','primary')+action('인쇄 / PDF','print-report','report') );
   if (!s.bundle) return h+noProject();
-  return h+panel('보고서 구성','<div class="panel-note"><p>프로젝트 정보, 변경 파일, 회귀 테스트, 문제 근거, 화면 검토 상태와 출처별 행동 지표를 포함합니다.</p>'+
+  return h+panel('보고서 구성','<div class="panel-note"><p>프로젝트 정보와 변경 파일, 기능 검사 결과, 문제를 발견한 이유를 저장합니다. 기록이 있으면 화면 검토와 이용 기록도 포함합니다.</p>'+
     '<div class="inline-actions">'+action('JSON 내보내기','export-project','download')+action('문제 CSV','export-issues','download')+'</div></div>')+
     panel('보고 대상','<div class="panel-note"><p>'+esc(s.bundle.project.name)+'</p><p>'+esc(currentVersions(s).before?.label ?? '이전 미선택')+' → '+esc(currentVersions(s).after?.label ?? '이후 미선택')+'</p>'+
     '<p>변경 파일 '+(s.analysis?.changes.length??0)+'개 · 저장된 실행 '+s.bundle.runs.length+'건 · 기록 '+number(s.bundle.events.length,0)+'건</p></div>');
@@ -269,6 +268,6 @@ function view(s:ViewState):string {
   }
 }
 export function blankScenario():Scenario {
-  return {id:crypto.randomUUID(),name:'새 시나리오',viewport:{width:1366,height:768},steps:[
+  return {id:crypto.randomUUID(),name:'새 검사 동작',viewport:{width:1366,height:768},steps:[
     {id:crypto.randomUUID(),action:'goto',target:'/',value:'',timeoutMs:3000}]};
 }

@@ -64,7 +64,7 @@ try {
   await click(dlg().getByRole('button',{name:'연결 확인'}));await dlg().waitFor({state:'hidden'});
   await click(act('run-bridge'));await page.getByText('두 버전의 테스트 결과를 저장했습니다.').waitFor({timeout:90000});
   await click(page.locator('nav [data-page="issues"]'));
-  await page.getByText('완료 항목 삭제',{exact:true}).first().waitFor();
+  await page.locator('[data-action="request-issue"][data-key="test:t-clear"]').first().waitFor();
   result.patchscope.completed=true;result.reductionPct=100*(result.manual.actions-result.patchscope.actions)/result.manual.actions;
   await context.close();
   await fs.mkdir('evidence/experience',{recursive:true});

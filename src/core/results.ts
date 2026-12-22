@@ -4,7 +4,8 @@ import { lineDiff } from './diff.ts';
 
 export type Verdict = 'regression' | 'existing' | 'resolved' | 'pass' | 'blocked' | 'incomparable';
 export const verdictNames: Record<Verdict, string> = {
-  regression: '신규 회귀', existing: '기존 실패', resolved: '해결', pass: '유지', blocked: '실행 불가', incomparable: '판정 보류',
+  regression: '수정 후 문제 발견', existing: '이전부터 확인된 문제', resolved: '수정된 문제',
+  pass: '정상 작동', blocked: '검사하지 못함', incomparable: '추가 확인 필요',
 };
 export function compareRuns(before?: RunResult, after?: RunResult) {
   const group=(run?:RunResult)=>{const m=new Map<string,CaseResult[]>();for(const c of run?.cases??[]){const a=m.get(c.id)??[];a.push(c);m.set(c.id,a);}return m;};

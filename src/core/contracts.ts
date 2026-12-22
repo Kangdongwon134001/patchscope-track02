@@ -26,11 +26,13 @@ export type Action = z.infer<typeof actionSchema>;
 export const stepSchema = z.object({
   id: idSchema, action: actionSchema, target: z.string().max(500), value: z.string().max(2000),
   timeoutMs: z.number().int().min(100).max(10000),
+  label: z.string().trim().min(1).max(120).optional(),
 });
 export type Step = z.infer<typeof stepSchema>;
 export const viewportSchema = z.object({width: z.number().int().min(320).max(3840), height: z.number().int().min(320).max(2160)});
 export const scenarioSchema = z.object({
   id: idSchema, name: labelSchema, steps: z.array(stepSchema).min(1).max(100), viewport: viewportSchema,
+  expectation: z.string().trim().min(1).max(300).optional(),
 });
 export type Scenario = z.infer<typeof scenarioSchema>;
 export const incidentSchema = z.object({

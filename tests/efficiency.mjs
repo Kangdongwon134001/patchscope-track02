@@ -66,7 +66,7 @@ try {
   await fill(dialog().locator('[name="port"]'),String(bridge.port));await fill(dialog().locator('[name="token"]'),bridge.token);
   await click(dialog().getByRole('button',{name:'연결 확인'}));await dialog().waitFor({state:'hidden'});
   await click(action('run-bridge'));await page.getByText('두 버전의 테스트 결과를 저장했습니다.').waitFor({timeout:90000});
-  await page.getByText('신규 회귀',{exact:true}).first().waitFor();
+  await page.getByText('수정 후 문제 발견',{exact:true}).first().waitFor();
   await click(page.locator('nav [data-page="issues"]'));await click(page.locator('nav [data-page="report"]'));
   const download=page.waitForEvent('download');await click(action('save-report'));const file=await download;
   assert.equal(await file.failure(),null);

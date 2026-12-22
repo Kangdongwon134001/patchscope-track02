@@ -15,6 +15,7 @@ import { currentVersions, activeVisual, pages, type ViewState, type Page, type E
 import { esc, icon, button, field, input, select, number, date } from './ui/components.ts';
 import {experiences, exampleInfo, experienceUrl, exampleVersions, versionLabels, loadExperience, previewHtml, type ExampleId, type ExampleVersion} from './core/experience.ts';
 import {makeFixRequest,explainIssue} from './core/requests.ts';
+import {userError} from './core/messages.ts';
 
 const app=document.querySelector<HTMLDivElement>('#app')!, overlay=document.querySelector<HTMLDivElement>('#overlay')!;
 const toast=document.querySelector<HTMLDivElement>('#toast')!;
@@ -33,7 +34,7 @@ let recording:{side:number;token:string;steps:{label:string;target:string}[]}|un
 let requestKeys:string[]=[], guidedSteps:{action:'click'|'visible'|'text'|'goto';label:string;target?:string}[]=[];
 type PairSide='before'|'after';
 let pairStaged:Partial<Record<PairSide,{files:Version['files'];origin:string}>>={};
-const errText=(e:unknown) => e instanceof Error?e.message:String(e);
+const errText=userError;
 function tell(message:string, error=false) {
   toast.className=error?'toast error-toast':'toast'; toast.textContent=message; clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>{toast.textContent='';toast.className='';},4500);
@@ -116,9 +117,9 @@ function renameVersion(id:string) {
     field('버전 이름',input('label',v.label,'required maxlength="120"')),cancel()+submit('저장')));
 }
 function bridgeModal() {
-  showModal('로컬 실행기 연결',form('bridge',field('포트',input('port',String(bridge?.port??4178),'type="number" min="1024" max="65535" required'))+
+  showModal('로컬 실행기 연결',form('bridge',field('실행기 포트 번호',input('port',String(bridge?.port??4178),'type="number" min="1024" max="65535" required'))+
     field('연결 코드',input('token','','type="password" required autocomplete="off" placeholder="로컬 실행기에 표시된 코드"'))+
-    '<p class="muted">실행기에서 두 폴더와 버전 ID, 이 사이트의 origin을 지정한 뒤 연결하세요. 연결 코드는 이 화면에서만 유지됩니다.</p>'+
+    '<p class="muted">아래 명령의 폴더와 버전 이름을 확인한 뒤 컴퓨터에서 실행하세요. 실행기에 표시된 포트 번호와 연결 코드를 입력하면 연결됩니다. 연결 코드는 이 화면에서만 유지됩니다.</p>'+
     '<pre>'+esc('npm run bridge -- --trust --before-root "이전폴더" --after-root "이후폴더" --before-id '+(state.settings.before||'이전ID')+
       ' --after-id '+(state.settings.after||'이후ID')+' --origin '+location.origin)+'</pre>'+messageBox,
     (bridge?button('연결 해제','disconnect-bridge','close','quiet'):'')+cancel()+submit('연결 확인')));
@@ -128,13 +129,13 @@ async function bridgeRequest(route:string, method='GET', body?:unknown, connecti
   let r:Response;
   try {r=await fetch('http://127.0.0.1:'+connection.port+route,{method,headers:{'Content-Type':'application/json','X-PatchScope-Token':connection.token},
     ...(body?{body:JSON.stringify(body)}:{})});}
-  catch {throw Error('로컬 실행기에 연결하지 못했습니다. 실행 상태, origin, 포트 및 브라우저의 로컬 네트워크 권한을 확인하세요.');}
+  catch {throw Error('로컬 실행기에 연결하지 못했습니다. 실행기가 켜져 있는지, 포트 번호와 사이트 주소가 맞는지 확인해 주세요. 브라우저의 로컬 네트워크 접근 권한도 확인해 주세요.');}
   const json=await r.json();if(!r.ok)throw Error(json.error||'실행기 응답 오류');return json;
 }
 async function runBridge(repeat=1) {
   const b=state.bundle,{before,after}=currentVersions(state);
-  if(!b||!before||!after||!b.scenarios.length)throw Error('프로젝트, 두 버전과 시나리오를 먼저 등록하세요.');
-  if(!bridge || ![before.id,after.id].every(id=>bridge!.versions.includes(id)))throw Error('선택한 버전과 연결된 실행기의 ID가 일치해야 합니다.');
+  if(!b||!before||!after||!b.scenarios.length)throw Error('프로젝트와 두 버전, 검사할 동작을 먼저 등록해 주세요.');
+  if(!bridge || ![before.id,after.id].every(id=>bridge!.versions.includes(id)))throw Error('실행기에 연결한 버전이 현재 선택한 버전과 다릅니다. 실행기 연결 안내에서 버전 값을 확인해 주세요.');
   if(bridgeRunning)return;bridgeRunning=true;
   try {
     for(const v of [before,after]) {
@@ -372,9 +373,9 @@ function requestModal(keys:string[],includeCode=false) {
   if(!list.length){tell('수정 요청에 넣을 문제를 선택하세요.',true);return;}
   requestKeys=list.map(i=>i.key);
   const text=makeFixRequest(b,state.settings.before,state.settings.after,list,includeCode);
-  showModal('AI 수정 요청 만들기',modalBody('<p>검사 근거로 만든 요청입니다. 전송 전 내용을 직접 수정하고 개인정보를 확인하세요. 외부로 자동 전송하지 않습니다.</p>'+
+  showModal('AI 수정 요청서 만들기',modalBody('<p>검사 결과를 바탕으로 수정 요청서 초안을 만들었습니다. 내용을 검토하고 개인정보가 없는지 확인한 뒤, 복사하거나 파일로 저장하세요. AI에 자동으로 전송되지 않습니다.</p>'+
     '<label class="check-field"><input type="checkbox" data-change="request-code" '+(includeCode?'checked':'')+'> 관련 코드 발췌 포함</label>'+
-    '<p class="muted">코드 포함 설정을 바꾸면 요청 내용이 다시 생성됩니다. 인증정보는 자동 가림을 시도하며 직접 확인이 필요합니다.</p>'+
+    '<p class="muted">코드 포함 여부를 바꾸면 편집한 요청서가 새로 작성됩니다. 인증정보를 일부 가리지만 공유 전 직접 확인해 주세요.</p>'+
     '<textarea class="request-text" name="request-text" aria-label="수정 요청 내용">'+esc(text)+'</textarea><div data-modal-message role="status"></div>',
     button('TXT 저장','save-request-txt','download','secondary')+button('Markdown 저장','save-request-md','download','secondary')+button('복사','copy-request','copy','primary')),true);
 }
@@ -391,7 +392,8 @@ function guidedModal(steps?:typeof guidedSteps,name='') {
     input('guide-label-'+i,s.label,'data-guide-label placeholder="화면에 보이는 버튼이나 문구" '+(s.action==='goto'?'readonly':''))+
     button('삭제','guide-remove','trash','quiet','data-index="'+i+'" '+(i===0?'disabled':''))+'</div>').join('');
   showModal('검사할 동작 만들기',form('guided',field('기능 이름',input('name',name,'required maxlength="120" placeholder="예: 저장 버튼 확인"'))+
-    '<p class="muted">실제 화면의 버튼 이름이나 확인할 문구를 순서대로 적으세요. 자세한 선택자는 상세 모드에서 수정할 수 있습니다.</p>'+
+    '<p class="muted">화면에서 누를 버튼이나 확인할 문구를 순서대로 적어 주세요. 화면 요소를 직접 지정하려면 상세 모드에서 수정할 수 있습니다.</p>'+
+    field('기대한 결과 (선택)',input('expectation','','maxlength="300" placeholder="예: 저장한 항목이 목록에 표시됩니다."'))+
     '<div data-guide-rows>'+rows+'</div>'+button('동작 추가','guide-add','plus','secondary')+messageBox,cancel()+submit('동작 저장')),true);
 }
 function readGuide() {
@@ -408,9 +410,10 @@ function saveGuided() {
   const steps=guidedSteps.map(s=>{
     if(s.action!=='goto'&&!s.label)throw Error('동작마다 화면의 이름이나 문구를 입력하세요.');
     const target=s.action==='goto'?'/':s.target??'text='+JSON.stringify(s.label);
-    return {id:uid(),action:s.action,target,value:s.action==='text'?s.label:'',timeoutMs:3000};
+    return {id:uid(),action:s.action,target,value:s.action==='text'?s.label:'',timeoutMs:3000,...(s.label&&s.action!=='goto'?{label:s.label}:{})};
   });
-  const sc=scenarioSchema.parse({id:uid(),name,steps,viewport:{width:1366,height:768}});
+  const expectation=String(new FormData(modal.querySelector('form')!).get('expectation')??'').trim();
+  const sc=scenarioSchema.parse({id:uid(),name,steps,viewport:{width:1366,height:768},...(expectation?{expectation}:{})});
   state.bundle.scenarios.push(sc);state.scenarioId=sc.id;
 }
 function readDraft():Scenario|undefined {
@@ -436,24 +439,24 @@ function renderScenarioModal() {
     field('CSS 선택자 / 경로',input('target-'+i,st.target,'maxlength="500"'))+
     field('값 / 기대 문구',input('value-'+i,st.value,'maxlength="2000"'))+
     field('제한 시간(ms)',input('timeout-'+i,String(st.timeoutMs),'type="number" min="100" max="10000" required'))+'</div></div>').join('');
-  showModal('시나리오 편집',form('scenario',field('시나리오 이름',input('name',s.name,'required maxlength="120"'))+
+  showModal('검사할 동작 편집',form('scenario',field('검사 이름',input('name',s.name,'required maxlength="120"'))+
     '<div class="two-fields">'+field('화면 너비',input('width',String(s.viewport.width),'type="number" min="320" max="3840" required'))+
     field('화면 높이',input('height',String(s.viewport.height),'type="number" min="320" max="2160" required'))+'</div>'+
     '<div class="step-list">'+steps+'</div>'+button('단계 추가','step-add','plus')+messageBox,
-    (state.bundle?.scenarios.some(x=>x.id===s.id)?button('복제','duplicate-scenario','copy','quiet')+button('삭제','delete-scenario','trash','quiet'):'')+cancel()+submit('시나리오 저장')),true);
+    (state.bundle?.scenarios.some(x=>x.id===s.id)?button('복제','duplicate-scenario','copy','quiet')+button('삭제','delete-scenario','trash','quiet'):'')+cancel()+submit('동작 저장')),true);
 }
 function scenarioImportModal() {
   if(!state.bundle){newProjectModal();return;}
-  showModal('시나리오 가져오기',form('import-scenarios',
-    field('시나리오 JSON','<input type="file" name="file" accept=".json,application/json" required>')+
-    '<p class="muted">저장한 시나리오 또는 기록기로 만든 JSON을 추가합니다. 기존 항목은 유지합니다.</p>'+messageBox,cancel()+submit('가져오기')));
+  showModal('검사할 동작 불러오기',form('import-scenarios',
+    field('검사 동작 파일 (JSON)','<input type="file" name="file" accept=".json,application/json" required>')+
+    '<p class="muted">저장한 검사 동작이나 기록기로 만든 파일을 추가합니다. 기존 항목은 유지합니다.</p>'+messageBox,cancel()+submit('가져오기')));
 }
 function uploadRunModal() {
   if(!state.bundle){newProjectModal();return;}
   const opts:[string,string][]=state.bundle.versions.map(v=>[v.id,v.label]);
-  showModal('실행 결과 가져오기',form('run',field('결과를 연결할 버전',select('version',state.settings.after,opts))+
-    field('실행 결과 JSON','<input type="file" name="file" accept=".json,application/json" required>')+
-    '<p class="muted">다른 버전 ID의 결과는 선택한 버전에 연결됩니다. 시나리오와 실행 환경을 확인하세요.</p>'+messageBox,cancel()+submit('가져오기')));
+  showModal('저장된 검사 결과 불러오기',form('run',field('결과를 연결할 버전',select('version',state.settings.after,opts))+
+    field('검사 결과 파일 (JSON)','<input type="file" name="file" accept=".json,application/json" required>')+
+    '<p class="muted">파일의 버전 이름과 관계없이 선택한 버전에 연결됩니다. 같은 동작과 실행 환경으로 검사한 파일인지 확인해 주세요.</p>'+messageBox,cancel()+submit('가져오기')));
 }
 function traceModal() {
   if(!state.bundle){newProjectModal();return;}
@@ -471,8 +474,8 @@ function visualRunModal() {
   if(!state.bundle)return;
   const a=latestRun(state.bundle,state.settings.before),b=latestRun(state.bundle,state.settings.after);
   const pairs=(b?.cases??[]).filter(c=>c.screenshot&&a?.cases.some(x=>x.id===c.id&&x.signature===c.signature&&x.screenshot));
-  showModal('실행 화면 가져오기',form('visual-run',field('동일 시나리오',select('id','',pairs.map(c=>[c.id,c.name])))+
-    (pairs.length?'':'<p class="muted">두 버전의 동일 시나리오에 저장된 스크린샷이 필요합니다.</p>')+messageBox,cancel()+(pairs.length?submit('비교 추가'):'')));
+  showModal('실행 화면 가져오기',form('visual-run',field('같은 순서로 확인한 동작',select('id','',pairs.map(c=>[c.id,c.name])))+
+    (pairs.length?'':'<p class="muted">두 버전에서 같은 동작을 확인할 때 저장한 화면 이미지가 필요합니다.</p>')+messageBox,cancel()+(pairs.length?submit('비교 추가'):'')));
 }
 async function showVisual() {
   const token=++visualToken,pair=activeVisual(state);state.visualResult=undefined;
@@ -489,17 +492,18 @@ function issueModal(key:string) {
   const explanation=explainIssue(state.bundle,state.settings.before,state.settings.after,i);
   const text=after?.files.find(f=>f.path===i.file)?.text;
   const snippet=text&&i.line?text.split('\n').slice(Math.max(0,i.line-4),i.line+3).map((l,n)=>String(Math.max(1,i.line-3)+n).padStart(4)+'  '+l).join('\n'):'';
-  showModal('문제 상세',form('issue','<input type="hidden" name="key" value="'+esc(key)+'"><h3>'+esc(i.title)+'</h3><p>'+esc(i.evidence)+'</p>'+
-    '<p><strong>기대 동작</strong> · '+esc(explanation.expected)+'</p><p><strong>확인된 동작</strong> · '+esc(explanation.actual)+'</p>'+
-    (explanation.steps.length?'<details><summary>문제 발생 과정</summary><ol>'+explanation.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></details>':'')+
-    '<p>위치 · '+esc(i.file||'확인되지 않음')+(i.line?':'+i.line:'')+'</p>'+
-    (i.candidate?'<p class="notice warn">관련 후보 · '+esc(i.candidate)+' · 원인은 추가 확인이 필요합니다.</p>':'')+
-    (snippet?'<pre>'+esc(snippet)+'</pre>':'')+
+  showModal('문제 발생 과정',form('issue','<input type="hidden" name="key" value="'+esc(key)+'"><h3>'+esc(explanation.headline)+'</h3>'+
+    '<p><strong>기대한 동작</strong> '+esc(explanation.expected)+'</p><p><strong>문제를 발견한 이유</strong> '+esc(explanation.reason)+'</p>'+
+    (explanation.steps.length?'<h4>같은 순서로 확인하기</h4><ol>'+explanation.steps.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'')+
+    '<p><strong>확인할 부분</strong> '+esc(explanation.check)+'</p>'+
+    '<details><summary>문제가 발생했을 가능성이 있는 부분</summary><p>파일 위치 '+esc(i.file||'확인되지 않음')+(i.line?':'+i.line:'')+'</p>'+
+    (i.candidate?'<p>관련 변경 위치 '+esc(i.candidate)+'. 원인은 추가로 확인해야 합니다.</p>':'')+
+    '<p>검사 기록 '+esc(i.evidence)+'</p>'+(snippet?'<pre>'+esc(snippet)+'</pre>':'')+'</details>'+
     (ai?'<p class="notice warn">AI 검토 제안 · 미확인</p><p>'+esc(ai.hypothesis)+'</p><p>재시험 · '+esc(ai.test)+'</p>':'')+
-    button('AI에게 수정 요청하기','request-issue','copy','primary','data-key="'+esc(key)+'"')+
-    button('AI 검토','ai-review','issue','secondary','data-key="'+esc(key)+'"')+
-    (i.file?button('코드 비교 열기','issue-code','code','secondary','data-path="'+esc(i.file)+'" data-line="'+i.line+'"'):'')+
-    (i.scenario?button('테스트 열기','issue-test','test','secondary','data-id="'+esc(i.scenario)+'"'):'')+
+    button('AI 수정 요청서 만들기','request-issue','copy','primary','data-key="'+esc(key)+'"')+
+    button('AI 검토 결과 추가','ai-review','issue','secondary','data-key="'+esc(key)+'"')+
+    (i.file?button('변경된 코드 보기','issue-code','code','secondary','data-path="'+esc(i.file)+'" data-line="'+i.line+'"'):'')+
+    (i.scenario?button('검사할 동작 보기','issue-test','test','secondary','data-id="'+esc(i.scenario)+'"'):'')+
     field('검토 상태',select('status',saved?.status??'open',[['open','미검토'],['review','검토 중'],['fixed','수정 확인']]))+
     field('메모','<textarea name="note" maxlength="1000">'+esc(saved?.note??'')+'</textarea>'),cancel()+submit('검토 저장')),true);
 }
@@ -587,7 +591,7 @@ async function handleAction(el:HTMLElement) {
       if(state.page==='home'&&state.settings.mode==='detail')state.page='overview';await saveSettings(state.settings);render();break;
     case 'detail-code':case 'detail-file':state.settings.mode='detail';state.page='code';
       if(a==='detail-file'){state.selectedFile=el.dataset.path??'';state.diffPage=0;}await saveSettings(state.settings);render();break;
-    case 'help':showModal('사용 방법',modalBody('<ol class="help-steps"><li>예시로 바로 체험하기에서 프로그램을 골라 두 화면을 눌러 봅니다.</li><li>저장된 검사 결과 보기에서 변경과 발견된 문제를 확인합니다.</li><li>AI에게 수정 요청하기에서 내용을 검토해 복사합니다.</li><li>수정 완료 버전을 등록하고 같은 조건으로 검사한 결과를 불러옵니다.</li><li>수정 후 재검사에서 세 버전을 비교하고 보고서를 저장합니다.</li></ol><p class="muted">직접 올린 프로그램은 이 사이트에서 실행하지 않습니다. 새 자동 검사는 로컬 실행기를 이용하세요.</p>',button('확인','close-modal','check','primary')));break;
+    case 'help':showModal('사용 방법',modalBody('<ol class="help-steps"><li>예시로 바로 체험하기에서 프로그램을 고르고 두 화면에서 같은 버튼을 눌러 봅니다.</li><li>저장된 검사 결과 보기에서 수정 전후의 결과를 확인합니다.</li><li>AI 수정 요청서 만들기에서 초안을 검토하고 복사합니다. 요청서는 자동 전송되지 않습니다.</li><li>수정 완료 버전을 등록하고 같은 순서로 검사한 결과를 불러옵니다.</li><li>수정한 프로그램 다시 확인하기에서 세 버전을 비교하고 보고서를 저장합니다.</li></ol><p class="muted">직접 올린 프로그램은 이 사이트에서 실행하지 않습니다. 새 자동 검사는 로컬 실행기를 이용하세요.</p>',button('확인','close-modal','check','primary')));break;
     case 'add-version':versionModal();break;
     case 'manage-versions':versionsModal();break;
     case 'rename-version':renameVersion(id);break;

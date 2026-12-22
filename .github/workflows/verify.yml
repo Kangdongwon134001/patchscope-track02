@@ -20,6 +20,10 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run examples:verify
+      - run: npm run examples:verify-experience
+      - run: npm run test:experience
+      - run: npm run test:usability
+      - run: npm run test:experience-workflow
       - run: npm run test:pages
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
@@ -29,3 +33,4 @@ jobs:
           path: |
             evidence/verification/
             evidence/screens/
+            evidence/experience/

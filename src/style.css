@@ -321,3 +321,17 @@ pre {font:12px/1.6 Consolas,"Cascadia Code",monospace;background:var(--sub);bord
 @media(max-width:580px){.easy-top {height:60px;padding:0 12px}.easy-top-actions {gap:1px}.easy-top-actions .btn {padding:6px;font-size:12px}.easy-top-actions .ico {display:none}.easy-main {padding:16px 12px 30px}.start-hero {padding:18px}.hero-process {display:none}.hero-copy h1 {font-size:29px}.experience-grid,.preview-grid {grid-template-columns:1fr}.easy-stats {grid-template-columns:repeat(2,1fr)}.section-title,.easy-heading {align-items:flex-start;flex-direction:column}.easy-workbar {padding:8px 12px}.easy-workbar nav {flex-basis:100%;overflow-x:auto;flex-wrap:nowrap}.easy-workbar nav button {white-space:nowrap}.preview-pane iframe {height:330px}.guide-row {grid-template-columns:1fr auto}.guide-row input {grid-column:1/-1;grid-row:auto}}
 @media(prefers-reduced-motion:reduce){.cover-button img {transition:none}}
 @media(max-width:580px){.preview-modal .preview-pane iframe {height:350px}}
+
+.issue-cards {display:grid;gap:12px}
+.issue-card {border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--surface)}
+.issue-card-top {display:flex;align-items:flex-start;gap:10px}
+.issue-card-top h3 {font-size:18px;line-height:1.45;margin:6px 0 0;overflow-wrap:anywhere}
+.issue-select {display:flex;align-items:center;padding-top:4px}
+.issue-expected,.issue-next {font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.issue-expected strong,.issue-next strong {display:inline-block;margin-right:5px;color:var(--text)}
+.issue-compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.issue-compare>div {background:var(--sub);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.issue-compare strong {font-size:13px;color:var(--text)}
+.issue-compare p {font-size:14px;line-height:1.55;margin:3px 0 0}
+.issue-card .inline-actions {margin-top:12px}
+@media(max-width:580px){.issue-compare {grid-template-columns:1fr}.issue-card {padding:12px}}
