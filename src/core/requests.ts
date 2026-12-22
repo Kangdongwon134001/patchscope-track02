@@ -4,6 +4,7 @@ import type {Analysis} from './compare.ts';
 import {compareRuns, latestRun} from './results.ts';
 import {explainIssue} from './explanations.ts';
 import {categoryLabels, optionLabels, scopeLabels, featureLabels, savedPlanFor} from './review-plan.ts';
+import {lineDiff,alignDiff} from './diff.ts';
 export {explainIssue} from './explanations.ts';
 
 // Best effort. The user must review the editable text before sharing.
@@ -20,7 +21,7 @@ export function redact(input:string) {
     .replace(/([?&](?:token|key|secret|password|auth|code)=)[^&#\s]+/gi,'$1[제외]')
     .replace(/\x1b\[[0-9;]*m/g,'');
 }
-export function makeFixRequest(b:Bundle, before:string, after:string, issues:Issue[], includeCode=false, analysis?:Analysis) {
+export function makeFixRequest(b:Bundle, before:string, after:string, issues:Issue[], includeCode=false, analysis?:Analysis, codeRadius=2) {
   const tests=compareRuns(latestRun(b,before),latestRun(b,after));
   const bv=b.versions.find(v=>v.id===before), av=b.versions.find(v=>v.id===after);
   const parts=issues.map((i,index)=>{
@@ -29,8 +30,11 @@ export function makeFixRequest(b:Bundle, before:string, after:string, issues:Iss
     const source=includeCode&&i.file&&i.line?av?.files.find(f=>f.path===i.file)?.text:undefined;
     const oldPath=analysis?.changes.find(c=>c.path===i.file)?.oldPath??i.file;
     const old=includeCode&&i.file?bv?.files.find(f=>f.path===oldPath)?.text:undefined;
-    const snippet=source?.split('\n').slice(Math.max(0,i.line-3),i.line+2).join('\n');
-    const oldSnippet=old?.split('\n').slice(Math.max(0,i.line-3),i.line+2).join('\n');
+    const radius=Math.max(1,Math.min(20,codeRadius));
+    const rows=source!==undefined?alignDiff(lineDiff(old??'',source).parts):[];
+    const near=rows.filter(r=>(!!r.next&&Math.abs(r.next.line-i.line)<=radius)||(!!r.old&&Math.abs(r.old.line-i.line)<=radius));
+    const snippet=near.flatMap(r=>r.old?.kind==='removed'?['- '+r.old.line+' '+r.old.text]:
+      r.next?.kind==='added'?['+ '+r.next.line+' '+r.next.text]:r.next?['  '+r.next.line+' '+r.next.text]:[]).slice(0,80).join('\n');
     const observed=i.manual?'사용자가 입력한 현상 · '+i.manual.actual:
       t?.after?.status==='fail'||t?.after?.status==='pass'?x.actual:
       '코드 검사에서 발견했습니다. 화면 동작은 추가 확인이 필요합니다.';
@@ -44,7 +48,7 @@ export function makeFixRequest(b:Bundle, before:string, after:string, issues:Iss
       '확인할 근거 · '+(i.candidate??'기능과 연결되는 변경 위치를 확인하지 못했습니다. 관련 코드를 직접 조사해 주세요.')+
       '\n\n[수정 요구사항]\n수정 대상 버전 '+(av?.label??'수정 후')+'에서 원인을 조사하고 기대한 동작을 회복해 주세요. 업데이트로 추가된 기능은 유지하고 관련 부분을 중심으로 수정해 주세요.'+
       '\n\n[수정 완료 조건]\n위 순서와 같은 조건에서 기대한 동작을 다시 확인해 주세요. 이전에 통과한 기능도 확인하고 수정한 파일과 이유, 재검사 결과를 알려 주세요.'+
-      (snippet?'\n\n코드 발췌(선택 포함)\n수정 전\n'+(oldSnippet||'같은 경로에 원문이 없습니다.')+'\n수정 후\n'+snippet:'')+
+      (snippet?'\n\n코드 발췌(선택 포함)\n− 수정 전 / + 수정 후\n'+snippet:'')+
       (i.manual?.afterWork?'\n문제가 나타나기 전 작업 · '+i.manual.afterWork:'')+
       (i.manual?.unchanged?'\n변경하지 않을 부분 · '+i.manual.unchanged:'')+
       (i.manual?.screenshot?'\n화면 자료는 요청서를 보내기 전에 직접 확인하고 필요한 경우 별도로 첨부해 주세요.':'');
@@ -86,7 +90,7 @@ export function makeFixRequest(b:Bundle, before:string, after:string, issues:Iss
     '\n지정한 범위 밖의 파일을 바꿔야 한다면 먼저 필요한 이유와 변경 범위를 설명하고, 영향을 받는 기능을 같은 조건으로 다시 검사해 주세요.'+
     '\n유지 조건과 수정에 필요한 변경이 충돌하면 먼저 이유와 대안을 설명해 주세요.'):
     '\n\n[수정 범위]\n프로그램 B를 기준으로 관련 부분부터 검토해 주세요. 다른 파일이나 화면을 바꿔야 한다면 먼저 이유와 변경 범위를 설명하고 영향을 받는 기능을 같은 조건으로 다시 검사해 주세요.';
-  return redact('프로그램 업데이트 이후 발견된 문제를 조사하고 수정해 주세요. 수정 대상 프로그램의 소스와 함께 검토해 주세요.\n'+
+  return redact('[작업 목적]\n프로그램 업데이트 이후 발견된 문제를 조사하고 수정해 주세요. 수정 대상 프로그램의 소스와 함께 검토해 주세요.\n\n[프로그램 정보]\n'+
     '프로그램명: '+b.project.name+'\n기존 버전 A: '+(bv?.label??'수정 전')+'\n수정 대상 B: '+(av?.label??'수정 후')+
     '\n사용 언어: '+language+
     (analysis?.universal?'\n개발 환경: '+(analysis.universal.after.frameworks.join(', ')||'확인되지 않음')+
@@ -101,6 +105,8 @@ export function makeFixRequest(b:Bundle, before:string, after:string, issues:Iss
     '\n\n[유지할 기능]\n'+keep+
     '\n확인된 기능은 같은 조건으로 다시 검사하고, 미검사 항목은 직접 확인해 주세요.'+scope+
     '\n\n[수정 후 검사]\n최초 문제 해결 여부, 기존 기능과 추가 기능의 유지 여부, 새 문제 발생 여부를 확인해 주세요. 변경한 파일과 이유, 검사하지 못한 항목을 알려 주세요.'+
-    '\n\n[작업 완료 후]\n실제 원인, 변경 파일과 이유, 유지 조건 확인 결과, 새 문제와 추가 확인 사항을 알려 주세요.'+
+    '\n\n[함께 전달할 파일]\n수정 대상 B의 소스와 필요한 실행 설정을 전달하세요. 아래 관련 파일은 우선 확인할 후보입니다.\n'+
+    ([...new Set(issues.map(i=>i.file).filter(Boolean))].join('\n')||'관련 파일을 직접 확인하세요.')+
+    '\n\n[최종 반환 요청]\n수정된 코드와 변경 파일 목록, 실제 원인, 유지 조건 확인 결과, 새 문제와 추가 확인 사항을 알려 주세요.'+
     '\n\n확인된 사실과 원인 가설을 구분해 주세요.');
 }

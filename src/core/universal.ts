@@ -1,5 +1,4 @@
-import type {SourceFile, Version, FeatureCategory, FeatureReview, Bundle} from './contracts.ts';
-import {pairKey} from './contracts.ts';
+import type {SourceFile, Version, FeatureCategory} from './contracts.ts';
 import {inspectSyntax, hashText, type SyntaxFile, type SyntaxProvider, type Location, type FunctionFact} from './syntax.ts';
 
 export type FeatureCandidate={
@@ -29,7 +28,13 @@ const labels:Record<string,string>={add:'추가',remove:'삭제',delete:'삭제'
   create:'생성',update:'수정',edit:'편집',export:'내보내기',import:'가져오기',note:'메모',notes:'메모',
   file:'파일',report:'보고서',data:'데이터',filter:'필터',sort:'정렬',reset:'초기화',start:'시작',
   stop:'종료',close:'닫기',open:'열기',validate:'검증',parse:'해석',read:'읽기',write:'쓰기',
-  expense:'지출',income:'수입',balance:'잔액',transaction:'거래',transactions:'거래',task:'할 일',tasks:'할 일',rows:'행'};
+  expense:'지출',income:'수입',balance:'잔액',transaction:'거래',transactions:'거래',task:'할 일',tasks:'할 일',rows:'행',
+  pause:'일시정지',resume:'다시 시작',clock:'시간',select:'선택',mode:'모드',mark:'표시',complete:'완료',
+  reserve:'예약',seat:'좌석',available:'남은 수량',fee:'요금',late:'연체',tax:'세금',grade:'성적',rank:'등급',
+  stock:'재고',low:'부족',pending:'대기',review:'검토',credit:'학점',credits:'학점',label:'표시 이름',
+  delivery:'배송',deliveries:'배송',bottles:'물병',class:'강의',classes:'강의',book:'도서',borrow:'대여',
+  refund:'환불',amount:'금액',sales:'매출',score:'점수',passing:'통과',average:'평균',
+  remaining:'남은',count:'수량',waiting:'대기',queue:'대기열',priority:'우선',error:'오류',breakdown:'내역'};
 const actions=new Set(['add','remove','delete','save','load','search','find','calculate','compute','process','pay',
   'cancel','login','logout','favorite','bookmark','apply','create','update','edit','export','import','filter','sort',
   'reset','start','stop','close','open','validate','parse','read','write']);
@@ -108,12 +113,17 @@ function collect(fs:SyntaxFile[],source:SourceFile[]):FeatureFact[] {
   for(const f of all) {
     if(used.has(f)||testPath(f.location.path))continue;
     const w=words(f.name);
-    if(!f.route&&(!w.length||!actions.has(w[0]))||/^(_|test)/i.test(f.name))continue;
+    // Formatting and conversion helpers are not user-facing features unless
+    // another source explicitly connects them to a feature.
+    if(!f.route&&!refs.has(f.name)&&['format','convert','normalize','serialize','deserialize','stringify','transform'].includes(w[0]))continue;
+    // Descriptive domain names can begin with a noun or state rather than a verb.
+    const descriptive=w.length>=2&&w.join('').length>=6&&!w.some(x=>['helper','util','utils','internal','debug','test','spec','constructor'].includes(x));
+    if((!f.route&&(!w.length||(!actions.has(w[0])&&!descriptive)))||/^(_|test)/i.test(f.name))continue;
     const funcs=graph([f]);
     facts.push({key:f.route?'route:'+f.route:'symbol:'+norm(f.name),name:f.route?'경로 '+f.route:friendly(f.name),
       locations:funcs.map(x=>x.location),evidence:[...(f.route?['요청 경로 '+f.route]:[]),...funcs.map(x=>x.name+' 함수'),...supporting(funcs)],
       fingerprint:hashText(funcs.map(x=>x.fingerprint).join('|')),shape:funcs.map(x=>x.shape).join('|'),
-      symbol:f.name,confidence:f.limited?'확인 필요':'심볼 근거'});
+      symbol:f.name,confidence:f.limited||(!f.route&&!actions.has(w[0]))?'확인 필요':'심볼 근거'});
   }
   const unique=new Map<string,FeatureFact>();
   for(const f of facts){const key=f.key+'|'+(f.locations[0]?.path??'');const old=unique.get(key);
@@ -173,9 +183,4 @@ export async function analyzeUniversal(a:Version,b:Version,provider:SyntaxProvid
   }
   for(const y of current)if(!taken.has(y))emit(undefined,y,'added');
   return {before:profile(a,af,projectName),after:profile(b,bf,projectName),features:features.slice(0,500),symbols:symbols.slice(0,2000)};
-}
-export function reviewsFor(b:Bundle,a:string,c:string,analysis?:UniversalAnalysis):FeatureReview[] {
-  const saved=b.featureReviews[pairKey(a,c)];
-  return saved??(analysis?.features??[]).map(f=>({id:f.id,name:f.name,description:f.description,category:f.category,
-    role:'none',confirmed:false,excluded:false,manual:false}));
 }

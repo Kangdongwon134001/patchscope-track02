@@ -1,0 +1,4 @@
+{
+  "note": "개발용 8개 프로젝트와 분리한 TypeScript 열람실 예약 대기 예제. 실행값 순서는 A, B, C1, C2입니다.",
+  "cases": [["cancelBooking",[4],[3,4,3,3]],["estimateWait",[3],[24,24,24,24]],["priorityCount",[8,3],[null,5,null,5]]]
+}

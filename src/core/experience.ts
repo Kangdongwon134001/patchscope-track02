@@ -1,6 +1,6 @@
 import {unzipSync} from 'fflate';
 import {importZip} from './import.ts';
-import {newBundle, now, uid, scenarioSchema, runResultSchema, type Bundle} from './contracts.ts';
+import {newBundle, now, uid, scenarioSchema, runResultSchema, type Bundle, type ImportInventory} from './contracts.ts';
 import {EXAMPLE_REVISION, markExample} from './example-version.ts';
 import {suggestedPlan} from './review-plan.ts';
 
@@ -36,8 +36,9 @@ export async function loadExperience(id:ExampleId):Promise<Bundle> {
   b.scenarios=scenarioDoc.scenarios.map((x:unknown)=>scenarioSchema.parse(x));
   for(const v of exampleVersions) {
     const bytes=await fetchBytes(id,v+'.zip');
-    const source=await importZip(new File([bytes],v+'.zip'));
-    const version={id:uid(),label:versionLabels[v],createdAt:now(),origin:'준비된 예시 ZIP',files:source};
+    let inventory:ImportInventory|undefined;
+    const source=await importZip(new File([bytes],v+'.zip'),false,()=>{},[],v=>{inventory=v;});
+    const version={id:uid(),label:versionLabels[v],createdAt:now(),origin:'준비된 예시 ZIP',files:source,inventory};
     b.versions.push(version);
     const result=runResultSchema.parse(JSON.parse(new TextDecoder().decode(await fetchBytes(id,v+'-result.json'))));
     result.versionId=version.id;b.runs.push(result);

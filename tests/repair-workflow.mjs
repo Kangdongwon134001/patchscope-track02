@@ -34,7 +34,7 @@ try {
   await p.getByRole('heading',{name:'전체 검사 결과'}).waitFor({timeout:60000});
   await p.getByText('예시와 저장된 검사 결과를 불러왔습니다.',{exact:true}).waitFor();
   await nav('plan');
-  await p.getByRole('heading',{name:/어떤 기능은 그대로/}).waitFor();
+  await p.getByRole('heading',{name:/어떤 부분을 고치고 무엇을 유지/}).waitFor();
   const added=p.locator('select[name="category:q-move-count"]');
   assert.equal(await added.inputValue(),'added');
   assert.equal(await p.locator('[name="scenario-check"][value="q-move-count"]').isChecked(),true);

@@ -22,7 +22,10 @@ async function check(name,fn) {
 const action=(a)=>page.locator('[data-action="'+a+'"]');
 const dialog=()=>page.locator('dialog[open]');
 async function click(a){await action(a).first().click();}
-async function nav(p){await page.locator('nav [data-page="'+p+'"]').click();}
+async function nav(p){
+  const menu=page.locator('.mobile-menu');if(await menu.isVisible())await menu.click();
+  await page.locator('nav [data-page="'+p+'"]').click();
+}
 async function waitAnalysis(){await page.locator('.progress-text').waitFor({state:'hidden',timeout:30000});}
 try {
   browser=await chromium.launch({headless:true,chromiumSandbox:true,...(process.env.PATCHSCOPE_BROWSER?{executablePath:process.env.PATCHSCOPE_BROWSER}:{})});
@@ -88,7 +91,7 @@ try {
   });
   await check('새로고침과 테마 유지',async()=>{
     await click('theme');await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
-    await page.reload();await page.getByRole('heading',{name:'전체 검사 결과'}).waitFor();await waitAnalysis();
+    await page.waitForURL('**/#overview');await page.reload();await page.getByRole('heading',{name:'전체 검사 결과'}).waitFor();await waitAnalysis();
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await click('theme');
   });
   await check('사용자 제외 설정 저장과 복원',async()=>{
@@ -96,7 +99,7 @@ try {
     const form=page.locator('form[data-form="settings"]'), patterns=form.locator('[name="excludePatterns"]');
     await patterns.fill('tests/fixtures/**');await form.getByRole('button',{name:'설정 저장'}).click();
     await page.getByText('설정을 저장했습니다.',{exact:true}).waitFor();
-    await page.reload();await page.getByRole('heading',{name:'전체 검사 결과'}).waitFor();await waitAnalysis();
+    await page.reload();await page.getByRole('heading',{name:'설정',exact:true}).waitFor();await waitAnalysis();
     await nav('settings');assert.equal(await patterns.inputValue(),'tests/fixtures/**');
     await patterns.fill('');await form.getByRole('button',{name:'설정 저장'}).click();
     await page.getByText('설정을 저장했습니다.',{exact:true}).waitFor();
@@ -112,7 +115,7 @@ try {
     await click('projects');await dialog().locator('[data-action="examples"]').click();
     await dialog().getByRole('button',{name:/Memora 시험본/}).click();
     await page.waitForFunction(()=>document.querySelector('.project-switch strong')?.textContent==='Memora 시험본',{timeout:60000});
-    await page.locator('.notice[role="status"]').waitFor({state:'hidden',timeout:60000});await waitAnalysis();
+    await page.getByText('시험 프로젝트 파일을 읽는 중…').waitFor({state:'hidden',timeout:60000});await waitAnalysis();
     await page.getByText('우선 점검 항목',{exact:true}).waitFor();
   });
   await check('로컬 실행기 인증과 두 버전 일괄 검증',async()=>{

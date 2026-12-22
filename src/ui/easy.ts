@@ -8,13 +8,13 @@ import {repairPlanView} from './repair-plan.ts';
 import {profileView} from './project-profile.ts';
 import type {UniversalAnalysis,FeatureCandidate} from '../core/universal.ts';
 import {aiView} from './ai.ts';
-import {categoryLabels, reviewRows, scopeReview, statusLabel,planFor} from '../core/review-plan.ts';
+import {categoryLabels, reviewRows, scopeReview, statusLabel,planFor,structuralWarnings} from '../core/review-plan.ts';
 
 const act=(label:string,action:string,cls='secondary',ico?:string,attrs='')=>button(label,action,ico,cls,attrs);
 const nav=(label:string,page:Page,cls='secondary')=>act(label,'navigate',cls,undefined,'data-page="'+page+'"');
 const go=(label:string,page:Page,cls='secondary')=>nav(label,page,cls);
 const labels:Record<string,string>={overview:'전체 검사 결과',code:'변경된 내용',tests:'기능 검사',visual:'화면 변화 확인',behavior:'사용자 이용 기록',
-  issues:'발견된 문제',plan:'수정 조건',ai:'AI 심층 분석',report:'검사 결과 보고서',recheck:'수정한 프로그램 다시 확인하기',settings:'설정',home:'처음 화면'};
+  issues:'발견된 문제',plan:'수정 조건',requests:'AI 수정 요청서',ai:'AI에게 질문하기',report:'검사 결과 보고서',recheck:'수정 결과 확인',settings:'설정',home:'프로젝트 홈'};
 export const friendlyVerdict={regression:'업데이트 후 발생한 오류',existing:'이전부터 있던 오류',resolved:'수정된 문제',pass:'정상 작동',blocked:'추가 확인 필요',incomparable:'추가 확인 필요'};
 const badge=(text:string,kind='neutral')=>'<span class="pill '+kind+'">'+esc(text)+'</span>';
 const pageHead=(title:string,desc:string,actions='')=>'<div class="easy-heading"><div><h1>'+esc(title)+'</h1><p>'+esc(desc)+'</p></div><div class="inline-actions">'+actions+'</div></div>';
@@ -49,6 +49,9 @@ function versionPicker(s:ViewState) {
 function results(s:ViewState) {
   const b=s.bundle;if(!b)return landing(s);
   const {before,after}=currentVersions(s);
+  if(before&&after&&!s.analysis) return pageHead('전체 검사 결과',s.progress!==null?'등록한 두 버전의 코드 구조와 변경 내용을 비교하고 있습니다.':'등록한 두 버전의 변경 내용을 다시 비교할 수 있습니다.')+
+    versionPicker(s)+card(s.progress!==null?'코드 비교 중':'코드 비교 대기',s.progress!==null?'<p>비교가 끝나면 변경된 파일과 관련 기능을 확인할 수 있습니다.</p>':
+      '<p>두 버전은 저장되어 있습니다.</p>'+act('다시 비교하기','analyze','primary','refresh'));
   if(!before||!after||!s.analysis)return pageHead('전체 검사 결과','수정 전과 수정 후 파일을 등록하면 변경 내용을 비교할 수 있습니다.')+
     versionPicker(s)+card('다음에 할 일','<p>두 버전을 등록한 뒤 변경된 내용을 확인하세요.</p>'+act('버전 등록','add-version','primary','plus'));
   const tests=compareRuns(latestRun(b,before.id),latestRun(b,after.id));
@@ -105,10 +108,11 @@ export function recheckView(s:ViewState) {
   const warnings=[...scope.outside.map(p=>'허용 범위 밖 · '+p),...scope.protected.map(p=>'유지 파일 변경 · '+p),
     ...scope.libraries.map(p=>'의존성 파일 변경 · '+p),...scope.conflicts.map(p=>'허용과 유지 조건 충돌 · '+p)];
   const name=(id:string)=>vers.find(v=>v.id===id)?.label??'미등록';
-  const same=(x:FeatureCandidate,y:FeatureCandidate)=>x.name===y.name||x.before.some(a=>
+  const same=(x:FeatureCandidate,y:FeatureCandidate)=>x.name===y.name||[...x.before,...x.after].some(a=>
     [...y.before,...y.after].some(b=>a.path===b.path&&!!a.symbol&&a.symbol===b.symbol));
   const ac=analysis?.ac.universal,bc=analysis?.bc.universal;
-  const ab=s.settings.before===selected.normal&&s.settings.after===selected.fault?s.analysis?.universal:undefined;
+  const ab=analysis?.ab.universal;
+  const missing=structuralWarnings(b,selected.normal,selected.fault,ab,bc);
   const codeRows=(u:UniversalAnalysis)=>ab?.features.map(f=>{
     const c=u.features.find(x=>same(f,x));
     return '<tr><td>'+esc(f.name)+'</td><td>'+(f.present.before?'코드 근거 있음':'근거 없음')+
@@ -116,14 +120,18 @@ export function recheckView(s:ViewState) {
       (c?.present.after?'코드 근거 있음':'추가 확인 필요')+'</td></tr>';
   }).join('')??'';
   return pageHead('수정한 프로그램 다시 확인하기','기존 문제의 해결과 새 기능의 유지 여부를 같은 검사 조건으로 확인합니다.',
-    act('수정 완료 버전 등록','add-version','secondary','plus'))+
+    act('수정 완료 버전 등록','add-version','secondary','plus')+(valid?act('재검사 실행','refresh-recheck','primary','refresh'):''))+
     '<div class="easy-versions recheck-select">'+(['normal','fault','fixed'] as const).map((k,i)=>field(['정상 버전','오류 발생 버전','수정 완료 버전'][i],select(k,selected[k],options,'data-change="recheck-'+k+'"'))).join('')+'</div>'+
+    (s.recheckBusy?'<div class="notice analysis-progress" role="status">세 버전의 코드를 비교하고 있습니다.'+act('재검사 취소','cancel-recheck','close','quiet')+'</div>':'')+
     card('같은 기능의 결과',(valid?'':'<p class="notice warn">서로 다른 세 버전을 선택하세요.</p>')+
       '<p class="muted">A '+esc(name(selected.normal))+' · B '+esc(name(selected.fault))+' · C '+esc(name(selected.fixed))+'. 검사하지 않았거나 조건이 다른 항목은 추가 확인이 필요합니다.</p>'+
       '<div class="table-scroll"><table><thead><tr><th>기능</th><th>구분</th><th>A</th><th>B</th><th>C</th><th>확인 결과</th></tr></thead><tbody>'+
       rows.map(r=>'<tr><td>'+esc(r.name)+(r.source==='manual'?'<small> · 직접 기록</small>':'')+'</td><td>'+esc(categoryLabels[r.category])+'</td><td>'+(r.category==='added'&&r.a==='missing'?'추가 전':statusLabel[r.a])+
         '</td><td>'+statusLabel[r.b]+'</td><td>'+statusLabel[r.c]+'</td><td>'+badge(r.result,r.tone)+'</td></tr>').join('')+
       '</tbody></table></div>'+go('기능 검사로 이동','tests'))+
+    (missing.length?card('수정본에서 사라진 코드 근거','<p>아래 기능의 코드 근거가 B에는 있으나 C에서 발견되지 않았습니다. 이동이나 재구현 여부와 실제 동작을 확인하세요.</p>'+
+      '<div class="easy-file-list">'+missing.map(x=>'<div><span><strong>'+esc(x.name)+'</strong><small>'+esc(x.path)+(x.line?':'+x.line:'')+'</small></span>'+
+        badge(x.required?'유지 기능 점검 필요':'코드 확인 필요',x.required?'danger':'warn')+'</div>').join('')+'</div>'):'')+
     (ac&&bc&&ab?card('A·B·C 코드 근거 비교','<p>아래는 코드에서 찾은 근거입니다. 실제 작동 여부는 위의 검사 기록으로 확인하세요.</p>'+
       '<div class="table-scroll"><table><thead><tr><th>기능 후보</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody>'+codeRows(ac)+'</tbody></table></div>'):'')+
     card('수정 범위 확인',(valid?(analysis?'<p>B와 C에서 달라진 파일 '+analysis.bc.changes.length+'개, A와 C에서 달라진 파일 '+analysis.ac.changes.length+'개입니다.</p>'+
@@ -142,22 +150,63 @@ function report(s:ViewState) {
     '<p>'+esc(s.bundle.project.name)+' · 변경 파일, 기능 검사, 문제와 근거를 포함합니다.</p><div class="inline-actions">'+
     act('HTML 보고서 저장','save-report','primary','download')+act('인쇄 / PDF','print-report','secondary','report')+act('작업 기록 내보내기','export-project','quiet','download')+'</div>'));
 }
+export function requestsView(s:ViewState) {
+  const b=s.bundle;if(!b)return landing(s);
+  const all=s.analysis?issuesFor(b,s.settings.before,s.settings.after,s.analysis):[];
+  const plan=b.repairPlans[s.settings.before+'|'+s.settings.after];
+  return pageHead('AI 수정 요청서','확인한 문제와 유지 조건을 검토하고, 요청서를 작성해 보관합니다.',go('수정 조건','plan')+
+    (plan?.issueKeys.length?act('선택한 문제로 요청서 만들기','request-plan','primary','copy'):''))+
+    card('문제에서 요청서 만들기',all.length?'<div class="easy-file-list">'+all.map(i=>'<div><span><strong>'+esc(i.title)+'</strong><small>'+esc(i.file?i.file+(i.line?':'+i.line:''):'관련 위치 확인 필요')+'</small></span>'+
+      act('요청서 만들기','request-issue','copy','secondary','data-key="'+esc(i.key)+'"')+'</div>').join('')+'</div>':
+      '<p>표시할 문제가 없습니다. 확인한 현상을 직접 입력할 수 있습니다.</p>'+act('문제 직접 입력','manual-issue','plus','secondary'))+
+    card('저장한 요청서',b.requestHistory.length?'<div class="easy-file-list">'+[...b.requestHistory].reverse().map(r=>
+      '<div><span><strong>'+esc(r.title)+'</strong><small>'+esc(new Date(r.createdAt).toLocaleString('ko-KR'))+'</small></span><div class="inline-actions">'+
+      act('열기','open-request','file','secondary','data-id="'+esc(r.id)+'"')+act('삭제','delete-request','trash','quiet','data-id="'+esc(r.id)+'"')+'</div></div>').join('')+'</div>':
+      '<p>요청서 편집 화면에서 검토한 내용을 저장하면 이곳에서 다시 열 수 있습니다.</p>');
+}
 function easyContent(s:ViewState):string {
   switch(s.page){case 'home':return landing(s);case 'overview':return results(s);case 'code':return code(s);case 'tests':return tests(s);
     case 'issues':return issues(s);case 'recheck':return recheckView(s);case 'report':return report(s);
     case 'plan':return repairPlanView(s.bundle,s.settings.before,s.settings.after,s.analysis);
-    case 'ai':return aiView(s);
+    case 'ai':return aiView(s);case 'requests':return requestsView(s);
     case 'settings':return pageHead('설정','표시 방식과 작업 기록을 관리합니다.')+card('AI 연결',nav('AI 연결 설정','ai'))+card('화면 모드','<p>상세 모드에서는 코드 줄, 실행 기록, 화면 비교와 환경 설정을 볼 수 있습니다.</p>'+act('상세 모드로 전환','toggle-mode','primary','sliders'))+
       card('작업 기록',act('프로젝트 관리','projects','secondary','folder')+act('백업 복원','restore-project','secondary','upload'));
     default:return pageHead(labels[s.page]??'검사','')+act('상세 모드에서 열기','toggle-mode','primary','sliders');}
 }
-export function easyShell(s:ViewState) {
-  const navItems:Page[]=['overview','code','tests','issues','plan','ai','recheck','report'];
-  return '<div class="easy-app"><header class="easy-top"><button class="easy-brand" data-action="go-home">'+mark+'<span><strong>PatchScope</strong><small>프로그램 업데이트 검증실</small></span></button>'+
-    '<div class="easy-top-actions">'+act('사용 방법','help','quiet','file')+act('예시 파일','download-example','quiet','download')+act('설정','go-settings','quiet','settings')+'</div></header>'+
-    (s.page!=='home'&&s.bundle?'<div class="easy-workbar"><span class="work-name">'+icon('folder')+' '+esc(s.bundle.project.name)+'</span><nav aria-label="검사 메뉴">'+navItems.map(p=>
-      '<button data-action="navigate" data-page="'+p+'" '+(s.page===p?'aria-current="page"':'')+'>'+(p==='plan'?'수정 조건':labels[p])+'</button>').join('')+'</nav>'+act('프로젝트','projects','quiet','folder')+'</div>':'')+
-    '<main class="easy-main" id="main" tabindex="-1">'+(s.error?'<div class="notice danger" role="alert">'+esc(s.error)+'</div>':'')+
-    (s.busy?'<div class="notice" role="status">'+esc(s.busy)+'…</div>':'')+easyContent(s)+'</main>'+
-    '<footer class="easy-footer"><span>PatchScope · 간편 모드</span>'+act('상세 모드','toggle-mode','quiet','sliders')+'</footer></div>';
+export function easyShell(s:ViewState,detailContent?:string) {
+  const groups:{title:string;items:[Page|'projects'|'help',string,string][]}[]=[
+    {title:'작업 공간',items:[['home','프로젝트 홈','grid'],['projects','내 프로젝트','folder']]},
+    {title:'프로그램 분석',items:[['overview','전체 검사 결과','grid'],['code','변경된 내용','code'],['tests','기능 확인','test'],['issues','발견된 문제','issue']]},
+    {title:'수정 및 재검사',items:[['plan','수정 조건','sliders'],['requests','AI 수정 요청서','copy'],['recheck','수정 결과 확인','refresh']]},
+    {title:'추가 도구',items:[['ai','AI에게 질문하기','issue'],['report','검사 결과 보고서','report']]},
+    {title:'상세 분석',items:[['visual','화면 변화 확인','image'],['behavior','사용자 이용 기록','chart']]},
+    {title:'기타',items:[['help','사용 방법','file'],['settings','설정','settings']]}
+  ];
+  const nav=groups.map(g=>'<div class="workspace-nav-group"><div class="workspace-nav-label">'+g.title+'</div>'+g.items.map(([p,label,ico])=>{
+    const action=p==='home'?'go-home':p==='projects'?'projects':p==='help'?'help':'navigate';
+    const unavailable=!s.bundle&&!['home','projects','help','settings'].includes(p);
+    return '<button type="button" class="workspace-nav-item" data-action="'+action+'" '+(action==='navigate'?'data-page="'+p+'"':'')+
+      (s.page===p?' aria-current="page"':'')+(unavailable?' disabled title="프로젝트를 먼저 등록하세요."':'')+'>'+icon(ico,18)+'<span>'+label+'</span></button>';
+  }).join('')+'</div>').join('');
+  const b=s.bundle, name=b?.project.name??'선택된 프로젝트 없음';
+  const version=(id:string|undefined)=>b?.versions.find(v=>v.id===id)?.label??'미등록';
+  const steps:[Page,string][]=[['overview','프로그램 비교'],['issues','문제 확인'],['plan','수정 조건'],['requests','요청서 작성'],['recheck','수정 결과 확인']];
+  const stage=steps.findIndex(([p])=>p===s.page);
+  const stepBar=b&&s.page!=='home'&&s.page!=='settings'?'<div class="workflow-steps" role="group" aria-label="검증 진행 단계">'+steps.map(([p,label],i)=>
+    '<button type="button" data-action="navigate" data-page="'+p+'" '+(stage===i?'aria-current="step"':'')+'><span>'+String(i+1).padStart(2,'0')+'</span>'+label+'</button>').join('')+'</div>':'';
+  return '<div class="product-shell"><aside class="workspace-sidebar" id="workspace-navigation">'+
+    '<button type="button" class="sidebar-close" data-action="toggle-sidebar" aria-label="메뉴 닫기">'+icon('close')+'</button>'+
+    '<button class="workspace-brand" data-action="go-home">'+mark+'<span><strong>PatchScope</strong><small>프로그램 업데이트 검증실</small></span></button>'+
+    '<nav aria-label="작업 공간 메뉴">'+nav+'</nav><div class="workspace-side-foot"><span class="local-dot"></span> 이 기기에 작업 저장</div></aside>'+
+    '<button type="button" class="nav-backdrop" data-action="toggle-sidebar" aria-label="메뉴 닫기" tabindex="-1"></button>'+
+    '<div class="product-workspace"><header class="product-topbar"><button type="button" class="mobile-menu" data-action="toggle-sidebar" aria-controls="workspace-navigation" aria-expanded="false">'+icon('grid')+'<span>메뉴</span></button>'+
+    '<div class="product-context"><span>작업 공간</span><b>/</b><strong>'+esc(s.page==='home'?'프로젝트 홈':labels[s.page]??'검사')+'</strong></div>'+
+    '<div class="product-top-actions">'+act('내 프로젝트','projects','folder','quiet')+'<button type="button" class="icon-btn" data-action="theme" aria-label="'+(s.settings.theme==='light'?'다크 모드':'라이트 모드')+'">'+icon(s.settings.theme==='light'?'moon':'sun')+'</button></div></header>'+
+    (b&&s.page!=='home'?'<div class="project-context"><button type="button" class="project-context-name project-switch" data-action="projects" aria-label="프로젝트 관리 · '+esc(name)+'">'+icon('folder')+'<strong>'+esc(name)+'</strong>'+icon('chevron',14)+'</button><div class="version-chips">'+
+      [['A',s.settings.before],['B',s.settings.after],['C',s.recheck?.fixed??b.versions[2]?.id]].map(([label,id])=>
+        '<span><b>'+label+'</b>'+esc(version(id))+'</span>').join('')+'</div></div>':'')+stepBar+
+    '<main class="easy-main product-main" id="main" tabindex="-1">'+(s.error?'<div class="notice danger" role="alert">'+esc(s.error)+'</div>':'')+
+    (s.progress!==null?'<div class="notice analysis-progress" role="status"><span class="progress-text">'+(s.progress<0?'코드 구조 분석 중':'파일 비교 '+s.progress+'%')+'</span>'+act('분석 취소','cancel-analysis','close','quiet')+'</div>':'')+
+    (s.busy?'<div class="notice" role="status">'+esc(s.busy)+'…</div>':'')+(detailContent??easyContent(s))+'</main>'+
+    '<footer class="product-footer"><span>PatchScope · '+(s.settings.mode==='detail'?'상세 모드':'간편 모드')+'</span>'+act(s.settings.mode==='detail'?'간편 모드':'상세 모드','toggle-mode','sliders','quiet')+'</footer></div></div>';
 }

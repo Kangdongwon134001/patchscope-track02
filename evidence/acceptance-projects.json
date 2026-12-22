@@ -1,0 +1,483 @@
+{
+  "at": "2026-12-22T16:32:56.248Z",
+  "method": "실제 언어 실행과 별도 정답 비교, 코드 근거 비교",
+  "projects": [
+    {
+      "id": "water-delivery",
+      "language": "JavaScript",
+      "files": 3,
+      "runtime": {
+        "A": [
+          3,
+          2,
+          null
+        ],
+        "B": [
+          4,
+          2,
+          2000
+        ],
+        "C1": [
+          3,
+          2,
+          null
+        ],
+        "C2": [
+          3,
+          2,
+          2000
+        ]
+      },
+      "featureCount": 11,
+      "extracted": [
+        "cancelDelivery",
+        "remainingDeliveries",
+        "deliveryFee"
+      ],
+      "missingCodeEvidence": [
+        {
+          "name": "배송 취소 남은 배송 계산 배송비 계산",
+          "path": "index.html",
+          "line": 2,
+          "required": true
+        },
+        {
+          "name": "배송비 계산",
+          "path": "index.html",
+          "line": 2,
+          "required": true
+        },
+        {
+          "name": "배송 요금",
+          "path": "app.js",
+          "line": 3,
+          "required": true
+        }
+      ],
+      "goodWarnings": [],
+      "candidates": [
+        {
+          "path": "app.js",
+          "line": 1,
+          "reason": "선택한 기능의 화면·함수와 연결됩니다. “cancelDelivery” 관련 표현이 1행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+        },
+        {
+          "path": "index.html",
+          "line": 2,
+          "reason": "“cancelDelivery” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+        }
+      ]
+    },
+    {
+      "id": "class-schedule",
+      "language": "JavaScript",
+      "files": 3,
+      "runtime": {
+        "A": [
+          3,
+          6,
+          null
+        ],
+        "B": [
+          4,
+          6,
+          12
+        ],
+        "C1": [
+          3,
+          6,
+          null
+        ],
+        "C2": [
+          3,
+          6,
+          12
+        ]
+      },
+      "featureCount": 11,
+      "extracted": [
+        "removeClass",
+        "countClasses",
+        "totalCredits"
+      ],
+      "missingCodeEvidence": [
+        {
+          "name": "강의 삭제 강의 수 계산 학점 계산",
+          "path": "index.html",
+          "line": 2,
+          "required": true
+        },
+        {
+          "name": "학점 계산",
+          "path": "index.html",
+          "line": 2,
+          "required": true
+        },
+        {
+          "name": "전체 금액 학점",
+          "path": "app.js",
+          "line": 3,
+          "required": true
+        }
+      ],
+      "goodWarnings": [],
+      "candidates": [
+        {
+          "path": "app.js",
+          "line": 1,
+          "reason": "선택한 기능의 화면·함수와 연결됩니다. “removeClass” 관련 표현이 1행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+        },
+        {
+          "path": "index.html",
+          "line": 2,
+          "reason": "“removeClass” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+        }
+      ]
+    },
+    {
+      "id": "seat-reservation",
+      "language": "JavaScript",
+      "files": 3,
+      "runtime": {
+        "A": [
+          3,
+          5,
+          null
+        ],
+        "B": [
+          4,
+          5,
+          176
+        ],
+        "C1": [
+          3,
+          5,
+          null
+        ],
+        "C2": [
+          3,
+          5,
+          176
+        ]
+      },
+      "featureCount": 11,
+      "extracted": [
+        "cancelSeat",
+        "reserveSeat",
+        "availableSeats"
+      ],
+      "missingCodeEvidence": [
+        {
+          "name": "좌석 예약 취소 좌석 예약 잔여 좌석 계산",
+          "path": "index.html",
+          "line": 2,
+          "required": true
+        },
+        {
+          "name": "잔여 좌석 계산",
+          "path": "index.html",
+          "line": 2,
+          "required": true
+        },
+        {
+          "name": "남은 수량 seats",
+          "path": "app.js",
+          "line": 3,
+          "required": true
+        }
+      ],
+      "goodWarnings": [],
+      "candidates": [
+        {
+          "path": "app.js",
+          "line": 1,
+          "reason": "선택한 기능의 화면·함수와 연결됩니다. “cancelSeat” 관련 표현이 1행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+        },
+        {
+          "path": "index.html",
+          "line": 2,
+          "reason": "“cancelSeat” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+        }
+      ]
+    },
+    {
+      "id": "library-loan",
+      "language": "JavaScript",
+      "files": 3,
+      "runtime": {
+        "A": [
+          3,
+          5,
+          null
+        ],
+        "B": [
+          4,
+          5,
+          400
+        ],
+        "C1": [
+          3,
+          5,
+          null
+        ],
+        "C2": [
+          3,
+          5,
+          400
+        ]
+      },
+      "featureCount": 11,
+      "extracted": [
+        "returnBook",
+        "borrowBook",
+        "lateFee"
+      ],
+      "missingCodeEvidence": [
+        {
+          "name": "도서 반납 도서 대여 연체료 계산",
+          "path": "index.html",
+          "line": 2,
+          "required": true
+        },
+        {
+          "name": "연체료 계산",
+          "path": "index.html",
+          "line": 2,
+          "required": true
+        },
+        {
+          "name": "연체 요금",
+          "path": "app.js",
+          "line": 3,
+          "required": true
+        }
+      ],
+      "goodWarnings": [],
+      "candidates": [
+        {
+          "path": "app.js",
+          "line": 1,
+          "reason": "선택한 기능의 화면·함수와 연결됩니다. “returnBook” 관련 표현이 1행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+        },
+        {
+          "path": "index.html",
+          "line": 2,
+          "reason": "“returnBook” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+        }
+      ]
+    },
+    {
+      "id": "sales-settlement",
+      "language": "Python",
+      "files": 2,
+      "runtime": {
+        "A": [
+          80,
+          80,
+          null
+        ],
+        "B": [
+          120,
+          80,
+          10
+        ],
+        "C1": [
+          80,
+          80,
+          null
+        ],
+        "C2": [
+          80,
+          80,
+          10
+        ]
+      },
+      "featureCount": 3,
+      "extracted": [
+        "refund_amount",
+        "net_sales",
+        "tax_amount"
+      ],
+      "missingCodeEvidence": [
+        {
+          "name": "세금 금액",
+          "path": "sales.py",
+          "line": 7,
+          "required": true
+        }
+      ],
+      "goodWarnings": [],
+      "candidates": [
+        {
+          "path": "sales.py",
+          "line": 2,
+          "reason": "선택한 기능의 화면·함수와 연결됩니다. “refund_amount” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+        }
+      ]
+    },
+    {
+      "id": "student-grades",
+      "language": "Java",
+      "files": 2,
+      "runtime": {
+        "A": [
+          80,
+          1,
+          null
+        ],
+        "B": [
+          60,
+          1,
+          2
+        ],
+        "C1": [
+          80,
+          1,
+          null
+        ],
+        "C2": [
+          80,
+          1,
+          2
+        ]
+      },
+      "featureCount": 3,
+      "extracted": [
+        "averageScore",
+        "isPassing",
+        "gradeRank"
+      ],
+      "missingCodeEvidence": [
+        {
+          "name": "성적 등급",
+          "path": "Grades.java",
+          "line": 4,
+          "required": true
+        }
+      ],
+      "goodWarnings": [],
+      "candidates": [
+        {
+          "path": "Grades.java",
+          "line": 2,
+          "reason": "선택한 기능의 화면·함수와 연결됩니다. “averageScore” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+        }
+      ]
+    },
+    {
+      "id": "inventory",
+      "language": "C",
+      "files": 2,
+      "runtime": {
+        "A": [
+          7,
+          5000,
+          null
+        ],
+        "B": [
+          13,
+          5000,
+          1
+        ],
+        "C1": [
+          7,
+          5000,
+          null
+        ],
+        "C2": [
+          7,
+          5000,
+          1
+        ]
+      },
+      "featureCount": 3,
+      "extracted": [
+        "removeStock",
+        "stockValue",
+        "lowStock"
+      ],
+      "missingCodeEvidence": [
+        {
+          "name": "부족 재고",
+          "path": "inventory.c",
+          "line": 6,
+          "required": true
+        }
+      ],
+      "goodWarnings": [],
+      "candidates": [
+        {
+          "path": "inventory.c",
+          "line": 4,
+          "reason": "선택한 기능의 화면·함수와 연결됩니다. “removeStock” 관련 표현이 4행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+        }
+      ]
+    },
+    {
+      "id": "image-labels",
+      "language": "JavaScript",
+      "files": 3,
+      "runtime": {
+        "A": [
+          3,
+          5,
+          null
+        ],
+        "B": [
+          4,
+          5,
+          5
+        ],
+        "C1": [
+          3,
+          5,
+          null
+        ],
+        "C2": [
+          3,
+          5,
+          5
+        ]
+      },
+      "featureCount": 11,
+      "extracted": [
+        "removeLabel",
+        "addLabel",
+        "pendingReview"
+      ],
+      "missingCodeEvidence": [
+        {
+          "name": "분류 항목 삭제 분류 항목 추가 검토 대기 계산",
+          "path": "index.html",
+          "line": 2,
+          "required": true
+        },
+        {
+          "name": "검토 대기 계산",
+          "path": "index.html",
+          "line": 2,
+          "required": true
+        },
+        {
+          "name": "대기 검토",
+          "path": "app.js",
+          "line": 3,
+          "required": true
+        }
+      ],
+      "goodWarnings": [],
+      "candidates": [
+        {
+          "path": "app.js",
+          "line": 1,
+          "reason": "선택한 기능의 화면·함수와 연결됩니다. “removeLabel” 관련 표현이 1행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+        },
+        {
+          "path": "index.html",
+          "line": 2,
+          "reason": "“removeLabel” 관련 표현이 2행에 있습니다. 변경 내용과 실제 동작을 함께 확인해 주세요."
+        }
+      ]
+    }
+  ]
+}

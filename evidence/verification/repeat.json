@@ -5,7 +5,7 @@
     "scenarios": 8,
     "repeat": 2,
     "mismatches": [],
-    "durationMs": 7185
+    "durationMs": 5963
   },
   {
     "project": "quiz",
@@ -13,7 +13,7 @@
     "scenarios": 8,
     "repeat": 2,
     "mismatches": [],
-    "durationMs": 11829
+    "durationMs": 8869
   },
   {
     "project": "tasks",
@@ -21,7 +21,7 @@
     "scenarios": 6,
     "repeat": 2,
     "mismatches": [],
-    "durationMs": 4920
+    "durationMs": 2062
   },
   {
     "project": "tasks",
@@ -29,7 +29,7 @@
     "scenarios": 6,
     "repeat": 2,
     "mismatches": [],
-    "durationMs": 6967
+    "durationMs": 5082
   },
   {
     "project": "calculator",
@@ -37,7 +37,7 @@
     "scenarios": 6,
     "repeat": 2,
     "mismatches": [],
-    "durationMs": 4216
+    "durationMs": 2355
   },
   {
     "project": "calculator",
@@ -45,6 +45,6 @@
     "scenarios": 6,
     "repeat": 2,
     "mismatches": [],
-    "durationMs": 7164
+    "durationMs": 5247
   }
 ]

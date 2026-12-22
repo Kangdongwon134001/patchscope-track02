@@ -17,7 +17,7 @@ import { esc, icon, button, field, input, select, number, date } from './ui/comp
 import {experiences, exampleInfo, experienceUrl, exampleVersions, versionLabels, loadExperience, previewHtml, type ExampleId, type ExampleVersion} from './core/experience.ts';
 import {EXAMPLE_REVISION, isCurrentExample} from './core/example-version.ts';
 import {makeFixRequest,explainIssue,redact} from './core/requests.ts';
-import {reviewsFor} from './core/universal.ts';
+import {reviewsFor} from './core/feature-reviews.ts';
 import {featureLabels} from './core/review-plan.ts';
 import {userError} from './core/messages.ts';
 import {installAiUi,syncAiProject} from './ui/ai.ts';
@@ -30,6 +30,19 @@ let state:ViewState={settings:await settings(),projects:[],page:'home',progress:
   bridgeConnected:false,
   visualId:'',visualThreshold:0.1,visualMode:'slider',slider:50};
 let analysisToken=0, visualToken=0, recheckToken=0, toastTimer:ReturnType<typeof setTimeout>, modal:HTMLDialogElement|undefined;
+let analysisController:AbortController|undefined;
+let recheckController:AbortController|undefined;
+let historyReady=false,restoringHistory=false,lastHistoryKey='';
+type RouteState={page:Page;project:string;before:string;after:string};
+function syncHistory() {
+  if(!historyReady||restoringHistory)return;
+  const route:RouteState={page:state.page,project:state.bundle?.project.id??'',before:state.settings.before,after:state.settings.after};
+  const key=route.page+'|'+route.project, url=new URL(location.href);url.hash=route.page;
+  if(!lastHistoryKey)history.replaceState({patchscope:route},'',url);
+  else if(key!==lastHistoryKey)history.pushState({patchscope:route},'',url);
+  else history.replaceState({patchscope:route},'',url);
+  lastHistoryKey=key;
+}
 let stagedFiles:Version['files']|undefined, stagedOrigin='', stagedInventory:ImportInventory|undefined, draft:Scenario|undefined, refs:Awaited<ReturnType<typeof githubRefs>>|undefined;
 let catalog:Example[]|undefined;
 let bridge:{port:number;token:string;versions:string[]}|undefined, bridgeRunning=false;
@@ -39,30 +52,72 @@ let recording:{side:number;token:string;steps:{label:string;target:string}[]}|un
 let requestKeys:string[]=[], guidedSteps:{action:'click'|'visible'|'text'|'goto';label:string;target?:string}[]=[];
 type PairSide='before'|'after';
 let pairStaged:Partial<Record<PairSide,{files:Version['files'];origin:string;inventory?:ImportInventory}>>={};
+const pairTokens:Record<PairSide,number>={before:0,after:0};
+const pairLoading:Record<PairSide,boolean>={before:false,after:false};
+let requestTemplate='';
+let requestHistoryId='';
+let requestPair:{before:string;after:string}|undefined;
 const errText=userError;
 function tell(message:string, error=false) {
   toast.className=error?'toast error-toast':'toast'; toast.textContent=message; clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>{toast.textContent='';toast.className='';},4500);
 }
+type PlanControl={key:string;value:string;checked?:boolean};
+function planControls(form:HTMLFormElement) {
+  const seen=new Map<string,number>();
+  return Array.from(form.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('input,select,textarea')).filter(x=>x.type!=='hidden'&&x.type!=='search'&&!!x.name).map(el=>{
+    const base=el.name+(el instanceof HTMLInputElement&&el.type==='checkbox'?':'+el.value:'')+
+      (el.name==='file-rule'?':'+(el.closest('.plan-file-row')?.querySelector<HTMLInputElement>('[name="file-path"]')?.value??''):'');
+    const n=seen.get(base)??0;seen.set(base,n+1);
+    return {el,key:base+'#'+n,value:el.value,checked:el instanceof HTMLInputElement&&el.type==='checkbox'?el.checked:undefined};
+  });
+}
+function planDraftKey() {
+  const id=state.bundle?.project.id;return id?'patchscope-plan-draft:'+id+':'+pairKey(state.settings.before,state.settings.after):'';
+}
+function savePlanDraft() {
+  const form=app.querySelector<HTMLFormElement>('[data-form="repair-plan"]'),key=planDraftKey();if(!form||!key)return;
+  try{sessionStorage.setItem(key,JSON.stringify(planControls(form).map(({key,value,checked})=>({key,value,checked}))));}catch{/* Storage may be unavailable. */}
+}
+function restorePlanDraft(form:HTMLFormElement,values:PlanControl[]) {
+  const byKey=new Map(values.map(v=>[v.key,v]));
+  for(const {el,key} of planControls(form)){const v=byKey.get(key);if(!v)continue;
+    if(el instanceof HTMLInputElement&&el.type==='checkbox')el.checked=!!v.checked;else el.value=v.value;}
+}
 function render() {
   syncAiProject(state);
+  syncHistory();
   // Background analysis can finish while the user is editing the plan.
   // Preserve the live form across that render so entered conditions are not lost.
   const previous=state.page==='plan'?app.querySelector<HTMLFormElement>('[data-form="repair-plan"]'):null;
-  const controls=previous?Array.from(previous.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('input,select,textarea'))
-    .map(el=>({name:el.name,value:el.value,checked:el instanceof HTMLInputElement?el.checked:undefined})):[];
-  const open=previous?.querySelector('details')?.open??false;
+  const controls:PlanControl[]=previous?planControls(previous).map(({key,value,checked})=>({key,value,checked})):[];
+  const open=new Map(previous?Array.from(previous.querySelectorAll<HTMLDetailsElement>('[data-persist-detail]')).map(d=>[d.dataset.persistDetail!,d.open]):[]);
+  const focus=previous&&previous.contains(document.activeElement)?planControls(previous).find(c=>c.el===document.activeElement):undefined;
   document.documentElement.dataset.theme=state.settings.theme;
   app.innerHTML=shell(state);
   const current=state.page==='plan'?app.querySelector<HTMLFormElement>('[data-form="repair-plan"]'):null;
-  if(current&&previous) {
-    const next=Array.from(current.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('input,select,textarea'));
-    controls.forEach((saved,i)=>{
-      const el=next[i];if(!el||el.name!==saved.name||saved.name.startsWith('feature-'))return;
-      el.value=saved.value;if(el instanceof HTMLInputElement&&saved.checked!==undefined)el.checked=saved.checked;
-    });
-    const details=current.querySelector('details');if(details)details.open=open;
+  if(current) {
+    if(previous) {
+      restorePlanDraft(current,controls);
+      current.querySelectorAll<HTMLDetailsElement>('[data-persist-detail]').forEach(d=>{if(open.has(d.dataset.persistDetail!))d.open=open.get(d.dataset.persistDetail!)!;});
+      if(focus){const next=planControls(current).find(c=>c.key===focus.key)?.el;next?.focus({preventScroll:true});}
+    } else {
+      try{const raw=sessionStorage.getItem(planDraftKey());if(raw)restorePlanDraft(current,JSON.parse(raw));}catch{/* Ignore unavailable or invalid drafts. */}
+    }
   }
+  updatePlanSummary();
+}
+function updatePlanSummary() {
+  const form=app.querySelector<HTMLFormElement>('[data-form="repair-plan"]'), target=form?.querySelector<HTMLElement>('[data-plan-summary]');
+  if(!form||!target)return;
+  const selected=Array.from(form.querySelectorAll<HTMLInputElement>('[name="plan-issue"]:checked')).map(x=>x.closest('label')?.querySelector('strong')?.textContent??'');
+  const roles=Array.from(form.querySelectorAll<HTMLSelectElement>('[name^="feature-role:"]')).map(el=>({role:el.value,name:el.closest<HTMLElement>('[data-feature-row]')?.dataset.featureName??''}));
+  const items=(title:string,values:string[])=>'<div class="summary-group"><strong>'+esc(title)+'</strong>'+(values.length?'<ul>'+values.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul>':'<small>선택 없음</small>')+'</div>';
+  const data=new FormData(form), scope=form.querySelector<HTMLSelectElement>('[name="scope"]');
+  target.innerHTML=items('수정할 문제',selected)+items('수정할 기능',roles.filter(r=>r.role==='fix'||r.role==='both').map(r=>r.name))+
+    items('유지할 기능',roles.filter(r=>r.role==='keep'||r.role==='both').map(r=>r.name))+
+    items('수정 범위',[scope?.selectedOptions[0]?.textContent??'문제가 발생한 부분 중심'])+
+    (String(data.get('notes')??'').trim()?items('추가 요청',[String(data.get('notes'))]):'');
 }
 async function listProjects() {
   state.projects=(await db.projects.toArray()).map(b=>b.project).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
@@ -71,13 +126,16 @@ async function persist() {
   if (state.bundle) await saveProject(state.bundle);
   await saveSettings(state.settings); await listProjects();
 }
-function closeModal() {clearInterval(timerInterval);timerStart=undefined;timerActions=0;recording=undefined;if (modal) {modal.close();modal.remove();modal=undefined;} overlay.innerHTML='';}
+function closeModal() {clearInterval(timerInterval);timerStart=undefined;timerActions=0;recording=undefined;
+  ++pairTokens.before;++pairTokens.after;pairLoading.before=false;pairLoading.after=false;
+  if (modal) {modal.close();modal.remove();modal=undefined;} overlay.innerHTML='';}
 function showModal(title:string, body:string, wide=false) {
   closeModal();
   overlay.innerHTML='<dialog class="modal '+(wide?'wide':'')+'" aria-labelledby="modal-title"><div class="modal-head"><h2 id="modal-title">'+esc(title)+'</h2>'+
     '<button type="button" class="icon-btn" data-action="close-modal" aria-label="닫기">'+icon('close')+'</button></div>'+body+'</dialog>';
   modal=overlay.querySelector('dialog')!;
-  modal.addEventListener('close',()=>{if (modal && !modal.open) {clearInterval(timerInterval);timerStart=undefined;timerActions=0;modal.remove();modal=undefined;overlay.innerHTML='';}});
+  modal.addEventListener('close',()=>{if (modal && !modal.open) {clearInterval(timerInterval);timerStart=undefined;timerActions=0;
+    ++pairTokens.before;++pairTokens.after;pairLoading.before=false;pairLoading.after=false;modal.remove();modal=undefined;overlay.innerHTML='';}});
   modal.showModal();
 }
 const modalBody=(body:string,footer='')=>'<div class="modal-body">'+body+'</div>'+(footer?'<div class="modal-foot">'+footer+'</div>':'');
@@ -91,6 +149,7 @@ function modalMessage(message:string, error=false) {
 }
 const messageBox='<div data-modal-message role="status" class="modal-message"></div>';
 async function loadProject(id:string) {
+  recheckController?.abort();state.recheckBusy=false;
   const stored=await db.projects.get(id); if (!stored) throw Error('프로젝트를 찾지 못했습니다.');
   const b=bundleSchema.parse(stored);
   state.bundle=b; state.settings.selected=id;
@@ -101,37 +160,40 @@ async function loadProject(id:string) {
   closeModal(); await saveSettings(state.settings); await analyze(); render();
 }
 async function analyze() {
+  analysisController?.abort();const controller=new AbortController();analysisController=controller;
   const token=++analysisToken; state.analysis=undefined;state.error='';state.progress=null;
   const {before,after}=currentVersions(state);
   if (!before || !after) {render();return;}
   state.progress=0; render();
   try {
     const result=await analyzeAsync(before,after,n=>{if(token===analysisToken) {
-      state.progress=n; const p=app.querySelector('.progress-text'); if(p) p.textContent='분석 '+n+'%';
-    }},state.bundle?.project.name);
+      state.progress=n; const p=app.querySelector('.progress-text'); if(p) p.textContent=n<0?'코드 구조 분석 중':'파일 비교 '+n+'%';
+    }},state.bundle?.project.name,controller.signal);
     if(token!==analysisToken)return;
     state.analysis=result; state.selectedFile=result.changes[0]?.path??'';
-  } catch(e) {if(token===analysisToken)state.error=errText(e);}
-  finally {if(token===analysisToken){state.progress=null;render();}}
+  } catch(e) {if(token===analysisToken&&!(e instanceof DOMException&&e.name==='AbortError'))state.error=errText(e);}
+  finally {if(token===analysisToken){state.progress=null;analysisController=undefined;render();}}
 }
 async function refreshRecheck() {
   const b=state.bundle;if(!b)return;
+  recheckController?.abort();const controller=new AbortController();recheckController=controller;
   const v=b.versions;
   state.recheck??={normal:v[0]?.id??'',fault:v[1]?.id??'',fixed:v[2]?.id??''};
   const {normal,fault,fixed}=state.recheck, key=[normal,fault,fixed].join('|');
   const a=v.find(x=>x.id===normal),m=v.find(x=>x.id===fault),c=v.find(x=>x.id===fixed);
-  const token=++recheckToken;state.recheckAnalysis=undefined;render();
-  if(!a||!m||!c||new Set([normal,fault,fixed]).size!==3)return;
+  const token=++recheckToken;state.recheckAnalysis=undefined;state.recheckBusy=!!a&&!!m&&!!c&&new Set([normal,fault,fixed]).size===3;render();
+  if(!a||!m||!c||!state.recheckBusy)return;
   try {
-    const [bc,ac]=await Promise.all([analyzeAsync(m,c,()=>{},b.project.name),analyzeAsync(a,c,()=>{},b.project.name)]);
+    const [ab,bc,ac]=await Promise.all([analyzeAsync(a,m,()=>{},b.project.name,controller.signal),analyzeAsync(m,c,()=>{},b.project.name,controller.signal),analyzeAsync(a,c,()=>{},b.project.name,controller.signal)]);
     if(token!==recheckToken||state.bundle!==b)return;
-    state.recheckAnalysis={key,bc,ac};
-  } catch(e) {if(token===recheckToken)state.error=errText(e);}
-  if(token===recheckToken)render();
+    state.recheckAnalysis={key,ab,bc,ac};
+  } catch(e) {if(token===recheckToken&&!(e instanceof DOMException&&e.name==='AbortError'))state.error=errText(e);}
+  if(token===recheckToken){state.recheckBusy=false;recheckController=undefined;render();}
 }
 function projectModal() {
   const rows=state.projects.map(p=>'<div class="project-row"><button class="project-entry" data-action="select-project" data-id="'+esc(p.id)+'">'+icon('folder')+
     '<span><strong>'+esc(p.name)+'</strong><small>'+esc(date(p.updatedAt))+'</small></span></button>'+
+    button('이름 변경','rename-project',undefined,'quiet','data-id="'+esc(p.id)+'"')+
     button('내보내기','export-by-id','download','quiet','data-id="'+esc(p.id)+'"')+
     button('삭제','delete-project','trash','quiet','data-id="'+esc(p.id)+'"')+'</div>').join('');
   showModal('프로젝트 관리',modalBody(rows||'<p class="muted">저장된 프로젝트가 없습니다.</p>',
@@ -190,6 +252,8 @@ function newProjectModal() {
     '<p class="muted">등록 후 업데이트 이전과 이후 버전을 추가합니다.</p>',cancel()+submit('프로젝트 생성')));
 }
 function pairArea(side:PairSide,method:string) {
+  ++pairTokens[side];
+  pairLoading[side]=false;
   const area=modal?.querySelector<HTMLElement>('[data-pair-area="'+side+'"]');if(!area)return;
   delete pairStaged[side];
   if(method==='paste')area.innerHTML=field('상대 파일 경로',input('paste-path-'+side,'','placeholder="src/app.js"'))+
@@ -206,39 +270,59 @@ function updatePairStatus(side:PairSide,message:string) {
   const status=modal?.querySelector<HTMLElement>('[data-pair-status="'+side+'"]');if(status)status.textContent=message;
   const submit=modal?.querySelector<HTMLButtonElement>('[data-form="pair"] button[type="submit"]');
   if(submit)submit.disabled=!(pairStaged.before&&pairStaged.after);
+  const swap=modal?.querySelector<HTMLButtonElement>('[data-action="pair-swap"]');
+  if(swap)swap.disabled=!(pairStaged.before&&pairStaged.after);
+  const cancel=modal?.querySelector<HTMLButtonElement>('[data-action="pair-cancel"][data-side="'+side+'"]');
+  if(cancel)cancel.disabled=!pairStaged[side]&&!pairLoading[side];
+  const note=modal?.querySelector<HTMLElement>('[data-pair-note]');
+  if(note) {
+    const a=pairStaged.before?.files,b=pairStaged.after?.files;
+    const same=!!a&&!!b&&a.length===b.length&&a.every(f=>b.some(g=>g.path===f.path&&g.hash===f.hash));
+    note.textContent=same?'두 버전의 파일 내용이 같습니다. 의도한 버전인지 확인하세요.':'';
+  }
+}
+function pairDescription(files:Version['files'],origin:string,inventory?:ImportInventory) {
+  const bytes=files.reduce((n,f)=>n+f.bytes,0), info=projectInfo(files);
+  const size=bytes>=1048576?(bytes/1048576).toFixed(1)+' MiB':Math.max(1,Math.ceil(bytes/1024))+' KiB';
+  return origin+' · '+files.length+'개 파일 · '+size+' · '+(info.languages.map(([l,n])=>l+' '+n).slice(0,4).join(', ')||'언어 확인 필요')+
+    ' · 원문 분석 가능 '+(files.length-info.unreadable)+'개 · 제외 '+(inventory?.excluded.length??0)+'개'+
+    (info.entries.length?' · 시작 파일 '+info.entries[0]:'');
 }
 function pairModal() {
-  pairStaged={};
+  pairStaged={};++pairTokens.before;++pairTokens.after;
   const sides=(['before','after'] as const).map((side,i)=>'<section class="easy-panel"><h2>'+(i?'수정 후 프로그램':'수정 전 프로그램')+
     '</h2><p>'+(i?'새롭게 수정한 파일을 넣어주세요.':'업데이트하기 전의 파일을 넣어주세요.')+'</p>'+
     field('파일 가져오기',select('method-'+side,'zip',[['zip','ZIP 파일'],['folder','폴더 선택'],['files','개별 파일'],['github','공개 GitHub 저장소'],['paste','소스코드 붙여넣기']],'data-pair-method="'+side+'"'))+
-    '<div data-pair-area="'+side+'"></div><p data-pair-status="'+side+'" role="status">아직 불러온 파일이 없습니다.</p></section>').join('');
+    '<div data-pair-area="'+side+'"></div><p data-pair-status="'+side+'" role="status">아직 불러온 파일이 없습니다.</p>'+
+    button('불러오기 취소','pair-cancel','close','quiet','data-side="'+side+'" disabled')+'</section>').join('');
   showModal('내 프로그램 검사하기',form('pair',field('프로그램 이름',input('name','','required maxlength="120" placeholder="예: 나의 퀴즈 앱"'))+
-    '<div class="preview-grid">'+sides+'</div>'+messageBox,cancel()+'<button class="btn primary" type="submit" disabled>변경된 부분 확인하기</button>'),true);
+    '<div class="preview-grid">'+sides+'</div><div class="inline-actions">'+button('수정 전후 바꾸기','pair-swap','refresh','secondary','disabled')+'</div><p data-pair-note role="status" class="notice warn"></p>'+messageBox,cancel()+'<button class="btn primary" type="submit" disabled>변경된 부분 확인하기</button>'),true);
   pairArea('before','zip');pairArea('after','zip');
 }
 async function stagePair(side:PairSide,files:File[],method:string) {
-  if(!files.length)return;delete pairStaged[side];updatePairStatus(side,'파일을 읽는 중입니다.');
+  if(!files.length)return;const token=++pairTokens[side];pairLoading[side]=true;delete pairStaged[side];updatePairStatus(side,'파일을 읽는 중입니다.');
   try {
     const patterns=parseExcludes(state.settings.excludePatterns);
     let inventory:ImportInventory|undefined;const audit=(v:ImportInventory)=>{inventory=v;};
     const source=method==='zip'?await importZip(files[0],state.settings.includeGenerated,()=>{},patterns,audit):await importFiles(files,state.settings.includeGenerated,()=>{},patterns,audit);
+    if(token!==pairTokens[side])return;
     if(!source.some(f=>f.text!==undefined))throw Error('확인 가능한 소스 파일이 없습니다. HTML, CSS, JavaScript 등이 포함된 파일을 선택하세요.');
-    const info=projectInfo(source);pairStaged[side]={files:source,inventory,origin:method==='zip'?'ZIP · '+files[0].name:method==='folder'?'폴더':'개별 파일'};
-    updatePairStatus(side,source.length+'개 파일 · '+(info.languages.map(([l,n])=>l+' '+n).slice(0,4).join(', ')||'언어 확인 안 됨')+
-      ' · 코드 비교 가능 '+(source.length-info.unreadable)+'개 · 원문 확인 불가 '+info.unreadable+'개'+
-      (info.entries.length?' · 시작 파일 '+info.entries[0]:' · 시작 파일 확인 필요')+
-      (method!=='zip'&&files.length>source.length?' · 제외 '+(files.length-source.length)+'개':''));
-  } catch(e){updatePairStatus(side,'불러오지 못했습니다. '+errText(e));}
+    const origin=method==='zip'?'ZIP · '+files[0].name:method==='folder'?'폴더':'개별 파일';pairStaged[side]={files:source,inventory,origin};
+    pairLoading[side]=false;updatePairStatus(side,pairDescription(source,origin,inventory));
+  } catch(e){if(token===pairTokens[side]){pairLoading[side]=false;updatePairStatus(side,'불러오지 못했습니다. '+errText(e));}}
 }
 async function stagePairGithub(side:PairSide) {
   const form=modal?.querySelector('form');if(!form)return;const fd=new FormData(form);
+  const token=++pairTokens[side];
+  pairLoading[side]=true;
   const repo=String(fd.get('repo-'+side)??'').trim(),ref=String(fd.get('ref-'+side)??'').trim();
   delete pairStaged[side];updatePairStatus(side,'공개 저장소를 읽는 중입니다.');
   try {let inventory:ImportInventory|undefined;const refs=await githubRefs(repo),files=await importGithub(repo,ref||refs.defaultBranch,state.settings.includeGenerated,()=>{},parseExcludes(state.settings.excludePatterns),v=>{inventory=v;});
+    if(token!==pairTokens[side])return;
     if(!files.some(f=>f.text!==undefined))throw Error('확인 가능한 소스 파일이 없습니다.');
-    pairStaged[side]={files,inventory,origin:'GitHub · '+repo+' @ '+(ref||refs.defaultBranch)};updatePairStatus(side,files.length+'개 파일을 불러왔습니다.');
-  }catch(e){updatePairStatus(side,'불러오지 못했습니다. '+errText(e));}
+    const origin='GitHub · '+repo+' @ '+(ref||refs.defaultBranch);pairStaged[side]={files,inventory,origin};pairLoading[side]=false;
+    updatePairStatus(side,pairDescription(files,origin,inventory));
+  }catch(e){if(token===pairTokens[side]){pairLoading[side]=false;updatePairStatus(side,'불러오지 못했습니다. '+errText(e));}}
 }
 async function pastedFile(path:string,text:string) {
   if(!safePath(path)||excluded(path)||!text.trim())throw Error('상대 파일 경로와 소스코드를 입력하세요.');
@@ -246,11 +330,12 @@ async function pastedFile(path:string,text:string) {
   const f=await makeFile(path,data);f.text=text;return f;
 }
 async function stagePairPaste(side:PairSide) {
-  const form=modal?.querySelector('form');if(!form)return;const fd=new FormData(form);delete pairStaged[side];
+  const form=modal?.querySelector('form');if(!form)return;const fd=new FormData(form);const token=++pairTokens[side];delete pairStaged[side];
   try {const f=await pastedFile(String(fd.get('paste-path-'+side)??'').trim(),String(fd.get('paste-text-'+side)??''));
+    if(token!==pairTokens[side])return;
     pairStaged[side]={files:[f],origin:'직접 붙여넣기',inventory:{total:1,excluded:[]}};
     updatePairStatus(side,f.path+' · 소스 1개');}
-  catch(e){updatePairStatus(side,errText(e));}
+  catch(e){if(token===pairTokens[side])updatePairStatus(side,errText(e));}
 }
 async function savePair(name:string) {
   if(!pairStaged.before||!pairStaged.after)throw Error('수정 전과 수정 후 파일을 모두 불러오세요.');
@@ -259,7 +344,7 @@ async function savePair(name:string) {
   }
   await saveProject(b);await listProjects();state.bundle=b;state.settings.selected=b.project.id;state.settings.before=b.versions[0].id;
   state.settings.after=b.versions[1].id;state.recheck=undefined;state.page='overview';await saveSettings(state.settings);closeModal();await analyze();
-  tell('두 버전의 변경 내용을 확인했습니다. 기능 검사는 아직 실행하지 않았습니다.');
+  if(state.analysis)tell('두 버전의 변경 내용을 확인했습니다. 기능 검사는 아직 실행하지 않았습니다.');
 }
 function versionModal() {
   if (!state.bundle) {newProjectModal();return;}
@@ -500,14 +585,33 @@ function requestModal(keys:string[],includeCode=false) {
   const b=state.bundle;if(!b)return;
   const list=issuesFor(b,state.settings.before,state.settings.after,state.analysis).filter(i=>keys.includes(i.key));
   if(!list.length){tell('수정 요청에 넣을 문제를 선택하세요.',true);return;}
-  requestKeys=list.map(i=>i.key);
+  requestKeys=list.map(i=>i.key);requestHistoryId='';requestPair={before:state.settings.before,after:state.settings.after};
   const text=makeFixRequest(b,state.settings.before,state.settings.after,list,includeCode,state.analysis);
-  showModal('AI 수정 요청서 만들기',modalBody('<p>검사 결과를 바탕으로 수정 요청서 초안을 만들었습니다. 내용을 검토하고 개인정보가 없는지 확인한 뒤, 복사하거나 파일로 저장하세요. AI에 자동으로 전송되지 않습니다.</p>'+
-    button('수정 범위와 유지 조건 조정','open-plan','sliders','secondary')+
-    '<label class="check-field"><input type="checkbox" data-change="request-code" '+(includeCode?'checked':'')+'> 관련 코드 발췌 포함</label>'+
-    '<p class="muted">코드 포함 여부를 바꾸면 편집한 요청서가 새로 작성됩니다. 인증정보를 일부 가리지만 공유 전 직접 확인해 주세요.</p>'+
+  requestEditor(text,true,includeCode);
+}
+function requestEditor(text:string,generated:boolean,includeCode=false) {
+  requestTemplate=text;
+  showModal('AI 수정 요청서 만들기',modalBody('<p>내용과 민감정보를 검토한 뒤 복사하거나 저장하세요. 요청서는 AI에 자동으로 전송되지 않습니다.</p>'+
+    (generated?button('수정 범위와 유지 조건 조정','open-plan','sliders','secondary'):'')+
+    (generated?'<div class="request-options"><label class="check-field"><input type="checkbox" data-change="request-code" '+(includeCode?'checked':'')+'> 관련 코드 발췌 포함</label>'+
+      field('코드 범위',select('request-radius','2',[['2','관련 위치 주변 2줄'],['12','관련 위치 주변 12줄']],'data-change="request-radius"'))+
+      button('선택한 범위로 다시 만들기','regenerate-request','refresh','quiet')+'</div>':'')+
+    '<p class="muted">인증정보를 일부 가립니다. 공유하기 전에 코드와 개인정보를 직접 확인하세요.</p>'+
     '<textarea class="request-text" name="request-text" aria-label="수정 요청 내용">'+esc(text)+'</textarea><div data-modal-message role="status"></div>',
-    button('TXT 저장','save-request-txt','download','secondary')+button('Markdown 저장','save-request-md','download','secondary')+button('복사','copy-request','copy','primary')),true);
+    button('요청서 기록 저장','store-request','clock','secondary')+button('TXT 저장','save-request-txt','download','secondary')+button('Markdown 저장','save-request-md','download','secondary')+button('복사','copy-request','copy','primary')),true);
+  const body=modal?.querySelector('.modal-body');
+  body?.insertAdjacentHTML('beforeend','<details class="request-preview"><summary>요청서 미리보기</summary><pre data-request-preview>'+esc(text)+'</pre></details>');
+}
+function regenerateRequest(force=false) {
+  const b=state.bundle, el=modal?.querySelector<HTMLTextAreaElement>('[name="request-text"]');if(!b||!el||!requestKeys.length)return;
+  if(el.value!==requestTemplate&&!force){modalMessage('편집한 내용이 있습니다. 다시 만들기를 누르면 현재 편집 내용이 바뀝니다.',true);return;}
+  if(el.value!==requestTemplate&&force&&!window.confirm('현재 편집 내용을 새 요청서로 바꿀까요?'))return;
+  const list=issuesFor(b,state.settings.before,state.settings.after,state.analysis).filter(i=>requestKeys.includes(i.key));
+  const code=!!modal?.querySelector<HTMLInputElement>('[data-change="request-code"]')?.checked;
+  const radius=Number(modal?.querySelector<HTMLSelectElement>('[name="request-radius"]')?.value??2);
+  el.value=requestTemplate=makeFixRequest(b,state.settings.before,state.settings.after,list,code,state.analysis,radius);
+  const preview=modal?.querySelector('[data-request-preview]');if(preview)preview.textContent=el.value;
+  modalMessage('선택한 코드 범위를 반영했습니다.');
 }
 async function copyRequest() {
   const el=modal?.querySelector<HTMLTextAreaElement>('[name="request-text"]');if(!el)return;
@@ -700,7 +804,19 @@ function reportHtml() {
 }
 async function handleAction(el:HTMLElement) {
   const a=el.dataset.action, id=el.dataset.id??'';
-  if(a==='navigate') {const p=el.dataset.page as Page;if(pages.some(x=>x[0]===p)){state.page=p;render();if(p==='recheck')await refreshRecheck();}return;}
+  if(a==='toggle-sidebar') {
+    const shell=app.querySelector('.product-shell'),open=shell?.classList.toggle('nav-open')??false;
+    app.querySelector('.mobile-menu')?.setAttribute('aria-expanded',String(open));
+    const workspace=app.querySelector<HTMLElement>('.product-workspace');if(workspace)workspace.inert=open;
+    if(open)app.querySelector<HTMLElement>('.sidebar-close')?.focus();
+    else app.querySelector<HTMLElement>('.mobile-menu')?.focus();return;
+  }
+  app.querySelector('.product-shell')?.classList.remove('nav-open');
+  app.querySelector('.mobile-menu')?.setAttribute('aria-expanded','false');
+  const workspace=app.querySelector<HTMLElement>('.product-workspace');if(workspace)workspace.inert=false;
+  if(a==='navigate') {const p=el.dataset.page as Page;if(pages.some(x=>x[0]===p)){
+    if(p!=='recheck'&&state.recheckBusy){recheckController?.abort();++recheckToken;state.recheckBusy=false;}
+    state.page=p;render();if(p==='recheck')await refreshRecheck();}return;}
   if(a?.startsWith('go-')) {
     const map:Record<string,Page>={'go-report':'report','go-code':'code','go-tests':'tests','go-issues':'issues','go-home':'home','go-settings':'settings'};
     if(map[a]) {state.page=map[a];render();}return;
@@ -710,6 +826,27 @@ async function handleAction(el:HTMLElement) {
     case 'clear-error':state.error='';render();break;
     case 'theme':state.settings.theme=state.settings.theme==='light'?'dark':'light';await saveSettings(state.settings);render();break;
     case 'projects':await listProjects();projectModal();break;
+    case 'rename-project': {
+      const p=state.projects.find(x=>x.id===id);if(!p)break;
+      showModal('프로젝트 이름 변경',form('rename-project','<input type="hidden" name="id" value="'+esc(id)+'">'+
+        field('프로젝트 이름',input('name',p.name,'required maxlength="120"'))+messageBox,cancel()+submit('저장')));break;
+    }
+    case 'cancel-analysis':analysisController?.abort();tell('분석을 취소했습니다. 저장된 프로젝트는 유지됩니다.');break;
+    case 'cancel-recheck':recheckController?.abort();++recheckToken;state.recheckBusy=false;render();tell('재검사를 취소했습니다.');break;
+    case 'refresh-recheck':await refreshRecheck();break;
+    case 'pair-swap': {
+      if(!pairStaged.before||!pairStaged.after)break;
+      [pairStaged.before,pairStaged.after]=[pairStaged.after,pairStaged.before];
+      modal?.querySelectorAll<HTMLInputElement>('[data-pair-file]').forEach(x=>x.value='');
+      for(const side of ['before','after'] as const)updatePairStatus(side,pairDescription(pairStaged[side]!.files,pairStaged[side]!.origin,pairStaged[side]!.inventory));
+      break;
+    }
+    case 'pair-cancel': {
+      const side=el.dataset.side as PairSide;if(!['before','after'].includes(side))break;
+      ++pairTokens[side];pairLoading[side]=false;delete pairStaged[side];
+      const file=modal?.querySelector<HTMLInputElement>('[data-pair-file="'+side+'"]');if(file)file.value='';
+      updatePairStatus(side,'불러오기를 취소했습니다.');break;
+    }
     case 'new-project':if(state.settings.mode==='simple')pairModal();else newProjectModal();break;
     case 'manual-issue':captureFeatures();manualIssueModal();break;
     case 'add-feature':featureModal();break;
@@ -718,7 +855,7 @@ async function handleAction(el:HTMLElement) {
     case 'feature-check':featureCheckModal(id);break;
     case 'feature-all':case 'feature-clear': {
       app.querySelectorAll<HTMLSelectElement>('[name^="feature-role:"]').forEach(s=>s.value=a==='feature-all'?'keep':'none');
-      captureFeatures();break;
+      captureFeatures();savePlanDraft();updatePlanSummary();break;
     }
     case 'exclude-feature':case 'restore-feature': {
       captureFeatures();const {before,after}=currentVersions(state), b=state.bundle;
@@ -757,6 +894,27 @@ async function handleAction(el:HTMLElement) {
     }
     case 'request-issue':requestModal([el.dataset.key??'']);break;
     case 'request-selected':requestModal(Array.from(app.querySelectorAll<HTMLInputElement>('[data-select-issue]:checked')).map(x=>x.dataset.selectIssue!));break;
+    case 'request-plan': {
+      const b=state.bundle;if(b)requestModal(b.repairPlans[pairKey(state.settings.before,state.settings.after)]?.issueKeys??[]);break;
+    }
+    case 'open-request': {
+      const r=state.bundle?.requestHistory.find(x=>x.id===id);if(!r)break;
+      requestHistoryId=r.id;requestKeys=[];requestPair={before:r.before,after:r.after};requestEditor(r.text,false);break;
+    }
+    case 'delete-request': {
+      const b=state.bundle;if(!b||!b.requestHistory.some(x=>x.id===id))break;
+      showModal('요청서 기록 삭제',form('delete-request','<input type="hidden" name="id" value="'+esc(id)+'"><p>선택한 요청서 기록을 삭제할까요?</p>'+messageBox,cancel()+submit('삭제')));break;
+    }
+    case 'store-request': {
+      const b=state.bundle,text=modal?.querySelector<HTMLTextAreaElement>('[name="request-text"]')?.value.trim();
+      if(!b||!text||!requestPair)break;
+      if(text.length>100000){modalMessage('요청서는 100,000자 이하여야 합니다.',true);break;}
+      const cleaned=redact(text), existing=b.requestHistory.find(x=>x.id===requestHistoryId);
+      const record={id:existing?.id??uid(),...requestPair,title:existing?.title??(b.project.name+' 수정 요청서').slice(0,120),text:cleaned,createdAt:now()};
+      if(existing)Object.assign(existing,record);else {b.requestHistory.push(record);if(b.requestHistory.length>50)b.requestHistory.shift();}
+      await persist();requestHistoryId=record.id;modalMessage(cleaned===text?'요청서 기록을 저장했습니다.':'인증정보로 보이는 내용을 가려 저장했습니다.');break;
+    }
+    case 'regenerate-request':regenerateRequest(true);break;
     case 'copy-request':await copyRequest();break;
     case 'save-request-txt':case 'save-request-md': {
       const text=modal?.querySelector<HTMLTextAreaElement>('[name="request-text"]')?.value;
@@ -885,6 +1043,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target as HTMLInputElement|HTMLSelectElement;
+  if(el.closest('[data-form="repair-plan"]')){updatePlanSummary();savePlanDraft();}
   if(el.hasAttribute('data-feature-choice')&&state.bundle){
     const {before,after}=currentVersions(state);if(!before||!after)return;
     const f=reviewsFor(state.bundle,before.id,after.id,state.analysis?.universal).find(f=>f.id===el.value);
@@ -900,9 +1059,7 @@ document.addEventListener('change',e=>{
   if(el.dataset.input==='source' && el instanceof HTMLInputElement) {void stageSource(Array.from(el.files??[]),String(new FormData(modal!.querySelector('form')!).get('method')));return;}
   const change=el.dataset.change;if(!change)return;
   void (async()=>{
-    if(change==='request-code'&&state.bundle){const b=state.bundle;
-      const list=issuesFor(b,state.settings.before,state.settings.after,state.analysis).filter(i=>requestKeys.includes(i.key));
-      const text=modal?.querySelector<HTMLTextAreaElement>('[name="request-text"]');if(text)text.value=makeFixRequest(b,state.settings.before,state.settings.after,list,(el as HTMLInputElement).checked,state.analysis);return;}
+    if(change==='request-code'||change==='request-radius'){regenerateRequest();return;}
     if(change==='recheck-normal'||change==='recheck-fault'||change==='recheck-fixed'){
       const v=state.bundle?.versions??[];state.recheck??={normal:v[0]?.id??'',fault:v[1]?.id??'',fixed:v[2]?.id??''};
       state.recheck[change.slice(8) as 'normal'|'fault'|'fixed']=el.value;await refreshRecheck();return;}
@@ -940,21 +1097,61 @@ function scrollToCode(line:number) {
 let searchTimer:ReturnType<typeof setTimeout>;
 document.addEventListener('input',e=>{
   const el=e.target as HTMLInputElement;
+  if(el.closest('[data-form="repair-plan"]')){updatePlanSummary();savePlanDraft();}
+  if(el.name==='request-text'){const preview=modal?.querySelector('[data-request-preview]');if(preview)preview.textContent=el.value;}
   if(el.hasAttribute('data-feature-search')){
     const q=el.value.trim().toLowerCase();app.querySelectorAll<HTMLElement>('[data-feature-row]').forEach(row=>
-      row.hidden=!row.dataset.search?.toLowerCase().includes(q));return;
+      row.hidden=!row.dataset.search?.toLowerCase().includes(q));
+    app.querySelectorAll<HTMLDetailsElement>('[data-feature-group]').forEach(group=>{
+      group.hidden=!Array.from(group.querySelectorAll<HTMLElement>('[data-feature-row]')).some(row=>!row.hidden);
+      if(q&&!group.hidden){group.open=true;group.querySelectorAll<HTMLDetailsElement>('details').forEach(d=>{if(d.dataset.persistDetail?.startsWith('more-'))d.open=true;});}
+    });return;
   }
   const pasteMatch=el.name?.match(/^paste-(?:path|text)-(before|after)$/);
-  if(pasteMatch&&pairStaged[pasteMatch[1] as PairSide]){delete pairStaged[pasteMatch[1] as PairSide];updatePairStatus(pasteMatch[1] as PairSide,'코드가 바뀌었습니다. 다시 불러오세요.');}
+  if(pasteMatch){const side=pasteMatch[1] as PairSide;++pairTokens[side];pairLoading[side]=false;if(pairStaged[side]){delete pairStaged[side];updatePairStatus(side,'코드가 바뀌었습니다. 다시 불러오세요.');}}
   if(el.name==='paste-path'||el.name==='paste-text'){stagedFiles=undefined;const box=modal?.querySelector('[data-staged]');if(box)box.innerHTML='';}
   const pairMatch=el.name?.match(/^(?:repo|ref)-(before|after)$/);
-  if(pairMatch&&pairStaged[pairMatch[1] as PairSide]){delete pairStaged[pairMatch[1] as PairSide];updatePairStatus(pairMatch[1] as PairSide,'저장소 정보가 바뀌었습니다. 다시 불러오세요.');}
+  if(pairMatch){const side=pairMatch[1] as PairSide;++pairTokens[side];pairLoading[side]=false;if(pairStaged[side]){delete pairStaged[side];updatePairStatus(side,'저장소 정보가 바뀌었습니다. 다시 불러오세요.');}}
   if(el.dataset.change==='file-search') {
     state.search=el.value;clearTimeout(searchTimer);
     searchTimer=setTimeout(()=>{const pos=el.selectionStart;state.selectedFile='';render();
       const n=app.querySelector<HTMLInputElement>('[data-change="file-search"]');n?.focus();if(n&&pos!==null)n.setSelectionRange(pos,pos);},180);
   }
   if(el.dataset.change==='slider') {el.dispatchEvent(new Event('change',{bubbles:true}));}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Tab'&&app.querySelector('.product-shell.nav-open')){
+    const focusable=Array.from(app.querySelectorAll<HTMLElement>('.workspace-sidebar button:not(:disabled)')).filter(x=>x.getClientRects().length);
+    if(focusable.length&&((e.shiftKey&&document.activeElement===focusable[0])||(!e.shiftKey&&document.activeElement===focusable.at(-1)))){
+      e.preventDefault();(e.shiftKey?focusable.at(-1):focusable[0])?.focus();
+    }
+  }
+  if(e.key==='Escape'&&app.querySelector('.product-shell.nav-open')){
+    app.querySelector('.product-shell')?.classList.remove('nav-open');app.querySelector('.mobile-menu')?.setAttribute('aria-expanded','false');
+    const workspace=app.querySelector<HTMLElement>('.product-workspace');if(workspace)workspace.inert=false;
+    app.querySelector<HTMLElement>('.mobile-menu')?.focus();
+  }
+});
+window.addEventListener('popstate',event=>{
+  void (async()=>{
+    const route=(event.state?.patchscope??{}) as Partial<RouteState>;
+    const raw=route.page??location.hash.slice(1), page:Page=raw==='home'||pages.some(p=>p[0]===raw)?raw as Page:'home';
+    restoringHistory=true;closeModal();recheckController?.abort();++recheckToken;state.recheckBusy=false;
+    try {
+      const id=typeof route.project==='string'?route.project:state.bundle?.project.id??'';
+      if(id&&id!==state.bundle?.project.id&&await db.projects.get(id))await loadProject(id);
+      else if(!id&&state.bundle){analysisController?.abort();++analysisToken;state.bundle=undefined;state.analysis=undefined;state.progress=null;state.settings.selected='';}
+      const b=state.bundle, valid=(v:unknown)=>typeof v==='string'&&!!b?.versions.some(x=>x.id===v);
+      const changed=!!b&&((valid(route.before)&&state.settings.before!==route.before)||(valid(route.after)&&state.settings.after!==route.after));
+      if(valid(route.before))state.settings.before=route.before!;
+      if(valid(route.after))state.settings.after=route.after!;
+      state.page=page;await saveSettings(state.settings);
+      if(changed)await analyze();
+      if(page==='recheck')await refreshRecheck();
+    } finally {
+      restoringHistory=false;lastHistoryKey='';render();window.scrollTo(0,0);
+    }
+  })().catch(e=>tell(errText(e),true));
 });
 document.addEventListener('scroll',e=>{
   const pane=e.target;
@@ -967,6 +1164,16 @@ document.addEventListener('submit',e=>{
   const file=(key='file')=>{const x=fd.get(key);if(!(x instanceof File)||!x.size)throw Error('파일을 선택하세요.');return x;};
   void (async()=>{
     if(kind==='pair'){await savePair(val('name'));return;}
+    if(kind==='rename-project') {
+      const id=val('id'), stored=state.bundle?.project.id===id?state.bundle:await db.projects.get(id);
+      if(!stored||!val('name'))throw Error('프로젝트 이름을 입력하세요.');
+      const b=bundleSchema.parse(stored);b.project.name=val('name');await saveProject(b);
+      if(state.bundle?.project.id===id)state.bundle=b;
+      await listProjects();closeModal();render();projectModal();tell('프로젝트 이름을 변경했습니다.');return;
+    }
+    if(kind==='delete-request'&&state.bundle) {
+      state.bundle.requestHistory=state.bundle.requestHistory.filter(x=>x.id!==val('id'));await persist();closeModal();render();tell('요청서 기록을 삭제했습니다.');return;
+    }
     if(kind==='repair-plan'&&state.bundle) {
       const b=state.bundle, {before,after}=currentVersions(state);
       captureFeatures();
@@ -981,10 +1188,10 @@ document.addEventListener('submit',e=>{
       const protectedFiles=[...new Set([...paths.filter((_,i)=>rules[i]==='protect'),...lines('protect-extra')])];
       if([...allowed,...protectedFiles].some(p=>!safePath(p)))throw Error('파일은 src/app.js처럼 올바른 상대 경로로 입력하세요.');
       if(val('scope')==='custom'&&!allowed.length)throw Error('파일 직접 지정에서는 수정 허용 파일을 하나 이상 선택하세요.');
-      const plan=repairPlanSchema.parse({scope:val('scope'),options:fd.getAll('option').map(String)
+      const plan=repairPlanSchema.parse({scope:val('scope'),issueKeys:fd.getAll('plan-issue').map(String),options:fd.getAll('option').map(String)
         .filter(x=>(repairOptions as readonly string[]).includes(x)),checks,allowedFiles:allowed,protectedFiles,notes:val('notes')});
       if(before&&after)b.repairPlans[pairKey(before.id,after.id)]=plan;
-      await persist();render();
+      await persist();try{sessionStorage.removeItem(planDraftKey());}catch{/* Storage may be unavailable. */}render();
       tell(allowed.some(p=>protectedFiles.includes(p))?'같은 파일에 허용과 유지 조건이 있습니다. 범위를 확인하세요.':'수정 조건을 저장했습니다.');return;
     }
     if(kind==='feature-edit'&&state.bundle) {
@@ -1199,8 +1406,12 @@ await listProjects();
 if(state.settings.mode==='detail')state.page='overview';
 if(state.settings.selected) {
   const b=await db.projects.get(state.settings.selected);
-  if(b){state.bundle=b;if(!b.versions.some(v=>v.id===state.settings.before))state.settings.before=b.versions[0]?.id??'';
+  if(b){state.bundle=bundleSchema.parse(b);if(!b.versions.some(v=>v.id===state.settings.before))state.settings.before=b.versions[0]?.id??'';
     if(!b.versions.some(v=>v.id===state.settings.after))state.settings.after=b.versions[1]?.id??'';}
 }
+const initialPage=location.hash.slice(1);
+if(initialPage==='home'||pages.some(p=>p[0]===initialPage))state.page=initialPage as Page;
+historyReady=true;
 render();if(state.bundle)await analyze();
+if(state.page==='recheck'&&state.bundle)await refreshRecheck();
 checkDeployment();

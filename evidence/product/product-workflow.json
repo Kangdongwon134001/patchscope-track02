@@ -1,0 +1,181 @@
+{
+  "url": "http://127.0.0.1:4188",
+  "at": "2026-12-22T16:43:10.456Z",
+  "results": [
+    {
+      "id": "01",
+      "name": "첫 화면과 시작 방법",
+      "status": "pass",
+      "ms": 654
+    },
+    {
+      "id": "02",
+      "name": "Memora 예시 선택",
+      "status": "pass",
+      "ms": 76
+    },
+    {
+      "id": "03",
+      "name": "두 예시 화면 조작",
+      "status": "pass",
+      "ms": 2731
+    },
+    {
+      "id": "04",
+      "name": "기존 및 수정 후 오류 기록 확인",
+      "status": "pass",
+      "ms": 1002
+    },
+    {
+      "id": "05",
+      "name": "문제 직접 입력",
+      "status": "pass",
+      "ms": 148
+    },
+    {
+      "id": "06",
+      "name": "관련 변경 코드 확인",
+      "status": "pass",
+      "ms": 110
+    },
+    {
+      "id": "07",
+      "name": "유지 조건 선택과 저장",
+      "status": "pass",
+      "ms": 103
+    },
+    {
+      "id": "08",
+      "name": "수정 요청서 생성",
+      "status": "pass",
+      "ms": 178
+    },
+    {
+      "id": "09",
+      "name": "요청서 복사",
+      "status": "pass",
+      "ms": 49
+    },
+    {
+      "id": "10",
+      "name": "요청서 TXT와 Markdown 저장",
+      "status": "pass",
+      "ms": 138
+    },
+    {
+      "id": "14",
+      "name": "새 프로젝트와 외부 ZIP 등록",
+      "status": "pass",
+      "ms": 245
+    },
+    {
+      "id": "15",
+      "name": "ZIP의 언어와 기능 분석",
+      "status": "pass",
+      "ms": 86
+    },
+    {
+      "id": "11",
+      "name": "잘못 수정한 C1 등록",
+      "status": "pass",
+      "ms": 250
+    },
+    {
+      "id": "12",
+      "name": "C1에서 사라진 추가 기능 경고",
+      "status": "pass",
+      "ms": 161
+    },
+    {
+      "id": "13",
+      "name": "정상 C2는 누락 경고 없음",
+      "status": "pass",
+      "ms": 281
+    },
+    {
+      "id": "16",
+      "name": "폴더 등록",
+      "status": "pass",
+      "ms": 235
+    },
+    {
+      "id": "17",
+      "name": "개별 파일 등록",
+      "status": "pass",
+      "ms": 215
+    },
+    {
+      "id": "18",
+      "name": "프로젝트 전환",
+      "status": "pass",
+      "ms": 129
+    },
+    {
+      "id": "19",
+      "name": "새로고침 후 프로젝트 복원",
+      "status": "pass",
+      "ms": 631
+    },
+    {
+      "id": "20",
+      "name": "프로젝트 이름 변경",
+      "status": "pass",
+      "ms": 385
+    },
+    {
+      "id": "21",
+      "name": "기능 추가·수정·제외·복원",
+      "status": "pass",
+      "ms": 377
+    },
+    {
+      "id": "22",
+      "name": "AI 설정과 전송 동의 안내",
+      "status": "pass",
+      "ms": 47
+    },
+    {
+      "id": "25",
+      "name": "검사 보고서 내보내기",
+      "status": "pass",
+      "ms": 139
+    },
+    {
+      "id": "26",
+      "name": "손상 ZIP 거부",
+      "status": "pass",
+      "ms": 118
+    },
+    {
+      "id": "27",
+      "name": "한글 파일명 등록",
+      "status": "pass",
+      "ms": 220
+    },
+    {
+      "id": "28",
+      "name": "처음 등록한 별도 TypeScript 프로젝트",
+      "status": "pass",
+      "ms": 319
+    },
+    {
+      "id": "29",
+      "name": "다크 모드와 저장",
+      "status": "pass",
+      "ms": 738
+    },
+    {
+      "id": "30",
+      "name": "모바일 메뉴와 수정 조건",
+      "status": "pass",
+      "ms": 87
+    },
+    {
+      "id": "31",
+      "name": "프로젝트 데이터 분리",
+      "status": "pass",
+      "ms": 244
+    }
+  ],
+  "errors": []
+}

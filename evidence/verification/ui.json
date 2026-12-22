@@ -3,87 +3,87 @@
     {
       "name": "상세 모드의 빈 작업 공간과 시작 화면",
       "pass": true,
-      "ms": 670
+      "ms": 459
     },
     {
       "name": "프로젝트 생성 및 잘못된 ZIP 거부",
       "pass": true,
-      "ms": 99
+      "ms": 124
     },
     {
       "name": "이전·이후 ZIP 등록과 코드 비교",
       "pass": true,
-      "ms": 446
+      "ms": 563
     },
     {
       "name": "시나리오 편집과 단계 저장",
       "pass": true,
-      "ms": 218
+      "ms": 297
     },
     {
       "name": "이미지 비교 및 승인",
       "pass": true,
-      "ms": 252
+      "ms": 319
     },
     {
       "name": "가상 자료 분리와 지표 비교",
       "pass": true,
-      "ms": 143
+      "ms": 177
     },
     {
       "name": "보고서 HTML 저장과 백업 복원",
       "pass": true,
-      "ms": 432
+      "ms": 481
     },
     {
       "name": "새로고침과 테마 유지",
       "pass": true,
-      "ms": 214
+      "ms": 222
     },
     {
       "name": "사용자 제외 설정 저장과 복원",
       "pass": true,
-      "ms": 335
+      "ms": 443
     },
     {
       "name": "GitHub 요청 제한 안내",
       "pass": true,
-      "ms": 103
+      "ms": 160
     },
     {
       "name": "실제 퀴즈 시험본 불러오기",
       "pass": true,
-      "ms": 240
+      "ms": 427
     },
     {
       "name": "로컬 실행기 인증과 두 버전 일괄 검증",
       "pass": true,
-      "ms": 14692
+      "ms": 8653
     },
     {
       "name": "주요 화면 스크린샷과 탐색",
       "pass": true,
-      "ms": 9745
+      "ms": 9695
     },
     {
       "name": "실행 화면 가져오기와 차이 표시",
       "pass": true,
-      "ms": 54
+      "ms": 81
     },
     {
       "name": "문제에서 코드 위치로 이동",
       "pass": true,
-      "ms": 463
+      "ms": 312
     },
     {
       "name": "접근성 자동 검사",
       "pass": true,
-      "ms": 209
+      "ms": 235
     },
     {
       "name": "모바일 화면과 수평 넘침",
       "pass": true,
-      "ms": 140
+      "ms": 274
     },
     {
       "name": "미처리 브라우저 예외 없음",
@@ -92,5 +92,5 @@
     }
   ],
   "errors": [],
-  "durationMs": 29109
+  "durationMs": 23354
 }

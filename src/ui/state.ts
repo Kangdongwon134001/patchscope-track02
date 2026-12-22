@@ -3,7 +3,7 @@ import type { Analysis } from '../core/compare.ts';
 import type { Settings } from '../core/store.ts';
 export const pages = [
   ['overview','전체 검사 결과','grid'],['code','변경된 내용','code'],['tests','기능 검사','test'],
-  ['visual','화면 변화 확인','image'],['behavior','사용자 이용 기록','chart'],['issues','발견된 문제','issue'],['plan','수정 조건','sliders'],['ai','AI 심층 분석','issue'],['report','검사 결과 보고서','report'],['recheck','수정한 프로그램 다시 확인하기','refresh'],['settings','설정','settings']
+  ['visual','화면 변화 확인','image'],['behavior','사용자 이용 기록','chart'],['issues','발견된 문제','issue'],['plan','수정 조건','sliders'],['requests','AI 수정 요청서','copy'],['ai','AI 심층 분석','issue'],['report','검사 결과 보고서','report'],['recheck','수정한 프로그램 다시 확인하기','refresh'],['settings','설정','settings']
 ] as const;
 export type Page = typeof pages[number][0] | 'home';
 export type ViewState = {
@@ -14,7 +14,7 @@ export type ViewState = {
   traceProject:string; traceBefore:string; traceAfter:string; traceFrom:string; traceTo:string;
   bridgeConnected:boolean;
   recheck?:{normal:string;fault:string;fixed:string};
-  recheckAnalysis?:{key:string;bc:Analysis;ac:Analysis};
+  recheckAnalysis?:{key:string;ab:Analysis;bc:Analysis;ac:Analysis}; recheckBusy?:boolean;
   visualId: string; visualResult?: {width:number;height:number;changed:number;percent:number;diff:string;dimensionsChanged:boolean};
   visualThreshold: number; visualMode: 'slider'|'diff'; slider: number;
 };

@@ -1,0 +1,13 @@
+{
+  "note": "분석 엔진에는 전달하지 않는 실행 기대값. 각 배열의 순서는 A, B, C1, C2입니다.",
+  "projects": [
+    {"id":"water-delivery","file":"app.js","language":"JavaScript","cases":[["cancelDelivery",[4],[3,4,3,3]],["remainingDeliveries",[4,2],[2,2,2,2]],["deliveryFee",[4],[null,2000,null,2000]]]},
+    {"id":"class-schedule","file":"app.js","language":"JavaScript","cases":[["removeClass",[4],[3,4,3,3]],["countClasses",[4,2],[6,6,6,6]],["totalCredits",[4],[null,12,null,12]]]},
+    {"id":"seat-reservation","file":"app.js","language":"JavaScript","cases":[["cancelSeat",[4],[3,4,3,3]],["reserveSeat",[4],[5,5,5,5]],["availableSeats",[4],[null,176,null,176]]]},
+    {"id":"library-loan","file":"app.js","language":"JavaScript","cases":[["returnBook",[4],[3,4,3,3]],["borrowBook",[4],[5,5,5,5]],["lateFee",[4],[null,400,null,400]]]},
+    {"id":"sales-settlement","file":"sales.py","language":"Python","cases":[["refund_amount",[100,20],[80,120,80,80]],["net_sales",[100,20],[80,80,80,80]],["tax_amount",[100],[null,10,null,10]]]},
+    {"id":"student-grades","file":"Grades.java","language":"Java","cases":[["averageScore",[240,3],[80,60,80,80]],["isPassing",[80],[1,1,1,1]],["gradeRank",[85],[null,2,null,2]]]},
+    {"id":"inventory","file":"inventory.c","language":"C","cases":[["removeStock",[10,3],[7,13,7,7]],["stockValue",[10,500],[5000,5000,5000,5000]],["lowStock",[3],[null,1,null,1]]]},
+    {"id":"image-labels","file":"app.js","language":"JavaScript","cases":[["removeLabel",[4],[3,4,3,3]],["addLabel",[4],[5,5,5,5]],["pendingReview",[8,3],[null,5,null,5]]]}
+  ]
+}

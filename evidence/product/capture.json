@@ -1,0 +1,31 @@
+{
+  "url": "http://127.0.0.1:4189",
+  "at": "2026-12-22T16:50:30.539Z",
+  "shots": [
+    "01-home",
+    "02-register",
+    "03-invalid-file",
+    "04-examples",
+    "05-memora-comparison",
+    "06-overview",
+    "07-changes",
+    "08-tests",
+    "09-issues",
+    "10-issue-detail",
+    "11-related-code",
+    "12-repair-conditions",
+    "13-conditions-summary",
+    "14-request",
+    "15-ai-question",
+    "16-recheck",
+    "17-report",
+    "18-settings",
+    "19-help",
+    "20-dark",
+    "21-mobile",
+    "22-mobile-menu",
+    "25-empty-project",
+    "26-analysis-progress"
+  ],
+  "errors": []
+}

@@ -7,7 +7,7 @@ import { esc, date, number } from '../ui/components.ts';
 import { compareElements } from './visual.ts';
 import {categoryLabels, optionLabels, scopeLabels, reviewRows, scopeReview, statusLabel,savedPlanFor,featureLabels} from './review-plan.ts';
 import {pairKey} from './contracts.ts';
-import {reviewsFor} from './universal.ts';
+import {reviewsFor} from './feature-reviews.ts';
 export function makeReport(b: Bundle, before: string, after: string, a?: Analysis,
   review?:{normal:string;fault:string;fixed:string;bc?:Analysis}) {
   const names={regression:'업데이트 후 발생한 오류',existing:'이전부터 있던 오류',resolved:'수정된 문제',pass:'정상 작동',blocked:'추가 확인 필요',incomparable:'추가 확인 필요'};

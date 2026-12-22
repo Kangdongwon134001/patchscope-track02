@@ -1,5 +1,5 @@
 :root {
-  font-family: "Pretendard", "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  font-family: "Pretendard Variable", "Pretendard", "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
   color-scheme: light;
   --bg:#f4f5f7; --surface:#fff; --sub:#f7f8fa; --line:#dce1e7; --line-strong:#c6ced8;
   --text:#202b3a; --muted:#596779; --faint:#69778a; --accent:#ba4528; --accent-bg:#bd4528; --accent-soft:#fff0eb;
@@ -394,3 +394,82 @@ pre {font:12px/1.6 Consolas,"Cascadia Code",monospace;background:var(--sub);bord
   border-radius:10px;background:var(--surface);color:var(--text);box-shadow:var(--shadow);flex-wrap:wrap;
 }
 #deployment-update button {border:1px solid var(--line-strong);border-radius:6px;background:var(--sub);padding:6px 10px}
+
+/* Shared workspace */
+:root:not([data-theme="dark"]) {
+  --bg:#f7f8fa;--surface:#fff;--sub:#f3f5f8;--line:#e1e5eb;--line-strong:#c7ced9;
+  --text:#172033;--muted:#596579;--faint:#677489;--accent:#a93d23;--accent-bg:#c64324;--accent-soft:#fff0eb;
+  --good:#147544;--warn:#88540a;--danger:#b32e35;
+}
+.product-shell {min-height:100vh;display:grid;grid-template-columns:232px minmax(0,1fr);background:var(--bg)}
+.workspace-sidebar {position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;background:#151d2b;color:#e9edf5;padding:18px 12px 12px;overflow-y:auto;z-index:5}
+.workspace-brand {display:flex;align-items:center;gap:10px;text-align:left;background:none;border:0;color:#fff;padding:0 8px 18px;border-bottom:1px solid #354052;width:100%}
+.workspace-brand .mark {width:36px;height:36px;flex:none}.workspace-brand span {display:flex;flex-direction:column;line-height:1.35}
+.workspace-brand strong {font-size:19px;letter-spacing:-.04em}.workspace-brand small {color:#b8c2d1;font-size:11px}
+.workspace-nav-group {margin-top:17px}.workspace-nav-label {color:#a3b0c3;font-size:11px;font-weight:700;letter-spacing:.03em;padding:0 10px 5px}
+.workspace-nav-item {display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:#d2dbe8;border-radius:7px;text-align:left;padding:8px 10px;font-size:14px;font-weight:550;min-height:36px}
+.workspace-nav-item .ico {color:#aebcd0}.workspace-nav-item:hover:not(:disabled) {background:#263246;color:white}
+.workspace-nav-item[aria-current] {background:#343041;color:#fff;box-shadow:inset 3px 0 #f27452;font-weight:700}
+.workspace-nav-item[aria-current] .ico {color:#ff9478}.workspace-nav-item:disabled {opacity:.55;cursor:default}
+.workspace-side-foot {margin-top:auto;padding:17px 10px 3px;color:#aebacd;font-size:12px;display:flex;align-items:center;gap:7px}
+.local-dot {width:8px;height:8px;border-radius:50%;background:#65c998;display:inline-block}
+.product-workspace {min-width:0;display:flex;flex-direction:column;min-height:100vh}
+.product-topbar {height:60px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 32px}
+.product-context,.product-top-actions,.project-context,.project-context-name,.version-chips {display:flex;align-items:center;gap:10px;min-width:0}
+.product-context {font-size:14px;color:var(--muted)}.product-context b {font-weight:400;color:var(--faint)}.product-context strong {color:var(--text)}
+.product-top-actions {gap:5px}.product-topbar .icon-btn {width:38px;height:38px}.mobile-menu,.nav-backdrop,.sidebar-close {display:none}
+.project-context {justify-content:space-between;flex-wrap:wrap;padding:13px 32px;background:var(--surface);border-bottom:1px solid var(--line)}
+.project-context-name {font-size:16px}.project-context-name strong {overflow-wrap:anywhere}.project-context-name .ico {color:var(--accent)}
+.project-context .project-switch {width:auto;padding:4px 0;border:0;background:none;color:var(--text);border-radius:4px}
+.project-context .project-switch:hover {background:none;color:var(--accent)}
+.version-chips {flex-wrap:wrap;gap:6px}.version-chips span {display:inline-flex;align-items:center;gap:5px;background:var(--sub);border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.version-chips b {color:var(--text);font-size:11px}
+.workflow-steps {display:flex;gap:3px;overflow-x:auto;white-space:nowrap;padding:8px 25px;background:var(--surface);border-bottom:1px solid var(--line)}
+.workflow-steps button {border:0;background:none;color:var(--muted);border-radius:7px;padding:7px 8px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.workflow-steps button span {font-size:11px;color:var(--faint)}.workflow-steps button[aria-current] {background:var(--accent-soft);color:var(--accent)}
+.workflow-steps button[aria-current] span {color:inherit}
+.workflow-steps button:hover {background:var(--sub)}
+.product-main {width:min(1440px,100%);padding:26px 32px 40px;margin:0 auto;flex:1;min-width:0}
+.product-footer {border-top:1px solid var(--line);color:var(--muted);font-size:12px;padding:10px 32px;display:flex;justify-content:space-between;align-items:center}
+.analysis-progress {display:flex;justify-content:space-between;align-items:center;gap:10px}
+.product-main .start-hero {padding:24px 26px;gap:24px;border-radius:12px;grid-template-columns:minmax(0,1.5fr) minmax(220px,.8fr)}
+.product-main .hero-copy h1 {font-size:clamp(28px,3vw,38px);line-height:1.25;letter-spacing:-.055em;margin:7px 0 10px}
+.product-main .hero-process {background:var(--sub);border:1px solid var(--line);border-radius:9px;padding:13px 16px}
+.product-main .process-row {padding:6px 0;gap:9px}.product-main .process-row small {font-size:12px}
+.product-main .examples-section {margin-top:24px}.product-main .experience-card {border-radius:10px}
+.product-main .section-title h2,.product-main .easy-heading h1 {font-size:clamp(24px,2.3vw,30px)}
+.product-main .easy-heading p,.product-main .section-title p,.product-main .hero-copy p {font-size:15px}
+.product-main .easy-panel h2 {font-size:19px}.product-main .easy-panel p {font-size:14px}
+.product-main .btn {min-height:40px}.product-main input:not([type=checkbox]):not([type=range]),.product-main select {min-height:42px}
+.plan-workbench {display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,250px);align-items:start;gap:16px}
+.plan-primary {min-width:0}.plan-summary {position:sticky;top:12px}.plan-summary h2 {margin-bottom:12px}
+.summary-group {border-top:1px solid var(--line);padding:9px 0;overflow-wrap:anywhere}.summary-group strong,.summary-group small {display:block}.summary-group strong {font-size:14px}.summary-group small {margin-top:3px}.summary-group ul {margin:3px 0;padding-left:18px;color:var(--muted);font-size:13px}
+.plan-issue-choice {display:flex;gap:9px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.plan-issue-choice input {margin-top:4px}.plan-issue-choice span,.plan-issue-choice small {display:block}.plan-issue-choice small {margin-top:2px}
+.feature-row {background:var(--surface);border-radius:8px;padding:11px 12px}.feature-evidence summary,.request-preview summary {cursor:pointer;color:var(--muted);font-size:13px}
+.feature-group {margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.feature-group>summary {cursor:pointer;font-weight:700;color:var(--text);padding:5px 0}
+.feature-group>summary small {font-weight:500;margin-left:5px}.feature-group details>summary {cursor:pointer;color:var(--muted);font-size:13px}
+.request-options {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}.request-options .field {margin:0}
+[data-pair-note]:empty {display:none}
+.request-preview {margin-top:12px}.request-preview pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:var(--sub);padding:12px;border-radius:8px}
+@media(max-width:1050px) {
+  .product-shell {grid-template-columns:208px minmax(0,1fr)}.product-main {padding:22px 22px 32px}
+  .product-topbar,.project-context {padding-left:22px;padding-right:22px}.plan-workbench {grid-template-columns:minmax(0,1fr) 200px;gap:10px}
+  .product-main .experience-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px) {
+  .product-shell {display:block}.workspace-sidebar {position:fixed;left:0;top:0;bottom:0;width:min(270px,85vw);height:100dvh;transform:translateX(-105%);visibility:hidden;z-index:31}
+  .nav-open .workspace-sidebar {transform:none;visibility:visible}.nav-open .nav-backdrop {display:block;position:fixed;inset:0;background:#10182780;border:0;z-index:30}
+  .sidebar-close {display:flex;align-items:center;justify-content:center;align-self:flex-end;background:transparent;border:1px solid #516074;color:#fff;border-radius:6px;padding:6px;margin-bottom:8px}
+  .mobile-menu {display:flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:8px;color:var(--text)}
+  .product-topbar {height:56px;padding:0 12px;justify-content:flex-start}.product-top-actions {margin-left:auto}.product-context span,.product-context b {display:none}
+  .project-context {padding:10px 14px}.workflow-steps {padding:6px 10px}.product-main {padding:18px 14px 28px}.product-footer {padding:8px 14px}
+  .product-main .start-hero {grid-template-columns:1fr;padding:17px;gap:14px}.product-main .hero-process {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  .product-main .process-title {grid-column:1/-1}.product-main .process-row {border:0;padding:3px 0}.plan-workbench {display:flex;flex-direction:column}.plan-primary,.plan-summary {width:100%}.plan-summary {position:static;order:-1}
+}
+@media(max-width:480px) {
+  .product-top-actions .btn {font-size:0;gap:0;padding:8px}.product-top-actions .btn .ico {width:18px;height:18px}
+  .product-main .experience-grid {grid-template-columns:1fr}.product-main .hero-copy h1 {font-size:27px}.product-main .hero-actions .btn {width:100%}
+}
+@media(prefers-reduced-motion:reduce) {.workspace-sidebar {scroll-behavior:auto}.product-shell * {transition:none!important;animation:none!important}}
+@media print {.workspace-sidebar,.product-topbar,.workflow-steps,.product-footer,.nav-backdrop,.mobile-menu {display:none!important}.product-shell {display:block}.product-main {padding:0}}

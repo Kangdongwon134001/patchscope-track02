@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-22T08:57:58.462Z",
+  "at": "2026-12-22T16:32:52.573Z",
   "project": "tasks",
   "scope": "동일한 일정 메모 6개 시나리오를 두 버전에서 실행",
   "definition": "탐색·클릭·입력·선택을 각각 1회로 집계. 자동화된 브라우저 조작이며 사람 시간은 측정하지 않음.",
@@ -80,12 +80,12 @@
         "errors": []
       }
     ],
-    "scriptMs": 3117,
+    "scriptMs": 2063,
     "failures": 1
   },
   "tool": {
     "actions": 13,
-    "scriptMs": 8130,
+    "scriptMs": 5998,
     "reportDownloaded": true,
     "versionsExecuted": 2,
     "scenariosPerVersion": 6

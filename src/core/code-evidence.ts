@@ -31,7 +31,10 @@ export function manualCandidates(m:ManualIssue,analysis:Analysis|undefined,after
   if(!analysis||!after||!before)return [];
   const terms=termsFor(m), found:{path:string;line:number;label:string;score:number;text:string;symbol?:string;linked?:boolean;side:'before'|'after'}[]=[];
   const features=analysis.universal?.features??[];
-  const linked=features.filter(f=>f.id===m.featureId||f.name===m.feature||f.name===m.part);
+  const identifier=(s:string)=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+  const named=new Set([m.feature,m.part??'',...terms].map(identifier).filter(Boolean));
+  const linked=features.filter(f=>f.id===m.featureId||f.name===m.feature||f.name===m.part||
+    [...f.before,...f.after].some(l=>!!l.symbol&&named.has(identifier(l.symbol))));
   const locations=linked.flatMap(f=>f.after);
   const oldLocations=linked.flatMap(f=>f.before);
   const oldFiles=new Map(before.files.map(f=>[f.path,f.text]));

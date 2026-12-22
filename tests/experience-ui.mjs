@@ -35,7 +35,10 @@ async function load(page,id='onbit') {
   await page.getByRole('heading',{name:'전체 검사 결과'}).waitFor({timeout:45000});
   await page.getByText(/업데이트 후 .*개의 문제를 확인했습니다/).waitFor({timeout:45000});
 }
-async function nav(page,id){await page.locator('nav [data-page="'+id+'"]').click();}
+async function nav(page,id){
+  if(await page.locator('.mobile-menu').isVisible())await page.locator('.mobile-menu').click();
+  await page.locator('nav [data-page="'+id+'"]').click();
+}
 try {
   await check('A · 예시 체험, 수정 요청, 재검사, 보고서',async()=>{
     const {ctx,page}=await fresh();
@@ -66,7 +69,10 @@ try {
         const [d]=await Promise.all([page.waitForEvent('download'),dialog(page).locator('[data-action="'+a+'"]').click()]);
         assert.ok(d.suggestedFilename().endsWith(ext));assert.match(await fs.readFile(await d.path(),'utf8'),/검토한 요청/);
       }
-      await dialog(page).locator('[data-change="request-code"]').check();assert.match(await text.inputValue(),/코드 발췌/);
+      const edited=await text.inputValue();await dialog(page).locator('[data-change="request-code"]').check();
+      assert.equal(await text.inputValue(),edited,'코드 범위를 바꿔도 편집 내용을 보존합니다.');
+      page.once('dialog',d=>d.accept());await dialog(page).locator('[data-action="regenerate-request"]').click();
+      assert.match(await text.inputValue(),/코드 발췌/);
       await dialog(page).locator('[data-action="close-modal"]').click();
       await page.locator('[data-select-issue]').first().check();await action(page,'request-selected').click();
       assert.ok((await dialog(page).locator('[name="request-text"]').inputValue()).length>40);

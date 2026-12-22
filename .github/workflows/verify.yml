@@ -32,6 +32,14 @@ jobs:
       - run: npm run verify:universal
       - run: npm run test:ai
       - run: npm run test:four
+      - run: npm run verify:acceptance
+      - run: npm run verify:holdout
+      - run: npm run test:product
+        env:
+          PATCHSCOPE_EVIDENCE: evidence/product
+      - run: npm run test:viewports
+        env:
+          PATCHSCOPE_EVIDENCE: evidence/product
       - run: node tests/deployment-update.mjs
       - run: npm run verify:report-cases
       - run: npm run test:preview
@@ -47,5 +55,8 @@ jobs:
             evidence/verification/
             evidence/screens/
             evidence/experience/
+            evidence/product/
+            evidence/acceptance-projects.json
+            evidence/holdout.json
             evidence/*results.json
             evidence/memora-four-versions.json

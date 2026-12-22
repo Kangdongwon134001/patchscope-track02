@@ -1,6 +1,6 @@
 {
   "name": "patchscope",
-  "version": "3.1.3",
+  "version": "3.2.0",
   "private": true,
   "type": "module",
   "description": "Local-first web update verification and regression workspace",
@@ -36,7 +36,12 @@
     "test:four": "node --experimental-strip-types tests/memora-four-versions.mjs",
     "verify:report-cases": "node --experimental-strip-types scripts/verify-report-cases.mjs",
     "package:ai-bridge": "node scripts/package-ai-bridge.mjs",
-    "package:release": "node scripts/package-release.mjs"
+    "package:release": "node scripts/package-release.mjs",
+    "verify:acceptance": "node --experimental-strip-types scripts/verify-acceptance.mjs",
+    "verify:holdout": "node --experimental-strip-types scripts/verify-holdout.mjs",
+    "test:product": "node tests/product-workflow.mjs",
+    "test:viewports": "node tests/product-viewports.mjs",
+    "capture:product": "node scripts/capture-product.mjs"
   },
   "dependencies": {
     "@babel/parser": "7.29.21",

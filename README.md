@@ -67,6 +67,14 @@ AI 답변의 파일·줄 참조는 전송한 자료와 대조합니다. AI가 �
 별도로 확인해야 합니다. 빌드 후 `npm run test:ai`로 연결과 화면 시험을 실행합니다.
 `npm run package:ai-bridge`로 배포용 연결 프로그램 ZIP을 갱신합니다.
 
+## 제품 검증
+
+`npm run test:product`는 신규 프로젝트 등록부터 C1·C2 재검사, 요청서 복사·저장, 프로젝트 전환까지 브라우저에서 확인합니다. `npm run test:viewports`는 10개 화면 크기와 접근성을 검사합니다.
+
+`npm run verify:acceptance`에는 Python, Java, C 실행 환경이 필요합니다. Windows에서 C 컴파일러 경로는 `PATCHSCOPE_CC`로 지정할 수 있습니다. Zig는 `PATCHSCOPE_CC_MODE=zig`도 지정합니다. 별도 TypeScript 시험은 `npm run verify:holdout`으로 확인합니다.
+
+검사 범위와 한계는 [제품 검증 기록](docs/PRODUCT_VERIFICATION.md)에 정리했습니다. 실제 화면은 `npm run capture:product`로 저장합니다.
+
 ## 배포
 
 GitHub Actions의 **Publish PatchScope to Pages**가 시험과 빌드 후 dist를 배포합니다. 서버나 별도 API 키는 필요하지 않습니다.

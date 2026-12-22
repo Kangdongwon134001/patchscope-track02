@@ -79,6 +79,7 @@ export const conditionCategories = ['existing','added','screen','custom'] as con
 export const repairOptions = ['design','existing','added','data','unrelated','libraries','plan','retest','explain'] as const;
 export const repairPlanSchema = z.object({
   scope:z.enum(['focused','related','custom']).default('focused'),
+  issueKeys:z.array(z.string().max(500)).max(200).default([]),
   options:z.array(z.enum(repairOptions)).default([...repairOptions]),
   checks:z.array(z.object({id:idSchema,label:labelSchema,category:z.enum(conditionCategories),
     scenarioId:idSchema.optional(),selected:z.boolean()})).max(300).default([]),
@@ -114,7 +115,9 @@ export const bundleSchema = z.object({
     exampleRevision:z.string().max(80).optional(), exampleBaseline:z.string().max(100).optional()}),
   versions: z.array(versionSchema).max(30), scenarios: z.array(scenarioSchema).max(200),
   runs: z.array(runResultSchema).max(100), events: z.array(eventSchema).max(100000), visuals: z.array(visualSchema).max(50),
-  issues: z.record(z.string(), z.object({status:z.enum(['open','review','fixed']), note:z.string().max(1000)})).default({}),
+    requestHistory: z.array(z.object({id:idSchema, before:idSchema, after:idSchema, title:labelSchema,
+      text:z.string().max(100000), createdAt:z.string().max(40)})).max(50).default([]),
+    issues: z.record(z.string(), z.object({status:z.enum(['open','review','fixed']), note:z.string().max(1000)})).default({}),
   aiReviews: z.record(z.string().max(500), z.object({hypothesis:z.string().trim().min(1).max(1000),
     test:z.string().trim().min(1).max(1000), at:z.string().max(40)})).default({}),
   measurements: z.array(z.object({id:idSchema, method:z.enum(['manual','automated']), seconds:z.number().positive().max(86400),
@@ -146,5 +149,5 @@ export function newBundle(name: string): Bundle {
   const date = now();
   return {schema: 1, project: {id: uid(), name: labelSchema.parse(name), createdAt: date, updatedAt: date},
     versions: [], scenarios: [], runs: [], events: [], visuals: [], issues: {}, aiReviews: {}, measurements: [],observations:[],manualIssues:[],
-    repairPlans:{},featureReviews:{},featureChecks:[]};
+    repairPlans:{},featureReviews:{},featureChecks:[],requestHistory:[]};
 }

@@ -8,7 +8,7 @@ import { issueCard } from './issue-card.ts';
 import { compareElements } from '../core/visual.ts';
 import { activeVisual, currentVersions, pages, type ViewState } from './state.ts';
 import { esc, icon, mark, button, pill, empty, heading, number, date, select, field } from './components.ts';
-import {easyShell,recheckView} from './easy.ts';
+import {easyShell,recheckView,requestsView} from './easy.ts';
 import {repairPlanView} from './repair-plan.ts';
 import {aiView} from './ai.ts';
 
@@ -30,22 +30,11 @@ function versionBar(s:ViewState) {
     select('before',s.settings.before,opts,'aria-label="이전 버전" data-change="before"')+'<span class="version-arrow">'+icon('arrow',17)+'</span>'+
     select('after',s.settings.after,opts,'aria-label="이후 버전" data-change="after"')+
     action('버전 등록','add-version','plus','quiet')+'<span class="bar-spacer"></span>'+
-    (s.progress!==null?'<span role="status" class="progress-text">분석 '+s.progress+'%</span>':action('다시 분석','analyze','refresh','quiet'))+'</div>';
+    (s.progress!==null?'':action('다시 분석','analyze','refresh','quiet'))+'</div>';
 }
 export function shell(s:ViewState) {
-  if(s.settings.mode==='simple'||s.page==='home')return easyShell(s);
-  const b=s.bundle, pageName=pages.find(p=>p[0]===s.page)?.[1] ?? '검증 개요';
-  const nav=pages.map(([id,label,ico])=>'<button type="button" class="nav-item '+(s.page===id?'active':'')+'" data-action="navigate" data-page="'+id+'" '+(s.page===id?'aria-current="page"':'')+'>'+icon(ico)+'<span>'+label+'</span></button>').join('');
-  return '<div class="app-shell"><aside class="sidebar"><div class="brand">'+mark+'<div><strong>PatchScope</strong><small>업데이트 검증실</small></div></div>'+
-    '<div class="side-group"><div class="side-label">작업 공간</div><button class="project-switch" type="button" data-action="projects">'+icon('folder')+'<span><small>프로젝트</small><strong>'+esc(b?.project.name ?? '선택하기')+'</strong></span>'+icon('chevron',15)+'</button></div>'+
-    '<nav class="side-group" aria-label="주요 메뉴"><div class="side-label">검증 도구</div>'+nav+'</nav>'+
-    '<div class="side-bottom"><div class="local-indicator"><i></i> 로컬 작업 공간</div><span>PatchScope 3.1.3</span></div></aside>'+
-    '<div class="workspace"><header class="topbar"><div class="crumb"><span>작업 공간</span><b>/</b><span>'+esc(b?.project.name ?? '프로젝트 없음')+'</span><b>/</b><strong>'+esc(pageName)+'</strong></div>'+
-    '<div class="top-actions">'+action('간편 모드','toggle-mode','sliders','quiet')+'<button type="button" class="icon-btn" data-action="theme" aria-label="'+(s.settings.theme==='light'?'다크 모드':'라이트 모드')+'">'+icon(s.settings.theme==='light'?'moon':'sun')+'</button>'+
-    action('프로젝트','projects','folder','secondary')+'</div></header><main id="main" tabindex="-1">'+versionBar(s)+
-    (s.error?'<div class="notice danger" role="alert">'+esc(s.error)+action('닫기','clear-error',undefined,'quiet')+'</div>':'')+
-    (s.busy?'<div class="notice" role="status">'+esc(s.busy)+'…</div>':'')+
-    '<div class="view">'+view(s)+'</div></main></div></div>';
+  if(s.page==='home'||(s.settings.mode==='simple'&&s.page!=='visual'&&s.page!=='behavior'))return easyShell(s);
+  return easyShell(s,versionBar(s)+'<div class="view">'+view(s)+'</div>');
 }
 function overview(s:ViewState) {
   if (!s.bundle) return heading('검증 개요','업데이트 전후의 기능과 코드 변경을 한곳에서 확인합니다.')+
@@ -270,6 +259,7 @@ function view(s:ViewState):string {
     case 'recheck':return recheckView(s);
     case 'ai':return aiView(s);
     case 'plan':return repairPlanView(s.bundle,s.settings.before,s.settings.after,s.analysis);
+    case 'requests':return requestsView(s);
     case 'home':return '';
   }
 }

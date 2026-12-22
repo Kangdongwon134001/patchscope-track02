@@ -1,0 +1,66 @@
+{
+  "url": "http://127.0.0.1:4190",
+  "at": "2026-12-22T16:40:49.523Z",
+  "results": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1536,
+      "height": 864,
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 430,
+      "height": 932,
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 360,
+      "height": 800,
+      "overflow": false,
+      "violations": []
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
+import path from 'node:path';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import ts from 'typescript';
+import {Language} from 'web-tree-sitter';
+import {initSyntax} from '../src/core/syntax.ts';
+import {analyzeUniversal} from '../src/core/universal.ts';
+import {structuralWarnings} from '../src/core/review-plan.ts';
+import {newBundle} from '../src/core/contracts.ts';
+const require=createRequire(import.meta.url), cache=new Map();
+const provider=async g=>{await initSyntax();if(!cache.has(g))cache.set(g,readFile(require.resolve('tree-sitter-wasms/out/tree-sitter-'+g+'.wasm')).then(b=>Language.load(new Uint8Array(b))));return cache.get(g);};
+const oracle=JSON.parse(await readFile('tests/holdout-oracle.json','utf8'));
+const versions=['A','B','C1','C2'], loaded={}, actual={};
+for(const v of versions) {
+  const text=await readFile(path.join('tests/holdout-project',v,'waiting.ts'),'utf8');
+  loaded[v]={id:v,label:v,createdAt:'',origin:'분리 검증',files:[{path:'waiting.ts',text,bytes:Buffer.byteLength(text),hash:createHash('sha256').update(text).digest('hex')}]};
+  const js=ts.transpileModule(text,{compilerOptions:{target:ts.ScriptTarget.ES2020}}).outputText;
+  actual[v]=oracle.cases.map(([name,args])=>vm.runInNewContext(js+'\n;typeof '+name+' === "function" ? '+name+'('+args.join(',')+') : null',Object.create(null)));
+}
+for(const [i,[name,,expected]] of oracle.cases.entries())assert.deepEqual(versions.map(v=>actual[v][i]),expected,name);
+const ab=await analyzeUniversal(loaded.A,loaded.B,provider), bad=await analyzeUniversal(loaded.B,loaded.C1,provider), good=await analyzeUniversal(loaded.B,loaded.C2,provider);
+const bundle=newBundle('열람실 예약'), warnings=structuralWarnings(bundle,'A','B',ab,bad), clean=structuralWarnings(bundle,'A','B',ab,good);
+assert.ok(ab.after.languages.includes('TypeScript'));
+assert.ok(warnings.some(w=>w.required&&w.path==='waiting.ts'));
+assert.equal(clean.length,0);
+await mkdir('evidence',{recursive:true});await writeFile('evidence/holdout.json',JSON.stringify({at:new Date().toISOString(),actual,warnings,clean},null,2));
+console.log('통과 · 별도 TypeScript 프로젝트 실행 및 C1/C2 코드 근거 확인');

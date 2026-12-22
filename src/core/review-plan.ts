@@ -1,4 +1,5 @@
 import {repairOptions, repairPlanSchema, pairKey, type Bundle, type RepairPlan, type RunResult} from './contracts.ts';
+import type {UniversalAnalysis} from './universal.ts';
 import {latestRun} from './results.ts';
 import type {Analysis} from './compare.ts';
 
@@ -31,6 +32,19 @@ const signature=(run:RunResult|undefined,id:string)=>run?.cases.find(c=>c.id===i
 export const statusLabel:Record<TestState,string>={pass:'정상 작동 확인',fail:'문제 발생 확인',blocked:'실행 불가',missing:'검사하지 않음',
   unknown:'사용자 확인 필요',absent:'해당 버전에 없음',unsupported:'지원하지 않음'};
 export type ReviewRow={id:string;name:string;category:keyof typeof categoryLabels; a:TestState;b:TestState;c:TestState;result:string;tone:'good'|'danger'|'warn'|'neutral';source?:'manual'|'automated'};
+// A missing source reference is a review signal, never a runtime failure verdict.
+export function structuralWarnings(b:Bundle,aId:string,bId:string,ab?:UniversalAnalysis,bc?:UniversalAnalysis) {
+  if(!ab||!bc)return [];
+  const selected=b.featureReviews[pairKey(aId,bId)]??[];
+  return bc.features.filter(f=>f.category==='removed'&&f.present.before&&!f.present.after).flatMap(f=>{
+    const prior=ab.features.find(x=>x.present.after&&(x.name===f.name||x.after.some(a=>f.before.some(c=>
+      a.path===c.path&&!!a.symbol&&a.symbol===c.symbol))));
+    if(!prior)return [];
+    const role=selected.find(x=>x.id===prior.id)?.role;
+    return [{name:prior.name,path:f.before[0]?.path??'',line:f.before[0]?.line??0,
+      required:role==='keep'||role==='both'||prior.category==='added'}];
+  });
+}
 export function reviewRows(b:Bundle,aId:string,bId:string,cId:string):ReviewRow[] {
   const a=latestRun(b,aId), mid=latestRun(b,bId), c=latestRun(b,cId), plan=planFor(b,aId,bId);
   const ids=new Set([...scenariosForPair(b,aId,bId).map(s=>s.id),...(plan?.checks.filter(x=>x.selected).flatMap(x=>x.scenarioId?[x.scenarioId]:[])??[])]);
