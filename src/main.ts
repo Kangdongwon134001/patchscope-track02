@@ -19,6 +19,7 @@ import {makeFixRequest,explainIssue,redact} from './core/requests.ts';
 import {reviewsFor} from './core/universal.ts';
 import {featureLabels} from './core/review-plan.ts';
 import {userError} from './core/messages.ts';
+import {installAiUi,syncAiProject} from './ui/ai.ts';
 
 const app=document.querySelector<HTMLDivElement>('#app')!, overlay=document.querySelector<HTMLDivElement>('#overlay')!;
 const toast=document.querySelector<HTMLDivElement>('#toast')!;
@@ -43,6 +44,7 @@ function tell(message:string, error=false) {
   toastTimer=setTimeout(()=>{toast.textContent='';toast.className='';},4500);
 }
 function render() {
+  syncAiProject(state);
   // Background analysis can finish while the user is editing the plan.
   // Preserve the live form across that render so entered conditions are not lost.
   const previous=state.page==='plan'?app.querySelector<HTMLFormElement>('[data-form="repair-plan"]'):null;
@@ -1180,6 +1182,18 @@ async function collectDropped(entries:FileSystemEntry[]):Promise<File[]> {
   }
   for(const entry of entries)await visit(entry,'');return result;
 }
+installAiUi({state:()=>state,render,tell,source:(path,line,version)=>{
+  if(version===state.settings.after&&state.analysis?.changes.some(c=>c.path===path)){
+    state.selectedFile=path;state.diffPage=0;state.page='code';state.settings.mode='detail';
+    void saveSettings(state.settings);render();scrollToCode(line);return;
+  }
+  const v=state.bundle?.versions.find(v=>v.id===version),f=v?.files.find(f=>f.path===path);
+  if(!f?.text)return;
+  const lines=f.text.split('\n'),start=Math.max(0,line-4);
+  const excerpt=lines.slice(start,line+4).map((l,i)=>(start+i+1)+'  '+l).join('\n');
+  showModal('분석 근거 · '+path+':'+line,modalBody('<p>'+esc(v?.label??'')+'</p><pre>'+esc(excerpt)+'</pre>',
+    button('닫기','close-modal',undefined,'secondary')));
+}});
 await listProjects();
 if(state.settings.mode==='detail')state.page='overview';
 if(state.settings.selected) {

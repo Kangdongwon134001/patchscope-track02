@@ -10,6 +10,7 @@ import { activeVisual, currentVersions, pages, type ViewState } from './state.ts
 import { esc, icon, mark, button, pill, empty, heading, number, date, select, field } from './components.ts';
 import {easyShell,recheckView} from './easy.ts';
 import {repairPlanView} from './repair-plan.ts';
+import {aiView} from './ai.ts';
 
 const action = (label:string, a:string, i?:string, cls='secondary', attrs='') => button(label,a,i,cls,attrs);
 const data = (key:string,value:string) => 'data-' + key + '="' + esc(value) + '"';
@@ -38,7 +39,7 @@ export function shell(s:ViewState) {
   return '<div class="app-shell"><aside class="sidebar"><div class="brand">'+mark+'<div><strong>PatchScope</strong><small>업데이트 검증실</small></div></div>'+
     '<div class="side-group"><div class="side-label">작업 공간</div><button class="project-switch" type="button" data-action="projects">'+icon('folder')+'<span><small>프로젝트</small><strong>'+esc(b?.project.name ?? '선택하기')+'</strong></span>'+icon('chevron',15)+'</button></div>'+
     '<nav class="side-group" aria-label="주요 메뉴"><div class="side-label">검증 도구</div>'+nav+'</nav>'+
-    '<div class="side-bottom"><div class="local-indicator"><i></i> 로컬 작업 공간</div><span>PatchScope 2.0</span></div></aside>'+
+    '<div class="side-bottom"><div class="local-indicator"><i></i> 로컬 작업 공간</div><span>PatchScope 3.1.0</span></div></aside>'+
     '<div class="workspace"><header class="topbar"><div class="crumb"><span>작업 공간</span><b>/</b><span>'+esc(b?.project.name ?? '프로젝트 없음')+'</span><b>/</b><strong>'+esc(pageName)+'</strong></div>'+
     '<div class="top-actions">'+action('간편 모드','toggle-mode','sliders','quiet')+'<button type="button" class="icon-btn" data-action="theme" aria-label="'+(s.settings.theme==='light'?'다크 모드':'라이트 모드')+'">'+icon(s.settings.theme==='light'?'moon':'sun')+'</button>'+
     action('프로젝트','projects','folder','secondary')+'</div></header><main id="main" tabindex="-1">'+versionBar(s)+
@@ -244,6 +245,8 @@ function settingsView(s:ViewState) {
     return a&&b?['<p>'+esc(scope)+' · 시간 차이 '+number(a.seconds-b.seconds)+'초 · 조작 차이 '+(a.actions-b.actions)+'회</p>']:[];
   });
   return heading('설정','작업 공간의 분석 기준과 로컬 데이터를 관리합니다.')+
+    panel('AI 연결','<div class="panel-note">개인 API 키로 선택형 심층 분석을 이용합니다. '+
+      action('AI 연결 설정','navigate','settings','secondary','data-page="ai"')+'</div>')+
     panel('분석 기준','<form class="settings-form" data-form="settings">'+
       field('최소 표본 수','<input name="minSamples" type="number" min="1" max="10000" required value="'+s.settings.minSamples+'">')+
       field('비율 악화 기준 (%p)','<input name="ratePp" type="number" min="0" max="100" step="0.1" required value="'+s.settings.ratePp+'">')+
@@ -265,6 +268,7 @@ function view(s:ViewState):string {
     case 'visual':return visualView(s); case 'behavior':return behaviorView(s); case 'issues':return issuesView(s);
     case 'report':return reportView(s); case 'settings':return settingsView(s);
     case 'recheck':return recheckView(s);
+    case 'ai':return aiView(s);
     case 'plan':return repairPlanView(s.bundle,s.settings.before,s.settings.after,s.analysis);
     case 'home':return '';
   }

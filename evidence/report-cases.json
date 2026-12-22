@@ -1,0 +1,105 @@
+{
+  "at": "2026-12-22T13:16:56.180Z",
+  "results": [
+    {
+      "name": "Memora",
+      "source": "example",
+      "features": [
+        {
+          "name": "Memora 처음 화면",
+          "category": "review"
+        },
+        {
+          "name": "퀴즈 체험",
+          "category": "review"
+        },
+        {
+          "name": "내 기록",
+          "category": "review"
+        },
+        {
+          "name": "개발 분석실",
+          "category": "review"
+        },
+        {
+          "name": "이 기기에 플레이 기록 저장",
+          "category": "review"
+        },
+        {
+          "name": "시작",
+          "category": "changed"
+        },
+        {
+          "name": "파일 가져오기",
+          "category": "changed"
+        }
+      ],
+      "changedFiles": 4,
+      "codeCandidate": "test-fault.js",
+      "requestGenerated": true,
+      "recheckChangedFiles": 0
+    },
+    {
+      "name": "일정 메모",
+      "source": "example",
+      "features": [
+        {
+          "name": "추가",
+          "category": "review"
+        },
+        {
+          "name": "완료 항목 지우기",
+          "category": "changed"
+        }
+      ],
+      "changedFiles": 2,
+      "codeCandidate": "app.js",
+      "requestGenerated": true,
+      "recheckChangedFiles": 0
+    },
+    {
+      "name": "쇼핑몰 시험본",
+      "source": "independent",
+      "features": [
+        {
+          "name": "결제 금액 계산",
+          "category": "changed"
+        },
+        {
+          "name": "주문 저장",
+          "category": "existing"
+        },
+        {
+          "name": "쿠폰 적용",
+          "category": "added"
+        }
+      ],
+      "changedFiles": 2,
+      "codeCandidate": "src/shop.js",
+      "requestGenerated": true,
+      "recheckChangedFiles": 1
+    },
+    {
+      "name": "Python 시험본",
+      "source": "independent",
+      "features": [
+        {
+          "name": "전체 금액 계산",
+          "category": "changed"
+        },
+        {
+          "name": "행 불러오기",
+          "category": "existing"
+        },
+        {
+          "name": "행 내보내기",
+          "category": "added"
+        }
+      ],
+      "changedFiles": 1,
+      "codeCandidate": "src/processing.py",
+      "requestGenerated": true,
+      "recheckChangedFiles": 1
+    }
+  ]
+}

@@ -7,13 +7,14 @@ import {issueCard} from './issue-card.ts';
 import {repairPlanView} from './repair-plan.ts';
 import {profileView} from './project-profile.ts';
 import type {UniversalAnalysis,FeatureCandidate} from '../core/universal.ts';
+import {aiView} from './ai.ts';
 import {categoryLabels, reviewRows, scopeReview, statusLabel,planFor} from '../core/review-plan.ts';
 
 const act=(label:string,action:string,cls='secondary',ico?:string,attrs='')=>button(label,action,ico,cls,attrs);
 const nav=(label:string,page:Page,cls='secondary')=>act(label,'navigate',cls,undefined,'data-page="'+page+'"');
 const go=(label:string,page:Page,cls='secondary')=>nav(label,page,cls);
 const labels:Record<string,string>={overview:'전체 검사 결과',code:'변경된 내용',tests:'기능 검사',visual:'화면 변화 확인',behavior:'사용자 이용 기록',
-  issues:'발견된 문제',plan:'수정 조건',report:'검사 결과 보고서',recheck:'수정한 프로그램 다시 확인하기',settings:'설정',home:'처음 화면'};
+  issues:'발견된 문제',plan:'수정 조건',ai:'AI 심층 분석',report:'검사 결과 보고서',recheck:'수정한 프로그램 다시 확인하기',settings:'설정',home:'처음 화면'};
 export const friendlyVerdict={regression:'업데이트 후 발생한 오류',existing:'이전부터 있던 오류',resolved:'수정된 문제',pass:'정상 작동',blocked:'추가 확인 필요',incomparable:'추가 확인 필요'};
 const badge=(text:string,kind='neutral')=>'<span class="pill '+kind+'">'+esc(text)+'</span>';
 const pageHead=(title:string,desc:string,actions='')=>'<div class="easy-heading"><div><h1>'+esc(title)+'</h1><p>'+esc(desc)+'</p></div><div class="inline-actions">'+actions+'</div></div>';
@@ -144,12 +145,13 @@ function easyContent(s:ViewState):string {
   switch(s.page){case 'home':return landing(s);case 'overview':return results(s);case 'code':return code(s);case 'tests':return tests(s);
     case 'issues':return issues(s);case 'recheck':return recheckView(s);case 'report':return report(s);
     case 'plan':return repairPlanView(s.bundle,s.settings.before,s.settings.after,s.analysis);
-    case 'settings':return pageHead('설정','표시 방식과 작업 기록을 관리합니다.')+card('화면 모드','<p>상세 모드에서는 코드 줄, 실행 기록, 화면 비교와 환경 설정을 볼 수 있습니다.</p>'+act('상세 모드로 전환','toggle-mode','primary','sliders'))+
+    case 'ai':return aiView(s);
+    case 'settings':return pageHead('설정','표시 방식과 작업 기록을 관리합니다.')+card('AI 연결',nav('AI 연결 설정','ai'))+card('화면 모드','<p>상세 모드에서는 코드 줄, 실행 기록, 화면 비교와 환경 설정을 볼 수 있습니다.</p>'+act('상세 모드로 전환','toggle-mode','primary','sliders'))+
       card('작업 기록',act('프로젝트 관리','projects','secondary','folder')+act('백업 복원','restore-project','secondary','upload'));
     default:return pageHead(labels[s.page]??'검사','')+act('상세 모드에서 열기','toggle-mode','primary','sliders');}
 }
 export function easyShell(s:ViewState) {
-  const navItems:Page[]=['overview','code','tests','issues','plan','recheck','report'];
+  const navItems:Page[]=['overview','code','tests','issues','plan','ai','recheck','report'];
   return '<div class="easy-app"><header class="easy-top"><button class="easy-brand" data-action="go-home">'+mark+'<span><strong>PatchScope</strong><small>프로그램 업데이트 검증실</small></span></button>'+
     '<div class="easy-top-actions">'+act('사용 방법','help','quiet','file')+act('예시 파일','download-example','quiet','download')+act('설정','go-settings','quiet','settings')+'</div></header>'+
     (s.page!=='home'&&s.bundle?'<div class="easy-workbar"><span class="work-name">'+icon('folder')+' '+esc(s.bundle.project.name)+'</span><nav aria-label="검사 메뉴">'+navItems.map(p=>

@@ -1,0 +1,26 @@
+{
+  "at": "2026-12-22T13:18:40.985Z",
+  "scope": "의도적으로 잘못된 키로 모델 목록만 요청. 유효 키와 코드 미사용",
+  "results": [
+    {
+      "provider": "openai",
+      "status": 401,
+      "message": "API 키를 확인하세요."
+    },
+    {
+      "provider": "gemini",
+      "status": 400,
+      "message": "요청 형식 또는 모델 설정을 확인하세요."
+    },
+    {
+      "provider": "anthropic",
+      "status": 401,
+      "message": "API 키를 확인하세요."
+    },
+    {
+      "provider": "compatible",
+      "status": 401,
+      "message": "API 키를 확인하세요."
+    }
+  ]
+}

@@ -375,3 +375,15 @@ pre {font:12px/1.6 Consolas,"Cascadia Code",monospace;background:var(--sub);bord
 .feature-row .inline-actions {margin-top:8px}
 [data-feature-search] {min-width:150px;flex:1}
 @media(max-width:680px){.profile-grid{grid-template-columns:1fr}.feature-row-main{flex-direction:column}.feature-row-main select{max-width:100%;width:100%}}
+
+.ai-panel {overflow-wrap:anywhere}
+.ai-panel textarea {width:100%;min-height:90px;resize:vertical}
+.ai-panel textarea[readonly] {font-family:ui-monospace,monospace;font-size:12px}
+.ai-panel details {margin:12px 0}
+.ai-panel summary {cursor:pointer;font-weight:650}
+.ai-message {border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+.ai-text,.ai-edit pre {white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-message .btn {margin:4px}
+.ai-edit pre {max-height:360px;overflow:auto;padding:12px;background:var(--sub);border:1px solid var(--line);border-radius:8px}
+.ai-edit pre .added {background:#d6efdc;color:#173d25}
+.ai-edit pre .removed {background:#f8dcd6;color:#60221b;text-decoration:line-through}
