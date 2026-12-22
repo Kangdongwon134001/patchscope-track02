@@ -1,3 +1,4 @@
+import {openPreview} from './helpers/preview.mjs';
 import {zipSync,strToU8} from 'fflate';
 import {navigate} from './helpers/navigate.mjs';
 import {preview} from 'vite';
@@ -26,19 +27,20 @@ async function shot(screen){
 }
 try {
   await p.goto(url,{waitUntil:'networkidle'});await shot('01-home');
-  await p.setViewportSize({width:768,height:1024});
-  const menu=p.locator('.mobile-menu');await menu.click();
-  assert.equal(await menu.getAttribute('aria-expanded'),'true');
-  await p.keyboard.press('Escape');assert.equal(await menu.getAttribute('aria-expanded'),'false');
-  await p.setViewportSize({width:1440,height:900});checks.push({tabletMenu:'pass'});
   await act('new-project').click();await shot('02-register');await dlg().locator('[data-action="close-modal"]').first().click();
-  await p.locator('[data-action="preview-example"][data-id="onbit"]').last().click();
+  await openPreview(p);
   await dlg().locator('[data-preview-version="1"]').selectOption('partial');
   const left=p.frameLocator('[data-preview-frame="0"]'),right=p.frameLocator('[data-preview-frame="1"]');
   await left.locator('[data-action="start"]').click();await left.locator('[data-action="stop"]').click();await left.locator('[data-action="start"]').waitFor();
   await right.locator('[data-action="start"]').click();await right.locator('[data-action="stop"]').click();
   await shot('03-preview');
   await dlg().locator('[data-action="load-experience"]').click();await idle();
+  await p.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
+  await p.setViewportSize({width:768,height:1024});
+  const menu=p.locator('.mobile-menu');await menu.click();
+  assert.equal(await menu.getAttribute('aria-expanded'),'true');
+  await p.keyboard.press('Escape');assert.equal(await menu.getAttribute('aria-expanded'),'false');
+  await p.setViewportSize({width:1440,height:900});checks.push({tabletMenu:'pass'});
   const selected=await p.locator('[data-change="after"] option:checked').innerText();
   assert.match(selected,/C-1/);checks.push({selected});
   await shot('04-results');await nav('code');await shot('05-code');
@@ -57,18 +59,24 @@ try {
   await p.reload({waitUntil:'networkidle'});await idle();
   await p.getByText('검사한 기능이 모두 정상적으로 작동했습니다.',{exact:true}).waitFor({timeout:60000});
   assert.match(await fixed.locator('option:checked').innerText(),/C-2/);checks.push({reload:'pass'});
-  await act('go-home').click();await p.locator('[data-action="preview-example"][data-id="onbit"]').last().click();
+  await act('go-home').click();await openPreview(p);
   await dlg().locator('[data-action="load-example-default"]').click();await idle();
   await nav('plan');await shot('10-plan');await nav('issues');
   await p.locator('[data-action="request-issue"][data-key="test:q-stop"]').first().click();
   if(await dlg().getByText('유지할 기능을 확인하시겠어요?').isVisible())await dlg().locator('[data-action="confirm-no-keep"]').click();
+  if(!await dlg().locator('[data-change="request-code"]').isVisible()){
+    const details=dlg().locator('[data-change="request-code"]').locator('xpath=ancestor::details[1]');
+    if(await details.count()&&!await details.evaluate(e=>e.open))await details.locator('summary').click();
+  }
   await dlg().locator('[data-change="request-code"]').check();
   await dlg().locator('[data-action="regenerate-request"]').click();
   const prompt=await dlg().locator('[name="request-text"]').inputValue();
   assert.match(prompt,/관련|확인된 변경 사항/);assert.match(prompt,/유지할 기존 기능/);assert.match(prompt,/새롭게 추가한 기능/);
   await shot('11-request');await dlg().locator('[data-action="copy-request"]').click();
   assert.equal((await p.evaluate(()=>navigator.clipboard.readText())).replace(/\r\n/g,'\n'),prompt);
-  const [download]=await Promise.all([p.waitForEvent('download'),dlg().locator('[data-action="save-request-txt"]').click()]);
+  const save=dlg().locator('[data-action="save-request-txt"]');
+  if(!await save.isVisible()){const details=save.locator('xpath=ancestor::details[1]');await details.locator('summary').click();}
+  const [download]=await Promise.all([p.waitForEvent('download'),save.click()]);
   assert.match(download.suggestedFilename(),/\.txt$/);checks.push({copyAndDownload:'pass'});
   await dlg().locator('[data-action="close-modal"]').first().click();
   await nav('ai');await shot('12-ai');await nav('report');await shot('13-report');
@@ -84,8 +92,9 @@ try {
     await dlg().locator('[data-pair-file="'+side+'"]').setInputFiles({name:side+'.zip',mimeType:'application/zip',buffer:bytes});
   }
   await dlg().getByRole('button',{name:'변경된 부분 확인하기'}).click();await idle();await nav('plan');
-  const feature=p.locator('[data-feature-row]:visible').first();
-  await feature.locator('[data-action="edit-feature"]').click();await dlg().locator('[name="name"]').fill('장바구니 합계 계산');
+  if(await p.locator('[data-action="advanced-plan"]').isVisible())await p.locator('[data-action="advanced-plan"]').click();
+  await p.getByRole('button',{name:'기능 직접 추가'}).waitFor({timeout:15000});
+  await act('add-feature').click();await dlg().locator('[name="name"]').fill('장바구니 합계 계산');
   await dlg().getByRole('button',{name:'저장',exact:true}).click();
   await act('manual-issue').click();await dlg().locator('[name="feature-choice"]').selectOption({label:'장바구니 합계 계산'});
   for(const [n,v] of Object.entries({part:'합계 표시',expected:'2개에 100원씩이면 200원',actual:'102원이 표시됨',steps:'수량 2 입력\n합계 확인'}))

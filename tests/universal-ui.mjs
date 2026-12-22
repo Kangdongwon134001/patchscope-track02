@@ -18,6 +18,12 @@ const upload=async(f,v,side)=>dlg().locator('[data-pair-file="'+side+'"]').setIn
 const wait=async()=>p.locator('.progress-text').waitFor({state:'hidden',timeout:60000});
 const nav=page=>navigate(p,page);
 const check=async(name,fn)=>{await fn();results.push({name,pass:true});console.log('통과 · '+name);};
+const showProfile=async()=>{
+  await p.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
+  const summary=p.getByText('프로젝트 구조 상세 보기',{exact:true});
+  if(!await summary.locator('xpath=..').evaluate(e=>e.open))await summary.click();
+  await p.getByRole('heading',{name:'프로젝트 구조 분석'}).waitFor();
+};
 p.on('pageerror',e=>errors.push(e.message));
 try {
   await p.goto(url,{waitUntil:'networkidle'});
@@ -27,7 +33,7 @@ try {
       await act('new-project').first().click();await dlg().locator('[name="name"]').fill('독립 검증 '+f.id);
       await upload(f,'A','before');await upload(f,'B','after');
       await dlg().getByRole('button',{name:'변경된 부분 확인하기'}).click();await wait();
-      await p.getByRole('heading',{name:'프로젝트 구조 분석'}).waitFor({timeout:60000});
+      await showProfile();
       if(evidence)await p.locator('.toast').waitFor({state:'hidden',timeout:10000});
       assert.match(await p.locator('.project-profile').innerText(),new RegExp(f.language.replace('+','\\+')));
       if(evidence)await p.locator('.project-profile').screenshot({path:path.join(evidence,f.id+'-profile.png')});
@@ -50,7 +56,7 @@ try {
       await dlg().locator('[name="steps"]').fill('4 입력\n결과 확인');
       await dlg().locator('[name="errorMessage"]').fill('계산값 불일치');
       await dlg().getByRole('button',{name:'관련 변경 코드 찾기'}).click();
-      await act('request-issue').filter({hasText:'AI 수정 요청서 만들기'}).first().click();
+      await act('request-issue').first().click();
       const prompt=await dlg().locator('[name="request-text"]').inputValue();
       if(evidence)await dlg().screenshot({path:path.join(evidence,f.id+'-request.png')});
       assert.match(prompt,new RegExp('독립 검증 '+f.id));
@@ -75,7 +81,7 @@ try {
     const selectProject=async name=>{
       await act('projects').first().click();
       await dlg().locator('[data-action="select-project"]').filter({hasText:name}).click();
-      await p.getByRole('heading',{name:'프로젝트 구조 분석'}).waitFor({timeout:60000});
+      await navigate(p,'overview');await showProfile();
       await nav('plan');await p.locator('[data-feature-row]').first().waitFor();
     };
     await selectProject('독립 검증 '+fixtures[0].id);
@@ -99,7 +105,7 @@ try {
       await dlg().locator('[data-action="pair-paste-load"][data-side="'+side+'"]').click();
     }
     await dlg().getByRole('button',{name:'변경된 부분 확인하기'}).click();await wait();
-    await p.getByRole('heading',{name:'프로젝트 구조 분석'}).waitFor();
+    await showProfile();
     await nav('plan');assert.match(await p.locator('[data-feature-row]').first().innerText(),/calculate|계산/);
   });
   assert.deepEqual(errors,[]);

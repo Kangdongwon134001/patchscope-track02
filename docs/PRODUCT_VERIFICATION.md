@@ -1,4 +1,4 @@
-# PatchScope 3.2 검증 기록
+# PatchScope 검증 기록
 
 ## 범위
 
@@ -30,11 +30,15 @@ C1은 원래 오류를 고친 후 추가 기능을 제거한 시험본이다. C2
 
 `npm run test:viewports`는 10개 화면 크기에서 가로 넘침, 수정 조건과 대화상자 접근을 확인하고 데스크톱·모바일에서 axe 검사를 실행한다. 뒤로·앞으로 이동도 확인한다. [화면 크기 결과](../evidence/product/viewports.json)
 
-`npm run capture:product`로 실제 화면을 저장한다. [수정 전](../evidence/product/before/)과 [수정 후](../evidence/product/)의 같은 크기 화면을 비교할 수 있다. C1·C2 화면은 `test:product`에 `PATCHSCOPE_EVIDENCE` 경로를 지정하면 저장한다.
+`npm run test:simplified`는 첫 화면, 두 버전의 직접 조작, 문제 저장, 수정 요청서와 C-1·C-2 결과, 별도 Python 프로젝트 등록을 확인한다. `npm run capture:simplified`로 현재 화면을 저장한다. 공개 사이트는 `PATCHSCOPE_URL`로 지정한다. 검사 결과는 `PATCHSCOPE_EVIDENCE`로 저장 위치를 지정할 수 있다.
+
+[모의 조작 비교](../evidence/experience/efficiency.json)는 페이지 이동, 클릭, 입력, 선택만 센다. 준비와 설치, 결과 읽기, 코드 검토, 실제 작업 시간은 측정하지 않는다.
 
 ## API 연결
 
 공식 모델 목록과 생성 API 형식을 검토했다. 연결 테스트는 모델 목록을 확인하며 생성 권한은 실제 요청에서 확인한다. 테스트용 모의 응답은 유료 API 연결 성공의 근거가 아니다.
+
+[실제 공급자 인증 거부 검사](../evidence/ai-network-verification.json)는 의도적으로 잘못된 키를 사용했다. 유효한 개인 키의 생성 응답은 검증하지 않았다.
 
 - [OpenAI API](https://platform.openai.com/overview)
 - [Gemini 모델 목록](https://ai.google.dev/api/models) 및 [콘텐츠 생성](https://ai.google.dev/api/generate-content)

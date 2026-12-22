@@ -1,3 +1,4 @@
+import {openPreview} from './helpers/preview.mjs';
 import {navigate,routeLink} from './helpers/navigate.mjs';
 import {chromium} from 'playwright';
 import {createServer} from 'vite';
@@ -21,9 +22,9 @@ const nav=n=>navigate(p,n);
 const shot=async n=>{if(process.env.PATCHSCOPE_EVIDENCE)await p.screenshot({path:path.join(out,n+'.png'),animations:'disabled'});};
 try {
   await p.goto(origin,{waitUntil:'networkidle'});
-  await p.getByRole('heading',{name:/하나를 고쳤더니 다른 기능이/}).waitFor();
+  await p.getByRole('heading',{name:/프로그램을 수정한 뒤/}).waitFor();
   await shot('01-home');
-  await p.locator('[data-action="preview-example"][data-id="onbit"]').last().click();
+  await openPreview(p);
   await dlg().waitFor();
   for(const side of ['0','1']){
     const frame=p.frameLocator('[data-preview-frame="'+side+'"]');
@@ -32,7 +33,7 @@ try {
   }
   await shot('02-preview');
   await dlg().locator('[data-action="load-experience"]').click();
-  await p.getByRole('heading',{name:'전체 검사 결과'}).waitFor({timeout:60000});
+  await p.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
   await p.getByText('선택한 버전과 저장된 검사 결과를 불러왔습니다.',{exact:true}).waitFor();
   await nav('plan');
   await p.getByRole('heading',{name:/어떤 부분을 고치고 무엇을 유지/}).waitFor();

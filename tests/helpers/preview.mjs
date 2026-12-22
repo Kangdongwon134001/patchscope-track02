@@ -1,0 +1,15 @@
+import {navigate} from './navigate.mjs';
+export async function openPreview(page){
+  const dialog=page.locator('dialog[open]');
+  if(await dialog.isVisible())await dialog.locator('[data-action="close-modal"]').first().click();
+  await navigate(page,'home');
+  await page.locator('[data-action="guided-experience"]').click();
+  await page.locator('dialog[open] [data-action="guide-skip"]').click();
+  await page.locator('.progress-text').waitFor({state:'hidden',timeout:60000});
+  await page.getByRole('heading',{name:/^(변경 내용|전체 검사 결과)$/}).waitFor({timeout:60000});
+  await navigate(page,'project');
+  await page.getByText('Memora 버전 직접 체험',{exact:true}).click();
+  const details=page.locator('.product-main details').filter({hasText:'Memora 버전 직접 체험'}).first();
+  await details.locator('[data-action="preview-example"]').click();
+  await page.locator('dialog[open] [data-preview-frame="0"]').waitFor();
+}

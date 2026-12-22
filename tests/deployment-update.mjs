@@ -20,17 +20,17 @@ try {
     await dlg().locator('[data-action="pair-paste-load"][data-side="'+side+'"]').click();
   }
   await dlg().getByRole('button',{name:'변경된 부분 확인하기'}).click();
-  await page.getByRole('heading',{name:'전체 검사 결과'}).waitFor();
+  await page.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
   await page.locator('.progress-text').waitFor({state:'hidden'});
   assert.equal(new URL(page.url()).search,'');
   await page.unroute('**/build-info.json?*');
   await Promise.all([page.waitForNavigation({waitUntil:'networkidle'}),banner.getByRole('button',{name:'새 버전 열기'}).click()]);
   // Reload can restore the current workspace route directly or show the home resume action.
-  const restored=page.locator('.project-switch,.resume-bar').first();await restored.waitFor();
+  const restored=page.locator('.context-project,.resume-bar,.product-hero').first();await restored.waitFor();
   assert.match(await restored.innerText(),/갱신 보존 시험/);
   const resume=page.getByRole('button',{name:'작업 계속하기'});
   if(await resume.isVisible())await resume.click();
-  await page.locator('.project-switch').waitFor();
+  await page.locator('.context-project').waitFor();
   assert.equal(new URL(page.url()).search,'');
   assert.match(await page.locator('body').innerText(),/갱신 보존 시험/);
   await banner.waitFor({state:'hidden'});

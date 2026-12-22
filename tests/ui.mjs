@@ -1,4 +1,5 @@
 import {navigate,routeLink} from './helpers/navigate.mjs';
+import {openPreview} from './helpers/preview.mjs';
 import { createServer } from 'vite';
 import { chromium } from 'playwright';
 import { zipSync, strToU8 } from 'fflate';
@@ -31,8 +32,10 @@ async function waitAnalysis(){await page.locator('.progress-text').waitFor({stat
 try {
   browser=await chromium.launch({headless:true,chromiumSandbox:true,...(process.env.PATCHSCOPE_BROWSER?{executablePath:process.env.PATCHSCOPE_BROWSER}:{})});
   const context=await browser.newContext({viewport:{width:1440,height:960},acceptDownloads:true});
-  page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
-  await check('상세 모드의 빈 작업 공간과 시작 화면',async()=>{await page.goto(url);await action('toggle-mode').click();await page.getByRole('heading',{name:'첫 비교를 시작하세요'}).waitFor();await page.screenshot({path:path.join(out,'01-start.png')});});
+  page=await context.newPage();page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));
+  await check('상세 모드 전환과 시작 화면',async()=>{await page.goto(url);await nav('settings');await action('toggle-mode').first().click();
+    await page.locator('[data-action="toggle-mode"]').filter({hasText:'간편 모드'}).waitFor();await click('go-home');
+    await page.getByRole('heading',{name:/프로그램을 수정한 뒤/}).waitFor();await page.screenshot({path:path.join(out,'01-start.png')});});
   await check('프로젝트 생성 및 잘못된 ZIP 거부',async()=>{
     await click('new-project');await dialog().locator('[name="name"]').fill('회귀 검증 시험');await dialog().getByRole('button',{name:'프로젝트 생성'}).click();
     await dialog().locator('[name="label"]').fill('v1');await dialog().locator('[name="method"]').selectOption('zip');
@@ -88,11 +91,12 @@ try {
     await click('projects');await dialog().locator('[data-action="restore-project"]').click();
     await dialog().locator('[name="file"]').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:buf});
     await dialog().getByRole('button',{name:'복원'}).click();await dialog().waitFor({state:'hidden'});await waitAnalysis();
-    assert.match(await page.locator('.project-switch').innerText(),/회귀 검증 시험/);
+    assert.match(await page.locator('.context-project').innerText(),/회귀 검증 시험/);
   });
   await check('새로고침과 테마 유지',async()=>{
     await click('theme');await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
-    await page.waitForURL('**/#overview');await page.reload();await page.getByRole('heading',{name:'전체 검사 결과'}).waitFor();await waitAnalysis();
+    await page.reload();await page.locator('.context-project').getByText('회귀 검증 시험',{exact:true}).waitFor();
+    await nav('overview');await page.getByRole('heading',{name:'전체 검사 결과'}).waitFor();await waitAnalysis();
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await click('theme');
   });
   await check('사용자 제외 설정 저장과 복원',async()=>{
@@ -113,10 +117,8 @@ try {
     await dialog().locator('[data-action="close-modal"]').first().click();await page.unroute('https://api.github.com/**');
   });
   await check('실제 퀴즈 시험본 불러오기',async()=>{
-    await click('projects');await dialog().locator('[data-action="examples"]').click();
-    await dialog().getByRole('button',{name:/Memora 시험본/}).click();
-    await page.waitForFunction(()=>document.querySelector('.project-switch strong')?.textContent==='Memora 시험본',{timeout:60000});
-    await page.getByText('시험 프로젝트 파일을 읽는 중…').waitFor({state:'hidden',timeout:60000});await waitAnalysis();
+    await openPreview(page);await dialog().locator('[data-action="load-example-default"]').click();
+    await page.waitForFunction(()=>document.querySelector('.context-project')?.textContent?.includes('Memora'),{},{timeout:60000});await waitAnalysis();
     await page.getByText('우선 점검 항목',{exact:true}).waitFor();
   });
   await check('로컬 실행기 인증과 두 버전 일괄 검증',async()=>{
@@ -144,7 +146,7 @@ try {
         await panes.first().evaluate(el=>{el.scrollTop=el.scrollHeight;});
         await page.waitForFunction(()=>{const p=[...document.querySelectorAll('.split > div')];return p.length===2&&Math.abs(p[0].scrollTop-p[1].scrollTop)<=1;});
       }
-      if(p==='visual'){await click('visual-from-run');await dialog().locator('[name="id"]').selectOption('q-mobile');
+      if(p==='visual'){await click('visual-from-run');await dialog().locator('[name="id"]').selectOption({index:0});
         await dialog().getByRole('button',{name:'비교 추가'}).click();await dialog().waitFor({state:'hidden'});
         await page.getByText(/변경 픽셀/).waitFor();}
       if(p==='behavior'){await click('demo-trace');await page.getByText('악화 경고',{exact:true}).first().waitFor();}

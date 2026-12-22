@@ -33,7 +33,7 @@ function versionBar(s:ViewState) {
     (s.progress!==null?'':action('다시 분석','analyze','refresh','quiet'))+'</div>';
 }
 export function shell(s:ViewState) {
-  if(s.page==='home'||(s.settings.mode==='simple'&&s.page!=='visual'&&s.page!=='behavior'))return easyShell(s);
+  if(s.page==='home'||s.page==='project'||(s.settings.mode==='simple'&&s.page!=='visual'&&s.page!=='behavior'))return easyShell(s);
   return easyShell(s,versionBar(s)+'<div class="view">'+view(s)+'</div>');
 }
 function overview(s:ViewState) {
@@ -260,7 +260,7 @@ function view(s:ViewState):string {
     case 'ai':return aiView(s);
     case 'plan':return repairPlanView(s.bundle,s.settings.before,s.settings.after,s.analysis);
     case 'requests':return requestsView(s);
-    case 'home':return '';
+    case 'home':case 'project':return '';
   }
 }
 export function blankScenario():Scenario {

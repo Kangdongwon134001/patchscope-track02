@@ -1,4 +1,4 @@
-import {reviewRows} from './core/review-plan.ts';
+import {reviewRows,planFor} from './core/review-plan.ts';
 import './style.css';
 import {checkDeployment} from './core/deployment.ts';
 import { bundleSchema, newBundle, now, uid, versionSchema, scenarioSchema, runResultSchema, repairPlanSchema, safePath, conditionCategories, repairOptions, pairKey, featureReviewSchema, type ImportInventory, type Bundle, type Version, type Scenario, type Step, type RecordSource, type VisualPair } from './core/contracts.ts';
@@ -48,6 +48,7 @@ let stagedFiles:Version['files']|undefined, stagedOrigin='', stagedInventory:Imp
 let catalog:Example[]|undefined;
 let bridge:{port:number;token:string;versions:string[]}|undefined, bridgeRunning=false;
 let timerStart:number|undefined, timerInterval:ReturnType<typeof setInterval>|undefined, timerActions=0;
+let guide: {started:Set<number>;stopped:Set<number>}|undefined;
 let previewId:ExampleId|undefined, previewChoices:[ExampleVersion,ExampleVersion]=['before','fault'];
 let recording:{side:number;token:string;steps:{label:string;target:string}[]}|undefined;
 let requestKeys:string[]=[], guidedSteps:{action:'click'|'visible'|'text'|'goto';label:string;target?:string}[]=[];
@@ -123,13 +124,13 @@ function updatePlanSummary() {
     (String(data.get('notes')??'').trim()?items('추가 요청',[String(data.get('notes'))]):'');
 }
 async function listProjects() {
-  state.projects=(await db.projects.toArray()).map(b=>b.project).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+  state.projects=(await db.projects.toArray()).map(b=>({...b.project,stage:b.requestHistory.length?'수정 요청 작성':b.manualIssues.length?'문제 확인':b.versions.length>=2?'버전 비교':'등록 중'})).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
 }
 async function persist() {
   if (state.bundle) await saveProject(state.bundle);
   await saveSettings(state.settings); await listProjects();
 }
-function closeModal() {clearInterval(timerInterval);timerStart=undefined;timerActions=0;recording=undefined;
+function closeModal() {guide=undefined;clearInterval(timerInterval);timerStart=undefined;timerActions=0;recording=undefined;
   ++pairTokens.before;++pairTokens.after;pairLoading.before=false;pairLoading.after=false;
   if (modal) {modal.close();modal.remove();modal=undefined;} overlay.innerHTML='';}
 function showModal(title:string, body:string, wide=false) {
@@ -159,7 +160,7 @@ async function loadProject(id:string) {
   const pair=b.comparisonSelection;
   state.settings.before=pair&&b.versions.some(v=>v.id===pair.before)?pair.before:b.versions[0]?.id??'';
   state.settings.after=pair&&b.versions.some(v=>v.id===pair.after)?pair.after:b.versions[1]?.id??'';
-  state.selectedFile='';state.scenarioId='';state.visualId='';state.visualResult=undefined;state.error='';state.page='overview';
+  state.selectedFile='';state.scenarioId='';state.visualId='';state.visualResult=undefined;state.error='';state.page='project';
   state.recheck=b.reviewSelection;state.recheckAnalysis=undefined;state.analysis=undefined;
   bridge=undefined;state.bridgeConnected=false;++analysisToken;++recheckToken;++visualToken;
   closeModal(); await saveSettings(state.settings); await analyze(); render();
@@ -202,8 +203,7 @@ function projectModal() {
     button('내보내기','export-by-id','download','quiet','data-id="'+esc(p.id)+'"')+
     button('삭제','delete-project','trash','quiet','data-id="'+esc(p.id)+'"')+'</div>').join('');
   showModal('프로젝트 관리',modalBody(rows||'<p class="muted">저장된 프로젝트가 없습니다.</p>',
-    button('예시로 체험하기','examples-home','folder','quiet')+
-    (state.settings.mode==='detail'?button('상세 시험본 불러오기','examples','folder','quiet'):'')+
+
     (state.bundle?button('버전 관리','manage-versions','branch'):'')+
     button('백업 복원','restore-project','upload')+button('내 프로그램 검사하기','new-project','plus','primary')));
 }
@@ -359,11 +359,14 @@ function versionModal() {
     field('가져올 방식',select('method','folder',[['folder','프로젝트 폴더'],['zip','ZIP 파일'],['files','개별 파일'],['github','공개 GitHub 저장소'],['paste','소스코드 붙여넣기']],'data-change="import-method"'))+
     '<div data-import-area><div class="dropzone" data-drop="source">'+icon('upload',23)+'<span>폴더를 선택하거나 파일을 끌어 놓으세요.</span>'+
     '<label class="btn secondary">폴더 선택<input class="sr-only" type="file" name="source" webkitdirectory multiple data-input="source"></label></div></div>'+
-    '<div data-staged></div>'+messageBox,cancel()+submit('버전 저장')),true);
+    '<div data-staged></div>'+messageBox,cancel()+'<button class="btn primary" type="submit" data-version-save disabled>버전 저장</button>'),true);
+}
+function versionReady(ready:boolean) {
+  const save=modal?.querySelector<HTMLButtonElement>('[data-version-save]');if(save)save.disabled=!ready;
 }
 function importArea(method:string) {
   const area=modal?.querySelector<HTMLElement>('[data-import-area]'); if(!area)return;
-  stagedFiles=undefined;stagedOrigin='';stagedInventory=undefined;refs=undefined;
+  stagedFiles=undefined;stagedOrigin='';stagedInventory=undefined;refs=undefined;versionReady(false);
   const staged=modal?.querySelector('[data-staged]');if(staged)staged.innerHTML='';
   if(method==='paste') area.innerHTML=field('상대 파일 경로',input('paste-path','','placeholder="src/app.js"'))+
     field('소스코드','<textarea name="paste-text" rows="7"></textarea>')+button('코드 불러오기','version-paste-load','code');
@@ -377,7 +380,7 @@ function importArea(method:string) {
 }
 async function stageSource(files:File[], method:string) {
   if (!files.length)return;
-  stagedFiles=undefined;modalMessage('파일을 읽는 중입니다.');
+  stagedFiles=undefined;versionReady(false);modalMessage('파일을 읽는 중입니다.');
   try {
     const progress=(n:number)=>modalMessage(n+'개 파일 처리 중');
     const patterns=parseExcludes(state.settings.excludePatterns);
@@ -390,6 +393,7 @@ async function stageSource(files:File[], method:string) {
 }
 function showStaged() {
   if(!stagedFiles)return;
+  versionReady(true);
   const info=projectInfo(stagedFiles), box=modal?.querySelector<HTMLElement>('[data-staged]');
   if(box)box.innerHTML='<div class="import-summary"><strong>'+icon('check',16)+' '+stagedFiles.length+'개 파일 준비</strong><p>'+
     esc(info.languages.slice(0,5).map(([l,n])=>l+' '+n).join(' · '))+'</p><small>진입점 '+esc(info.entries.slice(0,4).join(', ')||'확인되지 않음')+
@@ -411,7 +415,7 @@ async function lookupGithub() {
 }
 async function loadGithub() {
   const fd=new FormData(modal!.querySelector('form')!), repo=String(fd.get('repo')??''), ref=String(fd.get('ref')??'');
-  stagedFiles=undefined;modalMessage('공개 파일을 읽는 중입니다.');
+  stagedFiles=undefined;versionReady(false);modalMessage('공개 파일을 읽는 중입니다.');
   try {stagedInventory=undefined;stagedFiles=await importGithub(repo,ref,state.settings.includeGenerated,n=>modalMessage(n+'개 파일 처리 중'),parseExcludes(state.settings.excludePatterns),v=>{stagedInventory=v;});
     if(!stagedFiles.some(f=>f.text!==undefined)){stagedFiles=undefined;throw Error('읽을 수 있는 소스가 없습니다.');}
     stagedOrigin='GitHub · '+repo+' @ '+ref;showStaged();}
@@ -422,7 +426,7 @@ async function exampleModal() {
   try {
     if(!catalog) {const r=await fetch(new URL('examples/catalog.json',document.baseURI));if(!r.ok)throw Error('시험 목록을 읽지 못했습니다.');catalog=await r.json();}
     const box=modal!.querySelector<HTMLElement>('[data-catalog]')!;
-    box.innerHTML=catalog!.map(c=>'<button class="catalog-row" data-action="load-example" data-id="'+esc(c.id)+'">'+icon('folder')+
+    box.innerHTML=catalog!.filter(c=>c.id==='onbit').map(c=>'<button class="catalog-row" data-action="load-example" data-id="'+esc(c.id)+'">'+icon('folder')+
       '<span><strong>'+esc(c.name)+'</strong><small>'+esc(c.description)+'</small></span>'+icon('arrow')+'</button>').join('');
   }catch(e){modalMessage(errText(e),true);}
 }
@@ -563,7 +567,7 @@ function featureCheckModal(id:string) {
     '<p class="muted">직접 확인한 결과로 저장합니다. 코드 분석 결과와 구분됩니다.</p>'+messageBox,cancel()+submit('검사 기록 저장')));
 }
 function experienceChooser(downloads=false) {
-  showModal(downloads?'예시 파일 받기':'예시로 체험하기',modalBody('<div class="download-list">'+experiences.map(x=>
+  showModal(downloads?'예시 파일 받기':'예시로 체험하기',modalBody('<div class="download-list">'+experiences.filter(x=>x.id==='onbit').map(x=>
     button(x.name,downloads?'download-example':'preview-example',downloads?'download':'play','secondary','data-id="'+x.id+'"')).join(' ')+'</div>'));
 }
 function downloadExample(id:string) {
@@ -579,8 +583,47 @@ async function refreshPreview(side:number) {
   if(!previewId||!modal)return;
   const d=modal, frame=d.querySelector<HTMLIFrameElement>('[data-preview-frame="'+side+'"]');if(!frame)return;
   const token=uid();frame.dataset.token=token;
-  try {const html=await previewHtml(previewId,previewChoices[side],token);if(frame.isConnected&&frame.dataset.token===token)frame.srcdoc=html;}
-  catch(e){modalMessage(errText(e),true);}
+  const pane=frame.closest('.guide-pane');pane?.classList.add('is-loading');
+  frame.onload=()=>{if(frame.dataset.token===token)pane?.classList.remove('is-loading');};
+  try {const html=await previewHtml(previewId,previewChoices[side],token);if(frame.isConnected&&frame.dataset.token===token)frame.srcdoc=guide?html.replace('</head>','<style> .header{min-height:48px!important;padding:6px 14px!important} .header nav,.footer,.pagehead,.game-library,.feature-note{display:none!important} #main{padding:10px 12px!important;margin:0!important;max-width:none!important} .game-shell{gap:0!important} .play-feature{display:grid!important;grid-template-columns:100px minmax(0,1fr)!important;min-height:0!important;padding:12px!important;gap:12px!important;align-items:start!important} .feature-visual{min-height:0!important;height:88px!important} .feature-visual svg{width:100%!important;height:100%!important} .feature-copy h2{font-size:1.25rem!important} .feature-copy p{font-size:.9rem!important} .feature-actions{display:flex!important;flex-wrap:wrap!important;gap:7px!important;margin-top:8px!important} .play-board{padding:12px!important} .controlbar{display:flex!important;flex-wrap:wrap!important} @media(max-width:360px){.play-feature{grid-template-columns:1fr!important}.feature-visual{display:none!important}} </style></head>'):html;}
+  catch(e){pane?.classList.remove('is-loading');modalMessage(errText(e),true);}
+}
+function updateGuide() {
+  if(!guide||!modal)return;
+  const message=modal.querySelector<HTMLElement>('[data-guide-status]'),next=modal.querySelector<HTMLButtonElement>('[data-action="guide-next"]');
+  const started=guide.started.size, stopped=guide.stopped.size;
+  if(message)message.textContent=started<2?'두 화면에서 시작하기를 눌러 보세요. ('+started+'/2)':
+    stopped<2?'이제 양쪽에서 그만하기를 눌러 보세요. ('+stopped+'/2)':
+    '두 화면이 어떻게 달라졌는지 확인한 뒤 문제를 기록하세요.';
+  if(next)next.disabled=stopped<2;
+}
+async function guidedExperience() {
+  previewId='onbit';previewChoices=['before','fault'];
+  const panes=[0,1].map(side=>'<section class="guide-pane"><div class="guide-pane-head"><span class="guide-version">'+(side===0?'A':'B')+
+    '</span><div><strong>'+(side===0?'기존 프로그램':'업데이트한 프로그램')+'</strong><small>'+(side===0?'수정 전':'새 기능을 추가한 뒤')+'</small></div></div>'+
+    '<iframe title="Memora '+(side===0?'기존 프로그램':'업데이트한 프로그램')+'" sandbox="allow-scripts allow-forms" referrerpolicy="no-referrer" data-preview-frame="'+side+'"></iframe></section>').join('');
+  showModal('Memora 비교 체험',modalBody('<p class="guide-intro">물병 정렬에 기능을 추가한 뒤 그만하기가 작동하지 않는 상황을 준비했습니다. 두 화면에서 같은 버튼을 눌러 보세요.</p>'+
+    '<div class="guide-instruction" role="status"><span>'+icon('play',18)+'</span><strong data-guide-status>두 화면에서 시작하기를 눌러 보세요.</strong></div>'+
+    '<div class="guide-grid">'+panes+'</div><details class="product-details"><summary>Memora 시험용 파일</summary><div class="download-list">'+
+      [['before.zip','A · 기존 프로그램'],['fault.zip','B · 업데이트한 프로그램'],['partial.zip','C-1 · 일부 기능 누락'],['fixed.zip','C-2 · 수정 완료'],
+       ['scenarios.json','검사할 동작'],['expected.json','기대 결과'],['guide.md','사용 안내']].map(([file,label])=>
+        '<a href="'+esc(experienceUrl('onbit',file))+'" download><span>'+esc(label)+'</span>'+icon('download')+'</a>').join('')+
+      '</div></details><p class="muted">직접 조작한 내용은 이 체험의 진행 안내에만 사용됩니다.</p>',
+    button('다시 시작','guide-restart','refresh','quiet')+button('안내 건너뛰기','guide-skip','arrow','secondary')+
+    '<button type="button" class="btn primary" data-action="guide-next" disabled>문제 확인하기</button>'),true);
+  modal?.classList.add('guided-modal');guide={started:new Set(),stopped:new Set()};
+  await Promise.all([refreshPreview(0),refreshPreview(1)]);
+}
+async function guideProblem() {
+  await openExperience('onbit');
+  manualIssueModal();
+  const form=modal?.querySelector<HTMLFormElement>('[data-form="manual-issue"]');if(!form)return;
+  const values:Record<string,string>={feature:'물병 정렬',part:'그만하기 버튼',expected:'그만하기를 누르면 시작 화면으로 돌아갑니다.',
+    actual:'그만하기를 눌러도 게임 화면에 그대로 남습니다.',steps:'물병 정렬에서 시작하기를 누릅니다.'+String.fromCharCode(10)+'그만하기를 누릅니다.'};
+  for(const [key,value] of Object.entries(values)){
+    const el=form.elements.namedItem(key);if(el instanceof HTMLInputElement||el instanceof HTMLTextAreaElement)el.value=value;
+  }
+  const detail=form.querySelector('p');if(detail)detail.textContent='체험용 문제 내용을 채웠습니다. 직접 확인한 현상에 맞게 수정한 뒤 저장하세요.';
 }
 async function previewExample(id:string) {
   const item=exampleInfo(id);previewId=item.id;previewChoices=['before','fault'];
@@ -624,16 +667,18 @@ function requestModal(keys:string[],includeCode=false,confirmed=false) {
 }
 function requestEditor(text:string,generated:boolean,includeCode=false) {
   requestTemplate=text;
-  showModal('AI 수정 요청서 만들기',modalBody('<p>내용과 민감정보를 검토한 뒤 복사하거나 저장하세요. 요청서는 AI에 자동으로 전송되지 않습니다.</p>'+
-    (generated?button('수정 범위와 유지 조건 조정','open-plan','sliders','secondary'):'')+
-    (generated?'<div class="request-options"><label class="check-field"><input type="checkbox" data-change="request-code" '+(includeCode?'checked':'')+'> 관련 코드 발췌 포함</label>'+
+  showModal('AI 수정 요청서',modalBody('<p>내용을 확인하고 필요한 부분을 편집하세요. 요청서는 AI에 자동으로 전송되지 않습니다.</p>'+
+    '<textarea class="request-text" name="request-text" aria-label="수정 요청 내용">'+esc(text)+'</textarea>'+
+    '<p class="muted">공유 전에 코드와 개인정보를 확인하세요.</p>'+
+    (generated?'<details class="product-details"><summary>요청서 설정</summary><div class="request-options"><label class="check-field"><input type="checkbox" data-change="request-code" '+(includeCode?'checked':'')+'> 관련 코드 발췌 포함</label>'+
       field('코드 범위',select('request-radius','2',[['2','관련 위치 주변 2줄'],['12','관련 위치 주변 12줄']],'data-change="request-radius"'))+
-      button('선택한 범위로 다시 만들기','regenerate-request','refresh','quiet')+'</div>':'')+
-    '<p class="muted">인증정보를 일부 가립니다. 공유하기 전에 코드와 개인정보를 직접 확인하세요.</p>'+
-    '<textarea class="request-text" name="request-text" aria-label="수정 요청 내용">'+esc(text)+'</textarea><div data-modal-message role="status"></div>',
-    button('요청서 기록 저장','store-request','clock','secondary')+button('TXT 저장','save-request-txt','download','secondary')+button('Markdown 저장','save-request-md','download','secondary')+button('복사','copy-request','copy','primary')),true);
-  const body=modal?.querySelector('.modal-body');
-  body?.insertAdjacentHTML('beforeend','<details class="request-preview"><summary>요청서 미리보기</summary><pre data-request-preview>'+esc(text)+'</pre></details>');
+      button('선택한 범위로 다시 만들기','regenerate-request','refresh','secondary')+
+      button('수정 조건 조정','open-plan','sliders','quiet')+'</div></details>':'')+
+    '<details class="product-details"><summary>파일 및 기록 저장</summary><div class="inline-actions">'+
+      button('요청서 기록 저장','store-request','clock','secondary')+button('TXT 저장','save-request-txt','download','secondary')+
+      button('Markdown 저장','save-request-md','download','secondary')+'</div></details>'+
+    '<div data-modal-message role="status"></div>',
+    button('닫기','close-modal',undefined,'quiet')+button('요청서 복사','copy-request','copy','primary')),true);
 }
 function regenerateRequest(force=false) {
   const b=state.bundle, el=modal?.querySelector<HTMLTextAreaElement>('[name="request-text"]');if(!b||!el||!requestKeys.length)return;
@@ -853,6 +898,10 @@ async function handleAction(el:HTMLElement) {
   app.querySelector('.product-shell')?.classList.remove('nav-open');
   app.querySelector('.mobile-menu')?.setAttribute('aria-expanded','false');
   const workspace=app.querySelector<HTMLElement>('.product-workspace');if(workspace)workspace.inert=false;
+  if(a==='content-tab') {
+    const tab=el.dataset.id;if(tab==='features'||tab==='files'||tab==='code'){state.contentTab=tab;render();}return;
+  }
+  if(a==='advanced-plan'||a==='simple-plan'){state.advancedPlan=a==='advanced-plan';render();return;}
   if(a==='navigate') {const p=el.dataset.page as Page;if(pages.some(x=>x[0]===p)){
     if(p!=='recheck'&&state.recheckBusy){recheckController?.abort();++recheckToken;state.recheckBusy=false;}
     state.page=p;render();if(p==='recheck')await refreshRecheck();}return;}
@@ -883,6 +932,13 @@ async function handleAction(el:HTMLElement) {
       if(issuesFor(b,sel.fault,sel.fixed,state.analysis).some(i=>i.key==='test:'+row.id))requestModal(['test:'+row.id]);
       else {state.page='plan';render();tell('문제가 있는 기능의 현상을 직접 기록해 주세요.');}
       break;
+    }
+    case 'recheck-preset': {
+      const b=state.bundle;if(!b||b.project.exampleId!=='onbit')break;
+      const fixed=b.versions.find(v=>v.label.startsWith(id==='partial'?'C-1':'C-2'));
+      if(!fixed)break;
+      state.recheck={normal:b.versions[0].id,fault:b.versions[1].id,fixed:fixed.id};
+      b.reviewSelection=state.recheck;await persist();await refreshRecheck();break;
     }
     case 'cancel-recheck':recheckController?.abort();++recheckToken;state.recheckBusy=false;render();tell('재검사를 취소했습니다.');break;
     case 'refresh-recheck':await refreshRecheck();break;
@@ -915,11 +971,13 @@ async function handleAction(el:HTMLElement) {
       if(f){f.excluded=a==='exclude-feature';await persist();render();}break;
     }
     case 'edit-manual-issue':manualIssueModal(id);break;
-    case 'open-plan':closeModal();state.page='plan';render();break;
+    case 'open-plan':closeModal();state.advancedPlan=false;state.page='plan';render();break;
     case 'delete-manual-issue':confirmDelete('manual',id);break;
-    case 'examples-home':experienceChooser();break;
+    case 'guided-experience':case 'examples-home':case 'guide-restart':await guidedExperience();break;
+    case 'guide-next':await guideProblem();break;
+    case 'guide-skip':await openExperience('onbit');state.page='overview';render();break;
     case 'preview-example':await previewExample(id);break;
-    case 'download-example':downloadExample(id);break;
+    case 'download-example':downloadExample(id||'onbit');break;
     case 'load-experience':await openExperience(exampleInfo(id).id,'selected',[...previewChoices]);break;
     case 'load-example-default':await openExperience(exampleInfo(id).id,'default');break;
     case 'load-example-full':await openExperience(exampleInfo(id).id,'full');break;
@@ -988,10 +1046,10 @@ async function handleAction(el:HTMLElement) {
     case 'detail-code':case 'detail-file':state.settings.mode='detail';state.page='code';
       if(a==='detail-file'){state.selectedFile=el.dataset.path??'';state.diffPage=0;closeModal();}await saveSettings(state.settings);render();break;
     case 'help':showModal('사용 방법',modalBody(
-      '<h3>예시 프로그램 체험</h3><ol class="help-steps"><li>예시 프로그램으로 체험하기에서 Memora를 고릅니다. 양쪽에서 시작하기와 그만하기를 눌러 봅니다.</li>'+
-      '<li>저장된 검사 결과 보기에서 변경된 내용과 발견된 문제를 확인합니다. 오른쪽을 수정 완료로 바꿔 같은 동작을 확인할 수 있습니다.</li>'+
-      '<li>AI 수정 요청서 만들기에서 내용을 편집하고 복사합니다. 필요하면 관련 코드 발췌 포함을 선택하세요.</li>'+
-      '<li>요청서와 수정 대상 소스를 원하는 AI에 직접 전달합니다. 수정한 버전은 다시 등록해 검사하고 결과를 저장합니다.</li></ol>'+
+      '<h3>Memora 예시 체험</h3><ol class="help-steps"><li>첫 화면에서 예시로 체험하기를 누르고 양쪽의 시작하기와 그만하기를 눌러 봅니다.</li>'+
+      '<li>문제 확인하기에서 실제 현상과 기대한 결과를 확인하고 저장합니다.</li>'+
+      '<li>수정 요청에서 유지할 기능을 고른 뒤 AI 수정 요청서 만들기를 누릅니다.</li>'+
+      '<li>요청서를 복사해 원하는 AI에 직접 전달합니다. 결과 확인에서 C-1과 C-2의 저장된 검사 결과를 비교합니다.</li></ol>'+
       '<h3>내 프로그램 비교</h3><ol class="help-steps"><li>내 프로그램 비교하기에서 수정 전후 폴더나 ZIP을 선택합니다. 예시 파일 받기에서 시험 파일도 받을 수 있습니다.</li>'+
       '<li>변경된 부분 확인하기를 눌러 파일과 줄을 살펴봅니다. 발견된 문제에서 문제 직접 입력으로 현상과 재현 순서를 기록할 수 있습니다.</li>'+
       '<li>관련 변경 코드와 근거를 검토한 뒤 수정 요청서를 복사합니다. 직접 입력한 현상은 미검증으로 표시됩니다.</li>'+
@@ -1114,6 +1172,7 @@ document.addEventListener('change',e=>{
   if(el.dataset.input==='source' && el instanceof HTMLInputElement) {void stageSource(Array.from(el.files??[]),String(new FormData(modal!.querySelector('form')!).get('method')));return;}
   const change=el.dataset.change;if(!change)return;
   void (async()=>{
+    if(change==='content-file'){state.selectedFile=el.value;render();return;}
     if(change==='request-code'||change==='request-radius'){regenerateRequest();return;}
     if(change==='recheck-normal'||change==='recheck-fault'||change==='recheck-fixed'){
       const v=state.bundle?.versions??[];state.recheck??={normal:v[0]?.id??'',fault:v[1]?.id??'',fixed:v[2]?.id??''};
@@ -1168,7 +1227,7 @@ document.addEventListener('input',e=>{
   }
   const pasteMatch=el.name?.match(/^paste-(?:path|text)-(before|after)$/);
   if(pasteMatch){const side=pasteMatch[1] as PairSide;++pairTokens[side];pairLoading[side]=false;if(pairStaged[side]){delete pairStaged[side];updatePairStatus(side,'코드가 바뀌었습니다. 다시 불러오세요.');}}
-  if(el.name==='paste-path'||el.name==='paste-text'){stagedFiles=undefined;const box=modal?.querySelector('[data-staged]');if(box)box.innerHTML='';}
+  if(el.name==='paste-path'||el.name==='paste-text'){stagedFiles=undefined;versionReady(false);const box=modal?.querySelector('[data-staged]');if(box)box.innerHTML='';}
   const pairMatch=el.name?.match(/^(?:repo|ref)-(before|after)$/);
   if(pairMatch){const side=pairMatch[1] as PairSide;++pairTokens[side];pairLoading[side]=false;if(pairStaged[side]){delete pairStaged[side];updatePairStatus(side,'저장소 정보가 바뀌었습니다. 다시 불러오세요.');}}
   if(el.dataset.change==='file-search') {
@@ -1219,7 +1278,7 @@ document.addEventListener('scroll',e=>{
 },true);
 document.addEventListener('submit',e=>{
   const f=e.target as HTMLFormElement, kind=f.dataset.form;if(!kind)return;
-  e.preventDefault();const fd=new FormData(f), val=(key:string)=>String(fd.get(key)??'').trim();
+  e.preventDefault();const intent=e.submitter instanceof HTMLButtonElement?e.submitter.value:'';const fd=new FormData(f), val=(key:string)=>String(fd.get(key)??'').trim();
   const file=(key='file')=>{const x=fd.get(key);if(!(x instanceof File)||!x.size)throw Error('파일을 선택하세요.');return x;};
   void (async()=>{
     if(kind==='pair'){await savePair(val('name'));return;}
@@ -1251,6 +1310,7 @@ document.addEventListener('submit',e=>{
         .filter(x=>(repairOptions as readonly string[]).includes(x)),checks,allowedFiles:allowed,protectedFiles,notes:val('notes')});
       if(before&&after)b.repairPlans[pairKey(before.id,after.id)]=plan;
       await persist();try{sessionStorage.removeItem(planDraftKey());}catch{/* Storage may be unavailable. */}render();
+      if(intent==='request'){requestModal(plan.issueKeys);return;}
       tell(allowed.some(p=>protectedFiles.includes(p))?'같은 파일에 허용과 유지 조건이 있습니다. 범위를 확인하세요.':'수정 조건을 저장했습니다.');return;
     }
     if(kind==='feature-edit'&&state.bundle) {
@@ -1285,6 +1345,10 @@ document.addEventListener('submit',e=>{
         expected:val('expected'),actual:val('actual'),steps,afterWork:val('afterWork'),unchanged:val('unchanged'),
         errorMessage:val('errorMessage'),...(chosen?{featureId:chosen.id}:{}),screenshot,at:now()};
       if(existing)Object.assign(existing,entry);else state.bundle.manualIssues.push(entry);
+      if(!existing){
+        const key=pairKey(before.id,after.id), plan=planFor(state.bundle,before.id,after.id);
+        state.bundle.repairPlans[key]={...plan,issueKeys:[...new Set([...plan.issueKeys,'manual:'+entry.id])]};
+      }
       await persist();closeModal();state.page='issues';render();tell('직접 입력한 현상과 관련 변경 줄을 정리했습니다.');return;
     }
     if(kind==='guided'&&state.bundle){saveGuided();await persist();closeModal();render();tell('검사할 동작을 저장했습니다.');return;}
@@ -1399,6 +1463,16 @@ document.addEventListener('submit',e=>{
   })().catch(e=>{modalMessage(errText(e),true);tell(errText(e),true);});
 });
 window.addEventListener('message',e=>{
+  if(guide&&modal&&e.data?.type==='patchscope-preview-click'&&typeof e.data.selector==='string'){
+    for(const side of [0,1]){
+      const frame=modal.querySelector<HTMLIFrameElement>('[data-preview-frame="'+side+'"]');
+      if(frame&&e.source===frame.contentWindow&&e.data.token===frame.dataset.token){
+        if(e.data.selector==='[data-action="start"]')guide.started.add(side);
+        if(e.data.selector==='[data-action="stop"]'&&guide.started.has(side))guide.stopped.add(side);
+        updateGuide();return;
+      }
+    }
+  }
   if(!recording||!modal||!e.data||e.data.type!=='patchscope-preview-click')return;
   const frame=modal.querySelector<HTMLIFrameElement>('[data-preview-frame="'+recording.side+'"]');
   if(!frame||e.source!==frame.contentWindow||e.data.token!==recording.token||typeof e.data.label!=='string'||typeof e.data.selector!=='string')return;
@@ -1451,8 +1525,11 @@ async function collectDropped(entries:FileSystemEntry[]):Promise<File[]> {
 }
 installAiUi({state:()=>state,render,tell,source:(path,line,version)=>{
   if(version===state.settings.after&&state.analysis?.changes.some(c=>c.path===path)){
-    state.selectedFile=path;state.diffPage=0;state.page='code';state.settings.mode='detail';
-    void saveSettings(state.settings);render();scrollToCode(line);return;
+    state.selectedFile=path;state.diffPage=0;state.page='overview';state.contentTab='code';state.focusLine=line;
+    render();requestAnimationFrame(()=>{
+      const target=app.querySelector<HTMLElement>('.product-diff [data-side="after"][data-code-line="'+line+'"]');
+      if(target)target.scrollIntoView({block:'center'});else codeComparisonModal(path,line);
+    });return;
   }
   const v=state.bundle?.versions.find(v=>v.id===version),f=v?.files.find(f=>f.path===path);
   if(!f?.text)return;

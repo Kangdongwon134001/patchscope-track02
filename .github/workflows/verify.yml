@@ -45,6 +45,7 @@ jobs:
       - run: npm run test:viewports
         env:
           PATCHSCOPE_EVIDENCE: evidence/product
+      - run: npm run test:simplified
       - run: node tests/deployment-update.mjs
       - run: npm run verify:report-cases
       - run: npm run test:preview

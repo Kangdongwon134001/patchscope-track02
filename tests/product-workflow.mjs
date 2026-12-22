@@ -1,3 +1,4 @@
+import {openPreview} from './helpers/preview.mjs';
 import {navigate,routeLink} from './helpers/navigate.mjs';
 import {preview} from 'vite';
 import {chromium} from 'playwright';
@@ -53,12 +54,17 @@ async function newPair(name,method){
   }
   await dlg().getByRole('button',{name:'변경된 부분 확인하기'}).click();
   await dlg().waitFor({state:'hidden'});await idle();
+  await page.getByRole('heading',{name:'변경 내용',exact:true}).waitFor();
+  await page.getByText('프로젝트 구조 상세 보기',{exact:true}).click();
   await page.getByRole('heading',{name:'프로젝트 구조 분석'}).waitFor();
 }
 async function selectProject(name){
   await act('projects').click();await dlg().locator('[data-action="select-project"]').filter({hasText:name}).click();
   await dlg().waitFor({state:'hidden'});
-  await page.waitForFunction(n=>document.querySelector('.project-switch strong')?.textContent===n,name,{timeout:60000});await idle();
+  await page.getByRole('heading',{name:'프로젝트',exact:true}).waitFor({timeout:60000});
+  await navigate(page,'overview');await idle();
+  await page.getByRole('heading',{name:'변경 내용',exact:true}).waitFor();
+  await page.getByText('프로젝트 구조 상세 보기',{exact:true}).click();
   await page.getByRole('heading',{name:'프로젝트 구조 분석'}).waitFor();
 }
 async function evidenceShot(name){
@@ -67,12 +73,11 @@ async function evidenceShot(name){
 try{
   await check('01','첫 화면과 시작 방법',async()=>{
     await page.goto(url,{waitUntil:'networkidle'});
-    await page.getByRole('heading',{name:/하나를 고쳤더니 다른 기능이/}).waitFor();
+    await page.getByRole('heading',{name:/프로그램을 수정한 뒤/}).waitFor();
     assert.equal(await act('new-project').isVisible(),true);
   });
   await check('02','Memora 예시 선택',async()=>{
-    await act('examples-home').click();
-    await dlg().locator('[data-action="preview-example"][data-id="onbit"]').click();
+    await openPreview(page);
     await dlg().waitFor();
   });
   await check('03','두 예시 화면 조작',async()=>{
@@ -83,14 +88,14 @@ try{
   });
   await check('04','기존 및 수정 후 오류 기록 확인',async()=>{
     await dlg().locator('[data-action="load-experience"]').click();await dlg().waitFor({state:'hidden'});await idle();
-    await nav('issues').click();assert.match(await page.locator('.issue-card').first().innerText(),/그만하기/);
+    await nav('issues').click();assert.match(await page.locator('.issue-product-row').first().innerText(),/그만하기/);
   });
   await check('05','문제 직접 입력',async()=>{
     await act('manual-issue').click();
     for(const [n,v] of Object.entries({feature:'물병 정렬',part:'그만하기 버튼',expected:'시작 화면으로 이동',actual:'게임 화면에 남음',steps:'시작 후 그만하기'}))
       await dlg().locator('[name="'+n+'"]').fill(v);
     await dlg().getByRole('button',{name:'관련 변경 코드 찾기'}).click();await dlg().waitFor({state:'hidden'});
-    assert.match(await page.locator('.issue-card').last().innerText(),/그만하기/);
+    assert.match(await page.locator('.issue-product-row').last().innerText(),/게임 화면에 남음/);
   });
   await check('06','관련 변경 코드 확인',async()=>{
     await page.locator('[data-action="open-issue"][data-key="test:q-stop"]').click();
@@ -114,6 +119,8 @@ try{
     assert.equal(clipboard.replace(/\r\n/g,'\n'),value.replace(/\r\n/g,'\n'));
   });
   await check('10','요청서 TXT와 Markdown 저장',async()=>{
+    const save=dlg().locator('[data-action="save-request-txt"]');
+    if(!await save.isVisible())await save.locator('xpath=ancestor::details[1]').locator('summary').click();
     for(const [action,ext] of [['save-request-txt','.txt'],['save-request-md','.md']]){
       const [download]=await Promise.all([page.waitForEvent('download'),dlg().locator('[data-action="'+action+'"]').click()]);
       assert.ok(download.suggestedFilename().endsWith(ext));
@@ -145,7 +152,7 @@ try{
   await check('17','개별 파일 등록',async()=>{await act('go-home').first().click();await newPair('개별 파일 시험','files');});
   await check('18','프로젝트 전환',async()=>{await selectProject('생수 배송 검증');});
   await check('19','새로고침 후 프로젝트 복원',async()=>{
-    await page.reload({waitUntil:'networkidle'});await idle();assert.match(await page.locator('.project-switch').innerText(),/생수 배송 검증/);
+    await page.reload({waitUntil:'networkidle'});await idle();assert.match(await page.locator('.context-project').innerText(),/생수 배송 검증/);
   });
   await check('20','프로젝트 이름 변경',async()=>{
     await act('projects').click();const row=dlg().locator('[data-action="rename-project"]').first();

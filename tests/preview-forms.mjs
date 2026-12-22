@@ -1,50 +1,36 @@
 import {chromium} from 'playwright';
-import {createServer} from 'vite';
+import {preview} from 'vite';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
-
-let server, origin=process.env.PATCHSCOPE_URL;
-if(!origin){
-  server=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});
-  await server.listen();origin='http://127.0.0.1:'+server.httpServer.address().port;
-}
-const browser=await chromium.launch({headless:true,chromiumSandbox:true,
-  ...(process.env.PATCHSCOPE_BROWSER?{executablePath:process.env.PATCHSCOPE_BROWSER}:{})});
-const checks=[];
-try {
-  for(const id of ['tasks','calculator']){
-    const ctx=await browser.newContext(),page=await ctx.newPage();
-    try {
-      await page.goto(origin,{waitUntil:'networkidle'});
-      await page.locator('[data-action="preview-example"][data-id="'+id+'"]').last().click();
-      const dialog=page.locator('dialog[open]'),frame=i=>page.frameLocator('[data-preview-frame="'+i+'"]');
-      await dialog.waitFor();
-      for(const i of [0,1]){
-        const sandbox=await dialog.locator('[data-preview-frame="'+i+'"]').getAttribute('sandbox');
-        assert.match(sandbox,/allow-forms/);assert.doesNotMatch(sandbox,/allow-same-origin|allow-top-navigation/);
-        await frame(i).locator('main').waitFor({timeout:15000});
-        const policy=await frame(i).locator('html').evaluate(el=>el.querySelector('meta[http-equiv]')?.getAttribute('content'));
-        assert.match(policy,/form-action 'none'/);
-      }
-      async function operate(f){
-        if(id==='tasks'){await f.locator('#clear').click();return f.locator('#count').innerText();}
-        await f.locator('#a').fill('8');await f.locator('#op').selectOption('/');await f.locator('#b').fill('0');
-        await f.locator('#calc button').click();return f.locator('#result').innerText();
-      }
-      const before=await operate(frame(0)),fault=await operate(frame(1));assert.notEqual(before,fault);
-      const right=await (await page.locator('[data-preview-frame="1"]').elementHandle()).contentFrame();
-      await Promise.all([
-        page.waitForEvent('framenavigated',{predicate:f=>f===right}),
-        dialog.locator('[data-preview-version="1"]').selectOption('fixed')
-      ]);
-      await frame(1).locator('main').waitFor();
-      const fixed=await operate(frame(1));assert.equal(fixed,before);
-      checks.push({id,status:'pass',before,fault,fixed});
-    } finally {await ctx.close();}
+import {mkdir,writeFile} from 'node:fs/promises';
+import path from 'node:path';
+const server=process.env.PATCHSCOPE_URL?undefined:await preview({preview:{host:'127.0.0.1',port:4191},logLevel:'error'});
+const url=process.env.PATCHSCOPE_URL??'http://127.0.0.1:'+server.httpServer.address().port+'/';
+const browser=await chromium.launch({headless:true,...(process.env.PATCHSCOPE_BROWSER?{executablePath:process.env.PATCHSCOPE_BROWSER}:{})});
+const p=await browser.newPage({viewport:{width:1440,height:900}}),checks=[];
+const frame=i=>p.frameLocator('[data-preview-frame="'+i+'"]');
+try{
+  await p.goto(url,{waitUntil:'networkidle'});await p.locator('[data-action="guided-experience"]').click();
+  for(const i of [0,1]){
+    const sandbox=await p.locator('[data-preview-frame="'+i+'"]').getAttribute('sandbox');
+    assert.match(sandbox,/allow-forms/);assert.doesNotMatch(sandbox,/allow-same-origin|allow-top-navigation/);
+    const policy=await frame(i).locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+    assert.match(policy,/form-action 'none'/);await frame(i).locator('[data-action="start"]').click();
+    await frame(i).locator('[data-action="stop"]').click();
   }
-  if(process.env.PATCHSCOPE_EVIDENCE){
-    await fs.mkdir(process.env.PATCHSCOPE_EVIDENCE,{recursive:true});
-    await fs.writeFile(process.env.PATCHSCOPE_EVIDENCE+'/preview-forms.json',JSON.stringify({origin,checks},null,2));
+  await frame(0).locator('[data-action="start"]').waitFor();await frame(1).locator('[data-action="stop"]').waitFor();
+  checks.push('A에서 종료, B에서 종료 차이 확인');
+  await p.locator('dialog [data-action="guide-skip"]').click();
+  await p.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
+  await p.locator('.workspace-sidebar [data-primary-page="project"]').click();
+  await p.getByText('Memora 버전 직접 체험',{exact:true}).click();await p.locator('[data-action="preview-example"]').click();
+  for(const [version,undo] of [['partial',false],['fixed',true]]){
+    const right=frame(1);await p.locator('dialog [data-preview-version="1"]').selectOption(version);
+    await right.locator('[data-action="start"]').click();await right.locator('[data-action="stop"]').click();
+    await right.locator('[data-action="start"]').click();
+    assert.equal(await right.locator('[data-action="undo"]').count()>0,undo);
+    checks.push(version+' 종료 및 되돌리기 '+(undo?'유지':'누락'));
   }
-  console.log('예시 입력 폼의 A·B·C 동작과 격리 조건 통과');
-} finally {await browser.close();if(server)await server.close();}
+  if(process.env.PATCHSCOPE_EVIDENCE){const dir=path.resolve(process.env.PATCHSCOPE_EVIDENCE);await mkdir(dir,{recursive:true});
+    await writeFile(path.join(dir,'preview-forms.json'),JSON.stringify({url,checks},null,2));}
+  console.log(checks.join('\n'));
+}finally{await browser.close();if(server)await new Promise(r=>server.httpServer.close(r));}

@@ -2,12 +2,13 @@ import type { Bundle, Scenario, VisualPair } from '../core/contracts.ts';
 import type { Analysis } from '../core/compare.ts';
 import type { Settings } from '../core/store.ts';
 export const pages = [
+  ['project','프로젝트','folder'],
   ['overview','전체 검사 결과','grid'],['code','변경된 내용','code'],['tests','기능 검사','test'],
   ['visual','화면 변화 확인','image'],['behavior','사용자 이용 기록','chart'],['issues','발견된 문제','issue'],['plan','수정 조건','sliders'],['requests','AI 수정 요청서','copy'],['ai','AI 심층 분석','issue'],['report','검사 결과 보고서','report'],['recheck','수정한 프로그램 다시 확인하기','refresh'],['settings','설정','settings']
 ] as const;
 export type Page = typeof pages[number][0] | 'home';
 export type ViewState = {
-  settings: Settings; bundle?: Bundle; projects: {id:string;name:string;updatedAt:string}[];
+  settings: Settings; contentTab?: 'features'|'files'|'code'; focusLine?:number; advancedPlan?:boolean; bundle?: Bundle; projects: {id:string;name:string;updatedAt:string;stage?:string}[];
   page: Page; analysis?: Analysis; progress: number | null; busy: string; error: string;
   selectedFile: string; diffMode: 'split'|'unified'; diffPage: number; ignoreWhitespace: boolean; search: string; changeFilter: string;
   scenarioId: string; issueFilter: string; source: 'user'|'automated'|'manual'|'synthetic'; feature: string; level: string;

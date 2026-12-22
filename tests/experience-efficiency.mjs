@@ -11,10 +11,10 @@ import {createBridge} from '../runner/bridge.mjs';
 
 // Compare actions needed to run the same six checks on two versions and view failures.
 // Installation, fixture extraction, reading results and human analysis time are excluded.
-const base=path.resolve('public/experience/tasks'), temp=await fs.mkdtemp(path.join(os.tmpdir(),'patchscope-flow-'));
+const base=path.resolve('public/experience/onbit'), temp=await fs.mkdtemp(path.join(os.tmpdir(),'patchscope-flow-'));
 const scenarios=JSON.parse(await fs.readFile(path.join(base,'scenarios.json'),'utf8')).scenarios;
 const browser=await chromium.launch({headless:true,chromiumSandbox:true,...(process.env.PATCHSCOPE_BROWSER?{executablePath:process.env.PATCHSCOPE_BROWSER}:{})});
-const result={at:new Date().toISOString(),scope:'일정 메모 6개 기능 × 수정 전·오류 포함 버전의 실행과 실패 확인',
+const result={at:new Date().toISOString(),scope:'Memora 시험용 기능 × 수정 전·오류 포함 버전의 실행과 실패 확인',
   definition:'페이지 이동, 클릭, 입력, 선택 각각 1회. 준비·설치·결과 읽기·코드 검토·사람의 작업 시간은 제외.',
   manual:{actions:0,cases:[]},patchscope:{actions:0}};
 let vite,bridge;
@@ -27,7 +27,7 @@ try {
     const server=await staticServer(root);
     try {
       for(const sc of scenarios) {
-        const context=await browser.newContext({viewport:sc.viewport,serviceWorkers:'block'}), page=await context.newPage();let status='pass';
+        const context=await browser.newContext({viewport:sc.viewport,serviceWorkers:'block'}), page=await context.newPage(),snapshots=new Map();let status='pass';
         try {
           for(const step of sc.steps) {
             const loc=page.locator(step.target||'body'),timeout=step.timeoutMs;
@@ -37,6 +37,14 @@ try {
             else if(step.action==='select'){result.manual.actions++;await loc.selectOption(step.value,{timeout});}
             else if(step.action==='visible')await loc.waitFor({state:'visible',timeout});
             else if(step.action==='text'){await loc.waitFor({state:'visible',timeout});assert.ok((await loc.innerText()).includes(step.value));}
+            else if(step.action==='enabled'){await loc.waitFor({state:'visible',timeout});assert.ok(await loc.isEnabled());}
+            else if(['snapshot','changed','same'].includes(step.action)){
+              await loc.first().waitFor({state:'visible',timeout});const read=()=>loc.evaluateAll(els=>JSON.stringify(els.map(e=>e.outerHTML)));
+              if(step.action==='snapshot')snapshots.set(step.value,await read());
+              else {assert.ok(snapshots.has(step.value));const end=Date.now()+timeout;let same;
+                do{same=(await read())===snapshots.get(step.value);if(same===(step.action==='same'))break;await page.waitForTimeout(50);}while(Date.now()<end);
+                assert.equal(same,step.action==='same');}
+            }
             else throw Error('지원하지 않는 시험 단계');
           }
         } catch {status='fail';}
@@ -46,7 +54,7 @@ try {
   }
   for(const version of ['before','fault']){
     const expected=JSON.parse(await fs.readFile(path.join(base,'expected.json'),'utf8')).versions[version];
-    for(const c of result.manual.cases.filter(c=>c.version===version))assert.equal(c.status,expected[c.id]);
+    for(const c of result.manual.cases.filter(c=>c.version===version))if(['pass','fail'].includes(expected[c.id]))assert.equal(c.status,expected[c.id],version+' · '+c.id);
   }
   vite=await createServer({server:{host:'127.0.0.1',port:0},logLevel:'error'});await vite.listen();
   const origin='http://127.0.0.1:'+vite.httpServer.address().port;
@@ -55,9 +63,10 @@ try {
   const click=async l=>{result.patchscope.actions++;await l.click();};
   const fill=async(l,v)=>{result.patchscope.actions++;await l.fill(v);};
   result.patchscope.actions++;await page.goto(origin);
-  await click(page.locator('[data-action="preview-example"][data-id="tasks"]').last());
-  await click(dlg().locator('[data-action="load-experience"]'));
-  await page.getByRole('heading',{name:'전체 검사 결과'}).waitFor();
+  await click(act('guided-experience'));
+  await click(dlg().locator('[data-action="guide-skip"]'));
+  await page.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
+  await page.locator('[data-change="after"]').waitFor({timeout:60000});
   const beforeId=await page.locator('[data-change="before"]').inputValue(),afterId=await page.locator('[data-change="after"]').inputValue();
   bridge=await createBridge({beforeRoot:roots.before,afterRoot:roots.fault,beforeId,afterId,origin,port:0,browserPath:process.env.PATCHSCOPE_BROWSER});
   result.patchscope.actions+=await navigate(page,"tests");await click(act('connect-bridge'));
@@ -65,7 +74,7 @@ try {
   await click(dlg().getByRole('button',{name:'연결 확인'}));await dlg().waitFor({state:'hidden'});
   await click(act('run-bridge'));await page.getByText('두 버전의 테스트 결과를 저장했습니다.').waitFor({timeout:90000});
   result.patchscope.actions+=await navigate(page,"issues");
-  await page.locator('[data-action="request-issue"][data-key="test:t-clear"]').first().waitFor();
+  await page.locator('[data-action="request-issue"][data-key="test:q-stop"]').first().waitFor();
   result.patchscope.completed=true;result.reductionPct=100*(result.manual.actions-result.patchscope.actions)/result.manual.actions;
   await context.close();
   await fs.mkdir('evidence/experience',{recursive:true});

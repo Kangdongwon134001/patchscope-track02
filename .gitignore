@@ -4,4 +4,6 @@ test-results/
 *.log
 .DS_Store
 evidence/screens/
+evidence/simplified-capture/
+evidence/simplified/
 artifacts/

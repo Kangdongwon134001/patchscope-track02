@@ -1,3 +1,4 @@
+import {productLanding,productProject,productChanges,productIssues,productPlan} from './product.ts';
 import {currentVersions, type ViewState, type Page} from './state.ts';
 import {esc, icon, mark, button, select, field} from './components.ts';
 import {experiences, experienceUrl} from '../core/experience.ts';
@@ -21,25 +22,7 @@ const pageHead=(title:string,desc:string,actions='')=>'<div class="easy-heading"
 const card=(title:string,body:string)=>'<section class="easy-panel"><h2>'+esc(title)+'</h2>'+body+'</section>';
 const idAttr=(id:string)=>'data-id="'+esc(id)+'"';
 
-function landing(s:ViewState) {
-  const cards=experiences.map(x=>'<article class="experience-card"><button class="cover-button" data-action="preview-example" '+idAttr(x.id)+' aria-label="'+esc(x.name)+' 직접 체험">'+
-    '<img src="'+esc(experienceUrl(x.id,'cover.png'))+'" alt="'+esc(x.name)+' 실제 시작 화면"></button>'+
-    '<div class="experience-copy"><div class="card-meta">예시 프로그램 <span>약 '+x.minutes+'분</span></div><h3>'+esc(x.name)+'</h3><p>'+esc(x.description)+'</p>'+
-    '<div class="focus-note">확인할 기능 · '+esc(x.focusName)+'</div><p class="card-focus">'+esc(x.focus)+'</p>'+
-    '<div class="card-actions">'+act('바로 체험하기','preview-example','primary','play',idAttr(x.id))+act('예시 파일 받기','download-example','quiet','download',idAttr(x.id))+'</div></div></article>').join('');
-  return '<section class="start-hero"><div class="hero-copy"><span class="eyebrow">프로그램 업데이트 검증실</span>'+
-    '<h1>하나를 고쳤더니 다른 기능이<br>고장 났나요?</h1><p>수정 전후를 비교하고, 기존 기능을 유지하며 고칠 수 있도록 AI 수정 요청서를 만들어 보세요.</p>'+
-    '<div class="hero-actions">'+act('예시로 바로 체험하기','examples-home','primary','play')+act('내 프로그램 비교하기','new-project','secondary','folder')+'</div>'+
-    '<div class="hero-extra">'+act('예시 파일 받기','download-example','quiet','download')+act('사용 방법','help','quiet','file')+
-    (s.projects.length?act('저장된 프로젝트 관리','projects','quiet','folder'):'')+'</div></div>'+
-    '<div class="hero-process"><div class="process-title">검사는 이렇게 진행돼요</div>'+[
-      ['01','프로그램 등록','수정 전후 파일을 불러와요'],['02','코드와 동작 비교','달라진 내용과 검사 결과를 봐요'],
-      ['03','문제 확인','관련 변경 위치를 살펴봐요'],['04','AI 수정 요청서','내용을 검토하고 복사해요'],['05','수정 후 재검사','같은 동작을 다시 확인해요']
-    ].map(([n,t,d])=>'<div class="process-row"><span>'+n+'</span><div><strong>'+t+'</strong><small>'+d+'</small></div></div>').join('')+'</div></section>'+
-    (s.bundle?'<div class="resume-bar"><span>최근 작업 · <strong>'+esc(s.bundle.project.name)+'</strong></span>'+nav('작업 계속하기','overview','secondary')+'</div>':'')+
-    '<section id="examples-section" class="examples-section"><div class="section-title"><div><span class="eyebrow">파일 준비 없이 시작</span><h2>준비된 프로그램으로 체험하기</h2><p>수정 전후를 직접 눌러 보고, 저장된 검사 결과와 비교해 보세요.</p></div>'+
-    act('예시 파일 다운로드','download-example','quiet','download')+'</div><div class="experience-grid">'+cards+'</div></section>';
-}
+function landing(s:ViewState) {return productLanding(s);}
 function versionPicker(s:ViewState) {
   if(!s.bundle)return '';
   const opts:[string,string][]=[['','선택하세요'],...s.bundle.versions.map(v=>[v.id,v.label] as [string,string])];
@@ -119,8 +102,9 @@ export function recheckView(s:ViewState) {
   const descriptions=!valid?'':!rows.length?'기능 검사를 등록하거나 결과를 불러오세요.':
     '기존 문제 해결 '+resolved.length+'건 · 수정 후 문제 '+problems.length+'건 · 추가 확인 '+unchecked.length+'건';
   const code=analysis?.bc.universal?.symbols??[];
-  return pageHead('수정한 프로그램 다시 확인하기','처음 발생한 문제와 유지할 기능을 같은 기준으로 확인합니다.',
+  return pageHead('결과 확인','처음 발생한 문제와 유지할 기능을 같은 기준으로 확인합니다.',
     act('수정본 등록','add-version','secondary','plus')+(valid?act('코드 다시 비교','refresh-recheck','secondary','refresh'):''))+
+    (b.project.exampleId==='onbit'?'<div class="inline-actions recheck-presets">'+act('C-1 확인','recheck-preset','secondary',undefined,'data-id="partial"')+act('C-2 확인','recheck-preset','secondary',undefined,'data-id="fixed"')+'</div>':'')+
     '<div class="easy-versions recheck-select">'+(['normal','fault','fixed'] as const).map((k,i)=>field(['기존 프로그램','업데이트한 프로그램','확인할 수정본'][i],select(k,selected[k],options,'data-change="recheck-'+k+'"'))).join('')+'</div>'+
     (s.recheckBusy?'<div class="notice analysis-progress" role="status">세 버전의 코드를 비교하고 있습니다.'+act('재검사 취소','cancel-recheck','quiet','close')+'</div>':'')+
     '<section class="easy-panel recheck-summary" role="status"><p class="eyebrow">핵심 결과</p><h2>'+esc(summary)+'</h2><p>'+esc(descriptions)+'</p>'+
@@ -158,45 +142,48 @@ export function requestsView(s:ViewState) {
       '<p>요청서 편집 화면에서 검토한 내용을 저장하면 이곳에서 다시 열 수 있습니다.</p>');
 }
 function easyContent(s:ViewState):string {
-  switch(s.page){case 'home':return landing(s);case 'overview':return results(s);case 'code':return code(s);case 'tests':return tests(s);
-    case 'issues':return issues(s);case 'recheck':return recheckView(s);case 'report':return report(s);
-    case 'plan':return repairPlanView(s.bundle,s.settings.before,s.settings.after,s.analysis);
+  switch(s.page){case 'home':return landing(s);case 'project':return productProject(s);
+    case 'overview':return productChanges(s);case 'code':return code(s);case 'tests':return tests(s);
+    case 'issues':return productIssues(s);case 'recheck':return recheckView(s);case 'report':return report(s);
+    case 'plan':return s.advancedPlan?act('간단히 보기','simple-plan','secondary','arrow')+repairPlanView(s.bundle,s.settings.before,s.settings.after,s.analysis):productPlan(s);
     case 'ai':return aiView(s);case 'requests':return requestsView(s);
-    case 'settings':return pageHead('설정','표시 방식과 작업 기록을 관리합니다.')+card('AI 연결',nav('AI 연결 설정','ai'))+card('화면 모드','<p>상세 모드에서는 코드 줄, 실행 기록, 화면 비교와 환경 설정을 볼 수 있습니다.</p>'+act('상세 모드로 전환','toggle-mode','primary','sliders'))+
+    case 'settings':return pageHead('설정','표시 방식과 작업 기록을 관리합니다.')+card('AI 연결',nav('AI 연결 설정','ai'))+card('화면 모드','<p>상세 모드에서 코드 줄, 실행 기록, 화면 비교를 확인할 수 있습니다.</p>'+act('화면 모드 전환','toggle-mode','primary','sliders'))+
       card('작업 기록',act('프로젝트 관리','projects','secondary','folder')+act('백업 복원','restore-project','secondary','upload'));
     default:return pageHead(labels[s.page]??'검사','')+act('상세 모드에서 열기','toggle-mode','primary','sliders');}
 }
 export function easyShell(s:ViewState,detailContent?:string) {
-  const primary:[Page,string,string][]=[['home','프로젝트 홈','grid'],['overview','변경 사항 분석','code'],['issues','문제 확인','issue'],
-    ['requests','AI 수정 요청','copy'],['recheck','수정 결과 확인','refresh'],['ai','AI에게 질문하기','issue'],['report','검사 보고서','report']];
-  const owner:Partial<Record<Page,Page>>={code:'overview',tests:'overview',visual:'overview',behavior:'overview',plan:'requests'};
+  const theme='<button type="button" class="icon-btn" data-action="theme" aria-label="'+(s.settings.theme==='light'?'다크 모드':'라이트 모드')+'">'+icon(s.settings.theme==='light'?'moon':'sun')+'</button>';
+  const brand='<button class="workspace-brand" data-action="go-home">'+mark+'<span><strong>PatchScope</strong><small>프로그램 업데이트 검증실</small></span></button>';
+  if(s.page==='home')return '<div class="landing-shell"><header class="landing-header">'+brand+
+    '<nav aria-label="상단 메뉴">'+act('내 프로젝트','projects','quiet','folder')+act('사용 방법','help','quiet','file')+
+    nav('설정','settings','quiet')+theme+
+    '<details class="landing-menu"><summary aria-label="추가 메뉴">'+icon('sliders')+'</summary><div>'+
+    act('사용 방법','help','quiet','file')+nav('설정','settings','quiet')+'</div></details></nav></header><main id="main" tabindex="-1" class="landing-main">'+
+    (s.error?'<div class="notice danger" role="alert">'+esc(s.error)+'</div>':'')+
+    (s.busy?'<div class="notice" role="status">'+esc(s.busy)+'…</div>':'')+landing(s)+'</main></div>';
+  const primary:[Page,string,string][]=[['project','프로젝트','folder'],['overview','변경 내용','code'],['issues','문제 확인','issue'],
+    ['plan','수정 요청','copy'],['recheck','결과 확인','refresh']];
+  const owner:Partial<Record<Page,Page>>={code:'overview',tests:'overview',visual:'overview',behavior:'overview',requests:'plan'};
   const current=owner[s.page]??s.page;
-  const nav='<div class="workspace-nav-group"><div class="workspace-nav-label">작업 공간</div>'+primary.map(([p,label,ico])=>
-    '<button type="button" class="workspace-nav-item" data-primary-page="'+p+'" data-action="'+(p==='home'?'go-home':'navigate')+'" '+(p==='home'?'':'data-page="'+p+'"')+
-    (current===p?' aria-current="page"':'')+(!s.bundle&&p!=='home'?' disabled title="프로젝트를 먼저 등록하세요."':'')+'>'+icon(ico,18)+'<span>'+label+'</span></button>').join('')+'</div>'+
-    '<div class="workspace-nav-group"><div class="workspace-nav-label">도움말 및 설정</div>'+[['help','사용 방법','file'],['settings','설정','settings']].map(([p,label,ico])=>
-      '<button type="button" class="workspace-nav-item" data-action="'+(p==='help'?'help':'navigate')+'" '+(p==='settings'?'data-page="settings"':'')+
-      (s.page===p?' aria-current="page"':'')+'>'+icon(ico,18)+'<span>'+label+'</span></button>').join('')+'</div>';
+  const link=(p:Page,label:string,ico:string)=>'<button type="button" class="workspace-nav-item" data-primary-page="'+p+'" data-action="navigate" data-page="'+p+'"'+
+    (current===p?' aria-current="page"':'')+(!s.bundle&&!['project','settings'].includes(p)?' disabled':'')+'>'+icon(ico,18)+'<span>'+label+'</span></button>';
+  const tools:[Page,string,string][]=[['code','변경 코드','code'],['tests','기능 검사','test'],['visual','화면 비교','image'],['behavior','이용 기록','chart'],['requests','요청서 기록','copy'],['report','검사 보고서','report']];
+  const toolsOpen=tools.some(([p])=>s.page===p);
+  const navItems=primary.map(([p,l,i])=>link(p,l,i)).join('')+
+    '<details class="sidebar-tools" '+(toolsOpen?'open':'')+'><summary>'+icon('sliders',18)+'<span>상세 분석</span>'+icon('chevron',15)+'</summary>'+
+    tools.map(([p,l,i])=>link(p,l,i)).join('')+'</details>'+link('ai','AI 도우미','issue');
   const b=s.bundle, name=b?.project.name??'선택된 프로젝트 없음';
-  const version=(id:string|undefined)=>b?.versions.find(v=>v.id===id)?.label??'미등록';
-  const tabs:[Page,string][]=current==='overview'?[['overview','분석 요약'],['code','변경 코드'],['tests','기능 검사'],['visual','화면 비교'],['behavior','이용 기록']]:
-    current==='requests'?[['plan','수정 조건'],['requests','요청서 관리']]:[];
-  const stepBar=b&&tabs.length?'<nav class="workflow-steps" aria-label="'+(current==='overview'?'변경 사항 분석':'AI 수정 요청')+' 세부 메뉴">'+tabs.map(([p,label])=>
-    '<button type="button" data-action="navigate" data-page="'+p+'" '+(s.page===p?'aria-current="page"':'')+'>'+label+'</button>').join('')+'</nav>':'';
+  const labels2:Record<string,string>={project:'프로젝트',overview:'변경 내용',issues:'문제 확인',plan:'수정 요청',recheck:'결과 확인',ai:'AI 도우미',settings:'설정',code:'변경 코드',tests:'기능 검사',visual:'화면 비교',behavior:'이용 기록',requests:'요청서 기록',report:'검사 보고서'};
   return '<div class="product-shell"><aside class="workspace-sidebar" id="workspace-navigation">'+
-    '<button type="button" class="sidebar-close" data-action="toggle-sidebar" aria-label="메뉴 닫기">'+icon('close')+'</button>'+
-    '<button class="workspace-brand" data-action="go-home">'+mark+'<span><strong>PatchScope</strong><small>프로그램 업데이트 검증실</small></span></button>'+
-    '<nav aria-label="작업 공간 메뉴">'+nav+'</nav><div class="workspace-side-foot"><span class="local-dot"></span> 이 기기에 작업 저장</div></aside>'+
+    '<button type="button" class="sidebar-close" data-action="toggle-sidebar" aria-label="메뉴 닫기">'+icon('close')+'</button>'+brand+
+    '<nav aria-label="작업 공간 메뉴"><div class="workspace-nav-group"><div class="workspace-nav-label">작업 순서</div>'+navItems+'</div></nav>'+
+    '<div class="sidebar-bottom">'+act('사용 방법','help','quiet','file')+nav('설정','settings','quiet')+'</div></aside>'+
     '<button type="button" class="nav-backdrop" data-action="toggle-sidebar" aria-label="메뉴 닫기" tabindex="-1"></button>'+
     '<div class="product-workspace"><header class="product-topbar"><button type="button" class="mobile-menu" data-action="toggle-sidebar" aria-controls="workspace-navigation" aria-expanded="false">'+icon('grid')+'<span>메뉴</span></button>'+
-    '<div class="product-context"><span>작업 공간</span><b>/</b><strong>'+esc(s.page==='home'?'프로젝트 홈':labels[s.page]??'검사')+'</strong></div>'+
-    '<div class="product-top-actions">'+act('내 프로젝트','projects','folder','quiet')+'<button type="button" class="icon-btn" data-action="theme" aria-label="'+(s.settings.theme==='light'?'다크 모드':'라이트 모드')+'">'+icon(s.settings.theme==='light'?'moon':'sun')+'</button></div></header>'+
-    (b&&s.page!=='home'?'<div class="project-context"><button type="button" class="project-context-name project-switch" data-action="projects" aria-label="프로젝트 관리 · '+esc(name)+'">'+icon('folder')+'<strong>'+esc(name)+'</strong>'+icon('chevron',14)+'</button><div class="version-chips">'+
-      (s.page==='recheck'&&s.recheck?[['기존',s.recheck.normal],['업데이트',s.recheck.fault],['수정본',s.recheck.fixed]]:
-        [['수정 전',s.settings.before],['수정 후',s.settings.after]]).map(([label,id])=>
-        '<span><b>'+label+'</b>'+esc(version(id))+'</span>').join('')+'</div></div>':'')+stepBar+
+    '<div class="product-context"><button type="button" class="context-project" data-action="projects"><strong>'+esc(name)+'</strong></button><b>/</b><strong>'+esc(labels2[s.page]??'작업')+'</strong></div>'+
+    '<div class="product-top-actions">'+act('내 프로젝트','projects','quiet','folder')+theme+'</div></header>'+
     '<main class="easy-main product-main" id="main" tabindex="-1">'+(s.error?'<div class="notice danger" role="alert">'+esc(s.error)+'</div>':'')+
-    (s.progress!==null?'<div class="notice analysis-progress" role="status"><span class="progress-text">'+(s.progress<0?'코드 구조 분석 중':'파일 비교 '+s.progress+'%')+'</span>'+act('분석 취소','cancel-analysis','close','quiet')+'</div>':'')+
+    (s.progress!==null?'<div class="notice analysis-progress" role="status"><span class="progress-text">'+(s.progress<0?'코드 구조 분석 중':'파일 비교 '+s.progress+'%')+'</span>'+act('분석 취소','cancel-analysis','quiet','close')+'</div>':'')+
     (s.busy?'<div class="notice" role="status">'+esc(s.busy)+'…</div>':'')+(detailContent??easyContent(s))+'</main>'+
-    '<footer class="product-footer"><span>PatchScope · '+(s.settings.mode==='detail'?'상세 모드':'간편 모드')+'</span>'+act(s.settings.mode==='detail'?'간편 모드':'상세 모드','toggle-mode','sliders','quiet')+'</footer></div></div>';
+    '<footer class="product-footer"><span>PatchScope · 이 기기에 작업 저장</span>'+act(s.settings.mode==='detail'?'간편 모드':'상세 모드','toggle-mode','quiet','sliders')+'</footer></div></div>';
 }

@@ -1,3 +1,4 @@
+import {openPreview} from './helpers/preview.mjs';
 import {navigate,routeLink} from './helpers/navigate.mjs';
 import {preview} from 'vite';
 import {chromium} from 'playwright';
@@ -49,7 +50,7 @@ const upload=async(name)=>{
   }
   await dlg().getByRole('button',{name:'변경된 부분 확인하기'}).click();
   await p.locator('.progress-text').waitFor({state:'hidden',timeout:60000});
-  await p.getByRole('heading',{name:'프로젝트 구조 분석'}).waitFor({timeout:60000});
+  await p.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
 };
 async function connect() {
   const f=p.locator('[data-ai-form="connect"]');
@@ -91,7 +92,7 @@ try {
     const d=p.waitForEvent('download');await ai('download-edit').click();assert.equal((await d).suggestedFilename(),'calc.js');
     const q=p.waitForEvent('download');await ai('download-request').click();assert.match((await q).suggestedFilename(),/요청서/);
     if(evidence)await p.locator('.ai-message').last().screenshot({path:path.join(evidence,'ai-result.png')});
-    await ai('source').click();await p.getByRole('heading',{name:'변경된 내용'}).waitFor();
+    await ai('source').click();await p.getByRole('heading',{name:/변경된 내용|변경 내용/}).first().waitFor();
     await nav('ai').click();
   });
   await check('답변 생성 중지와 연결 해제',async()=>{
@@ -107,7 +108,7 @@ try {
     await p.locator('[data-ai-field="taskName"]').fill('변경 점검');
     await p.locator('[data-ai-field="taskPrompt"]').fill('변경된 기능을 설명해 주세요.');
     await ai('save-task').click();
-    await act('toggle-mode').first().click();await act('go-home').first().click();
+    await act('go-home').first().click();
     await upload('AI 시험 둘째 프로젝트');await nav('ai').click();
     assert.doesNotMatch(await p.locator('.ai-message').allTextContents().then(a=>a.join(' ')),/계산 함수의 연산자/);
     await p.locator('.ai-panel details').filter({hasText:'저장한 분석 작업'}).locator('summary').click();
@@ -126,9 +127,9 @@ try {
   });
   await check('Memora 예시 질문과 모의 AI 근거 표시',async()=>{
     await act('go-home').first().click();
-    await p.locator('[data-action="preview-example"][data-id="onbit"]').last().click();
+    await openPreview(p);
     await dlg().locator('[data-action="load-experience"]').click();
-    await p.getByRole('heading',{name:'전체 검사 결과'}).waitFor({timeout:60000});
+    await p.getByRole('heading',{name:'변경 내용',exact:true}).waitFor({timeout:60000});
     if(evidence){
       await nav('plan').click();await p.locator('[data-feature-row]').first().waitFor();
       await p.locator('section.easy-panel').filter({has:p.locator('[data-feature-row]')}).first()
