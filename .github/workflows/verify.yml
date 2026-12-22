@@ -32,6 +32,7 @@ jobs:
       - run: npm run verify:universal
       - run: npm run test:ai
       - run: npm run test:four
+      - run: node tests/deployment-update.mjs
       - run: npm run verify:report-cases
       - run: npm run test:preview
       - run: npm run test:usability

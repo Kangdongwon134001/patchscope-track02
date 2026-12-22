@@ -31,6 +31,12 @@ try {
       checks.push(name+' 등록 및 유지 조건 저장');
     }
   } else {
+    const meta=page.locator('meta[name="patchscope-version"]');
+    const initial=await meta.count()?await meta.getAttribute('content'):null;
+    await page.reload({waitUntil:'networkidle'});
+    await page.locator('meta[name="patchscope-version"]').waitFor();
+    if(process.env.PATCHSCOPE_EXPECT_VERSION)assert.equal(await page.locator('meta[name="patchscope-version"]').getAttribute('content'),process.env.PATCHSCOPE_EXPECT_VERSION);
+    checks.push('기존 브라우저 첫 접근 버전 '+(initial??'이전 버전')+'에서 새로고침 확인');
     await action('go-home').first().click();await action('projects').first().click();
     for(const [i,name] of names.entries()) {
       if(i)await action('projects').first().click();

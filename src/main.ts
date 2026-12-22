@@ -1,4 +1,5 @@
 import './style.css';
+import {checkDeployment} from './core/deployment.ts';
 import { bundleSchema, newBundle, now, uid, versionSchema, scenarioSchema, runResultSchema, repairPlanSchema, safePath, conditionCategories, repairOptions, pairKey, featureReviewSchema, type ImportInventory, type Bundle, type Version, type Scenario, type Step, type RecordSource, type VisualPair } from './core/contracts.ts';
 import { importFiles, importZip, importGithub, githubRefs, makeFile, isText, excluded, parseExcludes, LIMITS } from './core/import.ts';
 import { analyzeAsync } from './core/worker-client.ts';
@@ -1202,3 +1203,4 @@ if(state.settings.selected) {
     if(!b.versions.some(v=>v.id===state.settings.after))state.settings.after=b.versions[1]?.id??'';}
 }
 render();if(state.bundle)await analyze();
+checkDeployment();

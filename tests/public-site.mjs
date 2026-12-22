@@ -13,6 +13,7 @@ const check=async(name,fn)=>{await fn();checks.push(name);console.log('통과 ·
 try {
   await check('로그인 없는 첫 화면과 키 없는 체험',async()=>{
     const r=await page.goto(url,{waitUntil:'networkidle'});assert.equal(r.status(),200);
+    if(process.env.PATCHSCOPE_EXPECT_VERSION)assert.equal(await page.locator('meta[name="patchscope-version"]').getAttribute('content'),process.env.PATCHSCOPE_EXPECT_VERSION);
     await page.getByRole('heading',{name:/하나를 고쳤더니 다른 기능이/}).waitFor();
     assert.equal(await page.locator('.experience-card').count(),3);
     await page.locator('.cover-button img').evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
@@ -20,7 +21,7 @@ try {
   await check('예시 파일 실제 다운로드와 ZIP 내용 확인',async()=>{
     await act('download-example').first().click();
     await dlg().getByRole('button',{name:'Memora'}).click();
-    const link=dlg().locator('a[href$="before.zip"]');await link.waitFor();
+    const link=dlg().locator('a[href*="/before.zip"]');await link.waitFor();
     const [download]=await Promise.all([page.waitForEvent('download'),link.click()]);
     const stream=await download.createReadStream(),chunks=[];for await(const c of stream)chunks.push(c);
     const files=unzipSync(new Uint8Array(Buffer.concat(chunks)));assert.ok(files['index.html']);assert.ok(files['app.js']);
