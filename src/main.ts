@@ -140,7 +140,7 @@ function updatePlanSummary() {
     (String(data.get('notes')??'').trim()?items('추가 요청',[String(data.get('notes'))]):'');
 }
 async function listProjects() {
-  state.projects=(await db.projects.toArray()).map(b=>({...b.project,stage:b.requestHistory.length?'수정 요청 작성':b.manualIssues.length?'문제 확인':b.versions.length>=2?'버전 비교':'등록 중'})).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
+  state.projects=(await db.projects.toArray()).filter(b=>b?.project?.id).map(b=>({...b.project,stage:b.requestHistory?.length?'수정 요청 작성':b.manualIssues?.length?'문제 확인':(b.versions?.length??0)>=2?'버전 비교':'등록 중'})).sort((a,b)=>String(b.updatedAt??"").localeCompare(String(a.updatedAt??"")));
 }
 async function persist() {
   if (state.bundle) await saveProject(state.bundle);
@@ -488,11 +488,12 @@ type ExperienceMode='selected'|'default'|'full';
 async function openExperience(id:ExampleId,mode:ExperienceMode='default',choices:[ExampleVersion,ExampleVersion]=['before','fault']) {
   exampleInfo(id);
   if(mode==='selected'&&choices[0]===choices[1]){modalMessage('서로 다른 두 버전을 선택하세요.',true);return;}
-  const savedExamples=(await db.projects.toArray()).filter(b=>b.project.exampleId===id).sort((a,b)=>b.project.updatedAt.localeCompare(a.project.updatedAt));
+  const savedExamples=(await db.projects.toArray()).filter(b=>b?.project?.exampleId===id).sort((a,b)=>b.project.updatedAt.localeCompare(a.project.updatedAt));
   const candidates=savedExamples.filter(b=>b.project.exampleRevision===EXAMPLE_REVISION);
   let found=false;
   for(const candidate of candidates) {
-    if(!await isCurrentExample(candidate))continue;
+    const parsed=bundleSchema.safeParse(candidate);
+    if(!parsed.success||!await isCurrentExample(parsed.data))continue;
     if(state.bundle?.project.id!==candidate.project.id)await loadProject(candidate.project.id);
     else closeModal();
     found=true;break;
@@ -1559,8 +1560,10 @@ await listProjects();
 if(state.settings.mode==='detail')state.page='overview';
 if(state.settings.selected) {
   const b=await db.projects.get(state.settings.selected);
-  if(b){state.bundle=bundleSchema.parse(b);state.recheck=state.bundle.reviewSelection;if(!b.versions.some(v=>v.id===state.settings.before))state.settings.before=b.versions[0]?.id??'';
-    if(!b.versions.some(v=>v.id===state.settings.after))state.settings.after=b.versions[1]?.id??'';}
+  const restored=bundleSchema.safeParse(b);
+  if(restored.success){state.bundle=restored.data;state.recheck=state.bundle.reviewSelection;if(!state.bundle.versions.some(v=>v.id===state.settings.before))state.settings.before=state.bundle.versions[0]?.id??'';
+    if(!state.bundle.versions.some(v=>v.id===state.settings.after))state.settings.after=state.bundle.versions[1]?.id??'';}
+  else {state.settings.selected='';state.page='home';state.error='이전 프로젝트를 열 수 없어 홈으로 이동했습니다. 저장된 원본은 유지됩니다.';}
 }
 const initialPage=location.hash.slice(1);
 if(initialPage==='home'||pages.some(p=>p[0]===initialPage))state.page=initialPage as Page;
