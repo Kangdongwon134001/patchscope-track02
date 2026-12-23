@@ -48,7 +48,8 @@
     "verify:ai-network": "node scripts/verify-ai-network.mjs",
     "capture:report-quality": "node scripts/capture-simplified.mjs",
     "capture:simplified": "node scripts/capture-simplified.mjs",
-    "test:simplified": "node tests/simplified-product.mjs"
+    "test:simplified": "node tests/simplified-product.mjs",
+    "test:startup": "node tests/startup-recovery.mjs"
   },
   "dependencies": {
     "@babel/parser": "7.29.21",

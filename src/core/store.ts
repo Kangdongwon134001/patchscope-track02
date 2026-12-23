@@ -11,7 +11,54 @@ class PatchDatabase extends Dexie {
     this.version(1).stores({projects: 'project.id,project.updatedAt', preferences: 'key'});
   }
 }
-export const db = new PatchDatabase();
+type Preference = {key: string; value: Settings};
+type RecordStore<T> = {
+  get(key: string): Promise<T | undefined>;
+  put(value: T): Promise<unknown>;
+  delete(key: string): Promise<unknown>;
+  toArray(): Promise<T[]>;
+};
+function sessionStore<T>(keyOf: (value: T) => string): RecordStore<T> {
+  const records = new Map<string, T>();
+  return {
+    async get(key) {const value = records.get(key); return value === undefined ? undefined : structuredClone(value);},
+    async put(value) {const key = keyOf(value); records.set(key, structuredClone(value)); return key;},
+    async delete(key) {records.delete(key);},
+    async toArray() {return [...records.values()].map(value => structuredClone(value));},
+  };
+}
+const temporary = {
+  projects: sessionStore<Bundle>(value => value.project.id),
+  preferences: sessionStore<Preference>(value => value.key),
+};
+let persistent: PatchDatabase | undefined;
+let temporaryOnly = true;
+let initialization: Promise<boolean> | undefined;
+export const db = {
+  get projects(): RecordStore<Bundle> {return temporaryOnly ? temporary.projects : persistent!.projects;},
+  get preferences(): RecordStore<Preference> {return temporaryOnly ? temporary.preferences : persistent!.preferences;},
+};
+// A blocked or unavailable browser database must not prevent the workspace from opening.
+export function initializeStorage(): Promise<boolean> {
+  return initialization ??= (async () => {
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    try {
+      persistent = new PatchDatabase();
+      const database = persistent;
+      await Promise.race([
+        (async () => {await database.open(); await Promise.all([database.preferences.get('workspace'), database.projects.count()]);})(),
+        new Promise<never>((_, reject) => {timeout = setTimeout(() => reject(Error('Storage unavailable')), 5000);}),
+      ]);
+      temporaryOnly = false;
+      return true;
+    } catch {
+      try {persistent?.close();} catch {/* Keep the original database untouched. */}
+      return false;
+    } finally {
+      if (timeout) clearTimeout(timeout);
+    }
+  })();
+}
 export async function settings(): Promise<Settings> { return {...defaultSettings, ...(await db.preferences.get('workspace'))?.value}; }
 export async function saveSettings(value: Settings) { await db.preferences.put({key: 'workspace', value}); }
 export async function saveProject(b: Bundle) {

@@ -15,6 +15,7 @@
 }
 * {box-sizing:border-box}
 body {margin:0; min-width:320px;word-break:keep-all;overflow-wrap:break-word}
+#storage-warning:not([hidden]) {position:sticky;top:0;z-index:12;padding:9px 16px;background:var(--warn-bg);color:var(--warn);border-bottom:1px solid var(--line);font-size:14px}
 pre,code {word-break:normal}
 button,input,select,textarea {font:inherit}
 button,select {cursor:pointer}
@@ -564,7 +565,8 @@ pre {font:12px/1.6 Consolas,"Cascadia Code",monospace;background:var(--sub);bord
 .guide-version {display:grid;place-items:center;width:29px;height:29px;border-radius:6px;background:var(--sub);font-weight:750}
 .guide-pane iframe {display:block;width:100%;height:min(52vh,460px);border:0;background:white}
 .guided-modal {width:min(1100px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)}
-.guided-modal .modal-body {padding:16px 20px}.guided-modal .modal-foot {flex-wrap:wrap}
+.guided-modal .modal-body {padding:16px 20px}
+.guided-modal .modal-foot {flex-wrap:wrap;position:sticky;bottom:0;z-index:2;background:var(--surface)}
 .request-text {min-height:clamp(220px,38vh,440px);font-size:15px;line-height:1.55}
 @media(min-width:1800px){.product-main {margin-left:auto;margin-right:auto}}
 @media(max-width:900px){.landing-header {padding:0 16px}.landing-main {padding:22px 16px 34px}

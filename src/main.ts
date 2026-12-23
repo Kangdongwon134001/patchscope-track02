@@ -6,7 +6,7 @@ import { importFiles, importZip, importGithub, githubRefs, makeFile, isText, exc
 import { analyzeAsync } from './core/worker-client.ts';
 import { projectInfo } from './core/project-info.ts';
 import { lineDiff, alignDiff } from './core/diff.ts';
-import { db, settings, saveSettings, saveProject, restoreProject, download, readText, type Settings } from './core/store.ts';
+import { db, initializeStorage, settings, saveSettings, saveProject, restoreProject, download, readText, type Settings } from './core/store.ts';
 import { importTrace, makeDemoEvents, toCsv, latestRun } from './core/results.ts';
 import { compareVisual, readImage } from './core/visual.ts';
 import { issuesFor } from './core/issues.ts';
@@ -25,6 +25,7 @@ import {installAiUi,syncAiProject} from './ui/ai.ts';
 
 const app=document.querySelector<HTMLDivElement>('#app')!, overlay=document.querySelector<HTMLDivElement>('#overlay')!;
 const toast=document.querySelector<HTMLDivElement>('#toast')!;
+if(!await initializeStorage())document.querySelector<HTMLElement>('#storage-warning')!.hidden=false;
 let state:ViewState={settings:await settings(),projects:[],page:'home',progress:null,busy:'',error:'',selectedFile:'',
   diffMode:'split',diffPage:0,ignoreWhitespace:false,search:'',changeFilter:'all',scenarioId:'',issueFilter:'all',source:'user',feature:'',level:'',
   traceProject:'',traceBefore:'',traceAfter:'',traceFrom:'',traceTo:'',
@@ -34,16 +35,23 @@ let analysisToken=0, visualToken=0, recheckToken=0, toastTimer:ReturnType<typeof
 let renderedPage:Page|undefined;
 let analysisController:AbortController|undefined;
 let recheckController:AbortController|undefined;
-let historyReady=false,restoringHistory=false,lastHistoryKey='';
+let historyReady=false,restoringHistory=false,lastHistoryKey='',lastHistorySnapshot='';
 type RouteState={page:Page;project:string;before:string;after:string};
 function syncHistory() {
   if(!historyReady||restoringHistory)return;
   const route:RouteState={page:state.page,project:state.bundle?.project.id??'',before:state.settings.before,after:state.settings.after};
-  const key=route.page+'|'+route.project, url=new URL(location.href);url.hash=route.page;
-  if(!lastHistoryKey)history.replaceState({patchscope:route},'',url);
-  else if(key!==lastHistoryKey)history.pushState({patchscope:route},'',url);
-  else history.replaceState({patchscope:route},'',url);
-  lastHistoryKey=key;
+  const key=route.page+'|'+route.project, snapshot=JSON.stringify(route);
+  if(snapshot===lastHistorySnapshot)return;
+  const url=new URL(location.href);url.hash=route.page;
+  try {
+    if(!lastHistoryKey)history.replaceState({patchscope:route},'',url);
+    else if(key!==lastHistoryKey)history.pushState({patchscope:route},'',url);
+    else history.replaceState({patchscope:route},'',url);
+    lastHistoryKey=key;lastHistorySnapshot=snapshot;
+  } catch {
+    // Some embedded browsers restrict history. In-app navigation still works.
+    historyReady=false;
+  }
 }
 let stagedFiles:Version['files']|undefined, stagedOrigin='', stagedInventory:ImportInventory|undefined, draft:Scenario|undefined, refs:Awaited<ReturnType<typeof githubRefs>>|undefined;
 let catalog:Example[]|undefined;
@@ -612,7 +620,7 @@ function updateGuide() {
   const started=guide.started.size, stopped=guide.stopped.size;
   if(message)message.textContent=started<2?'두 화면에서 시작하기를 눌러 보세요. ('+started+'/2)':
     stopped<2?'이제 양쪽에서 그만하기를 눌러 보세요. ('+stopped+'/2)':
-    '두 화면이 어떻게 달라졌는지 확인한 뒤 문제를 기록하세요.';
+    '아래의 ‘문제 확인하기’를 누르면 확인한 문제를 입력할 수 있습니다.';
   if(next)next.disabled=stopped<2;
 }
 async function guidedExperience() {
@@ -922,7 +930,9 @@ async function handleAction(el:HTMLElement) {
   if(a==='advanced-plan'||a==='simple-plan'){state.advancedPlan=a==='advanced-plan';render();return;}
   if(a==='navigate') {const p=el.dataset.page as Page;if(pages.some(x=>x[0]===p)){
     if(p!=='recheck'&&state.recheckBusy){recheckController?.abort();++recheckToken;state.recheckBusy=false;}
-    state.page=p;render();if(p==='recheck')await refreshRecheck();}return;}
+    state.page=p;render();
+    if(p==='overview'&&state.bundle&&!state.analysis&&state.progress===null)await analyze();
+    if(p==='recheck')await refreshRecheck();}return;}
   if(a?.startsWith('go-')) {
     const map:Record<string,Page>={'go-report':'report','go-code':'code','go-tests':'tests','go-issues':'issues','go-home':'home','go-settings':'settings'};
     if(map[a]) {state.page=map[a];render();}return;
@@ -1285,7 +1295,7 @@ window.addEventListener('popstate',event=>{
       if(changed)await analyze();
       if(page==='recheck')await refreshRecheck();
     } finally {
-      restoringHistory=false;lastHistoryKey='';render();window.scrollTo(0,0);
+      restoringHistory=false;lastHistoryKey='';lastHistorySnapshot='';render();window.scrollTo(0,0);
     }
   })().catch(e=>tell(errText(e),true));
 });
@@ -1568,6 +1578,6 @@ if(state.settings.selected) {
 const initialPage=location.hash.slice(1);
 if(initialPage==='home'||pages.some(p=>p[0]===initialPage))state.page=initialPage as Page;
 historyReady=true;
-render();if(state.bundle)await analyze();
+render();document.querySelector('#startup-status')?.remove();if(state.bundle)await analyze();
 if(state.page==='recheck'&&state.bundle)await refreshRecheck();
 checkDeployment();

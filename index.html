@@ -10,6 +10,20 @@
   </head>
   <body>
     <a class="skip" href="#main">본문으로 이동</a>
+    <div id="startup-status" role="status" style="padding:24px;font:16px/1.6 system-ui,sans-serif">
+      PatchScope를 여는 중입니다.
+      <span id="startup-help" hidden>오래 걸리면 페이지를 새로고침해 주세요. <a href="">새로고침</a></span>
+    </div>
+    <script>
+      (function () {
+        var help = document.getElementById('startup-help');
+        function showHelp() { if (help) help.hidden = false; }
+        window.setTimeout(showHelp, 10000);
+        window.addEventListener('error', showHelp, true);
+      }());
+    </script>
+    <noscript>PatchScope를 사용하려면 브라우저에서 JavaScript를 허용해 주세요.</noscript>
+    <div id="storage-warning" hidden role="status">브라우저 저장소를 사용할 수 없어 이 탭에서만 작업합니다. 탭을 닫기 전에 프로젝트에서 작업 기록을 내보내세요.</div>
     <div id="app"></div>
     <div id="overlay"></div>
     <div id="toast" role="status" aria-live="polite"></div>
